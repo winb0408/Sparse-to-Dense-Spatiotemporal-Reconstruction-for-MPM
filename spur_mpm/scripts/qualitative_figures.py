@@ -77,6 +77,7 @@ from spur_mpm.metrics.image_metrics import mae, psnr, split_errors, ssim
 from spur_mpm.metrics.vessel import mask_vessel_metrics, segment_pair
 from spur_mpm.models.registry import build_model, get_arm
 from spur_mpm.physics.acquisition import NoiseConfig
+from spur_mpm.physics.prior import resolve_prior_mode
 from spur_mpm.physics.psf import PSFConfig
 from spur_mpm.physics.sampling import SamplingSpec
 from spur_mpm.scripts.viewspec import (
@@ -145,7 +146,8 @@ def predict_volume(cfg: dict, sample_id: str, arm_name: str,
         forward_psf=PSFConfig(**cfg["physics"].get("forward_extra_psf", {})),
         forward_psf_source=cfg["physics"].get("forward_extra_psf_source"),
         noise=noise,
-        warm_start_kind=arm.warm_start, lam=float(cfg["physics"]["lam"]),
+        warm_start_kind=resolve_prior_mode(cfg, arm),
+        lam=float(cfg["physics"]["lam"]),
         features=features, holdout=holdout, dual=arm.dual,
         supervision="self" if withhold else "dense",
         u_kind=cfg["physics"].get("u_kind", "geo"),

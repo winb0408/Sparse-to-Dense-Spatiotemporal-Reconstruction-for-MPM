@@ -149,7 +149,10 @@ def build_model_inputs(y: torch.Tensor, mask: torch.Tensor,
     # would reach the network. Everything below is derived from ``y_in`` only.
     y_in = y * mask_bool
     x0 = warm_start(y_in, mask_bool, psf, lam, mode=warm_start_kind)
-    prior = physics_prior(y_in, mask_bool, psf, lam, psf_source=psf_source)
+    # The prior features must use the same operator as x0, or the physics
+    # branch would be fed one candidate and told about another.
+    prior = physics_prior(y_in, mask_bool, psf, lam, psf_source=psf_source,
+                          mode=warm_start_kind)
 
     sigma_c = confidence_sigma if confidence_sigma is not None else max(1.0, ky / 2.0)
     c_s = sampling_confidence(mask_bool, sigma_c)

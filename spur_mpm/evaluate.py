@@ -39,6 +39,7 @@ from spur_mpm.metrics.vessel import mask_vessel_metrics, segment_pair
 from spur_mpm.models.registry import build_model, eval_features, get_arm
 from spur_mpm.physics.acquisition import NoiseConfig
 from spur_mpm.physics.prior import psf_source_label
+from spur_mpm.physics.prior import resolve_prior_mode
 from spur_mpm.physics.psf import PSFConfig
 from spur_mpm.physics.sampling import SamplingSpec
 from spur_mpm.ssl.holdout import HoldoutSpec
@@ -202,7 +203,8 @@ def evaluate(cfg: dict, arm_name: str, ckpt: str | Path | None,
         forward_psf=PSFConfig(**cfg["physics"].get("forward_extra_psf", {})),
         forward_psf_source=cfg["physics"].get("forward_extra_psf_source"),
         noise=noise,
-        warm_start_kind=arm.warm_start, lam=float(cfg["physics"]["lam"]),
+        warm_start_kind=resolve_prior_mode(cfg, arm),
+        lam=float(cfg["physics"]["lam"]),
         # "self" is what makes _make_item withhold; a self-supervised arm scored
         # with the full acquired set is built as a dense item and scored the same
         # way, so nothing about the numbers depends on the label.

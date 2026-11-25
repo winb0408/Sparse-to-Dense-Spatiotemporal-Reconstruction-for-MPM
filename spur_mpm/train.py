@@ -48,6 +48,7 @@ from spur_mpm.metrics.image_metrics import psnr, ssim
 from spur_mpm.models.registry import build_model, count_parameters, get_arm
 from spur_mpm.ssl.holdout import HoldoutSpec
 from spur_mpm.ssl.mms import MMSLoss
+from spur_mpm.physics.prior import resolve_prior_mode
 from spur_mpm.physics.psf import PSFConfig
 from spur_mpm.physics.sampling import SamplingSpec
 from spur_mpm.physics.acquisition import NoiseConfig
@@ -104,7 +105,8 @@ def build_components(cfg: dict, arm_name: str, seed: int):
         forward_psf=PSFConfig(**cfg["physics"].get("forward_extra_psf", {})),
         forward_psf_source=cfg["physics"].get("forward_extra_psf_source"),
         noise=noise,
-        warm_start_kind=arm.warm_start, lam=float(cfg["physics"]["lam"]),
+        warm_start_kind=resolve_prior_mode(cfg, arm),
+        lam=float(cfg["physics"]["lam"]),
         features=arm.features, supervision=arm.supervision, holdout=holdout,
         dual=arm.dual,
         u_kind=cfg["physics"].get("u_kind", "geo"),

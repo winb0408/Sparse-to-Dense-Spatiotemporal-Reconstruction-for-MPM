@@ -38,6 +38,7 @@ from spur_mpm.device import resolve_device
 from spur_mpm.models.registry import build_model, eval_features, get_arm
 from spur_mpm.physics.acquisition import NoiseConfig
 from spur_mpm.physics.prior import psf_source_label
+from spur_mpm.physics.prior import resolve_prior_mode
 from spur_mpm.physics.psf import PSFConfig
 from spur_mpm.ssl.holdout import HoldoutSpec
 from spur_mpm.physics.sampling import SamplingSpec
@@ -79,7 +80,7 @@ def reconstruct_volume(cfg: dict, arm_name: str, ckpt: str | Path,
         sampling=sampling, psf=psf,
         forward_psf=PSFConfig(**cfg["physics"].get("forward_extra_psf", {})),
         forward_psf_source=cfg["physics"].get("forward_extra_psf_source"),
-        noise=noise, warm_start_kind=arm.warm_start,
+        noise=noise, warm_start_kind=resolve_prior_mode(cfg, arm),
         lam=float(cfg["physics"]["lam"]), features=eval_features(arm),
         supervision="dense", holdout=(
             HoldoutSpec(ratio=float(cfg["selfsupervision"]["ratio"]),

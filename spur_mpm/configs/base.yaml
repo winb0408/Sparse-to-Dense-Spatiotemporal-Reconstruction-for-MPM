@@ -35,6 +35,13 @@ physics:
   # a blur without a label is refused at the first batch (PR2 §2), because the
   # two sources license different conclusions.
   psf_source: null
+  # Which operator produces the prior candidate: `wiener` (fill first, then one
+  # 3-D FFT -- the historical behaviour) or `iterdc:<lam>:<steps>` (mask-aware,
+  # never forms the interpolated volume). null keeps each arm's registry
+  # default, which is what every run before E027 did. A string here overrides it
+  # for ALL arms in the run, so a treatment and its parameter-matched control
+  # are guaranteed to share the operator.
+  prior_mode: null
   # Independent forward degradation, NEVER implicitly equal to the prior PSF.
   # Real recorded dense GT already contains optical blur: keep identity here.
   # Set nonidentity ONLY for a labelled synthetic-extra-degradation experiment.

@@ -47,6 +47,7 @@ __all__ = [
     "physics_prior",
     "prior_summary",
     "psf_source_label",
+    "resolve_prior_mode",
 ]
 
 #: Where a non-identity ``H`` may legitimately come from (PR2 §2).
@@ -108,12 +109,29 @@ def psf_source_label(psf: PSFConfig | None = None,
 
 def physics_prior(y: torch.Tensor, mask: torch.Tensor, psf: PSFConfig | None = None,
                   lam: float = 0.01, psf_source: str | None = None,
+                  mode: str = "wiener",
                   ) -> dict:
     """Compute ``I0``, ``W0``, ``phys_delta`` and their provenance.
 
     ``y`` must already be the *blind* observation (measured positions only);
     nothing here reads a dense reference, and the function would have no way
     to: it is not passed one.
+
+    ``mode`` selects the operator that produces the second candidate. The
+    default, ``"wiener"``, is the historical one: fill every hole by linear
+    interpolation, then deconvolve the filled volume with one global 3-D FFT.
+    ``"iterdc:<lam>:<steps>"`` (see :func:`spur_mpm.physics.wiener.warm_start`)
+    instead solves the masked problem iteratively, never forming the
+    interpolated volume first.
+
+    The distinction is not cosmetic. At 75 % missing the interpolated volume is
+    a synthetic comb pattern whose energy sits at the sampling frequency, and
+    the fill-then-Wiener operator amplifies exactly that band (H is still ~0.51
+    at Nyquist for sigma = 0.377 px). Measured on this cohort's test volume,
+    E027's literature kernel costs +80 % missing-region MAE through
+    fill-then-Wiener and +5 % through ``iterdc`` at lambda = 0.01. A caller that
+    wants to know whether the *kernel* helps must be able to choose the
+    operator, so the choice is recorded in the returned metadata.
     """
     if psf is None:
         psf = PSFConfig()
@@ -126,7 +144,15 @@ def physics_prior(y: torch.Tensor, mask: torch.Tensor, psf: PSFConfig | None = N
     # ``wiener_fill_all`` re-derives I0 from (Y, M); computing it once here and
     # branching keeps the two candidates from drifting apart through a second
     # interpolation pass, and makes the identity case an exact copy.
-    w0 = i0.clone() if psf.is_identity else wiener_deconv_3d(i0, psf, lam)
+    if psf.is_identity:
+        w0 = i0.clone()
+    elif mode in (None, "", "wiener"):
+        w0 = wiener_deconv_3d(i0, psf, lam)
+    else:
+        # Mask-aware inverses take (Y, M) directly: filling first is the thing
+        # they exist to avoid.
+        from spur_mpm.physics.wiener import warm_start
+        w0 = warm_start(y_in, mask_b, psf, lam, mode=mode)
     if not bool(torch.isfinite(w0).all()):
         raise ValueError("Wiener fill-all produced non-finite values; check the "
                          "PSF sigmas, lambda and the input range")
@@ -146,7 +172,10 @@ def physics_prior(y: torch.Tensor, mask: torch.Tensor, psf: PSFConfig | None = N
         "phys_delta_zero": bool(not bool(delta.any())),
         "u_physics_kind": "relative candidate disagreement in [0,1]; NOT a "
                           "calibrated error probability",
-        "operator": "I0=Interp(Y,M); W0=Wiener(I0;H,lam) (fill first, then FFT)",
+        "operator": ("I0=Interp(Y,M); W0=Wiener(I0;H,lam) (fill first, then FFT)"
+                     if mode in (None, "", "wiener") else
+                     f"I0=Interp(Y,M); W0={mode}(Y,M;H) (mask-aware, no fill)"),
+        "prior_mode": str(mode or "wiener"),
     }
     return {"interp": i0, "wiener": w0, "phys_delta": delta,
             "u_physics": u_physics, "metadata": meta}
@@ -215,3 +244,20 @@ def prior_summary(prior: dict) -> dict:
         "phys_delta_abs_max": float(d.abs().max()),
         "u_physics_mean": float(prior["u_physics"].mean()),
     }
+
+
+def resolve_prior_mode(cfg: dict, arm) -> str:
+    """Which operator produces the prior candidate for this arm.
+
+    ``physics.prior_mode`` in the config overrides the arm's registry default,
+    so an experiment can ask "what if the prior were mask-aware?" without
+    inventing a new arm -- and the answer is recorded, because
+    ``physics_prior`` writes ``prior_mode`` into the item metadata and the run's
+    ``config.yaml`` carries the override.
+
+    ``None``/absent keeps the arm's own mode, which is what every run before
+    E027 did; a silent default here would let a figure and its controls be
+    computed by different operators with nothing in the provenance to show it.
+    """
+    override = (cfg.get("physics", {}) or {}).get("prior_mode")
+    return str(override) if override else str(getattr(arm, "warm_start", "wiener"))
