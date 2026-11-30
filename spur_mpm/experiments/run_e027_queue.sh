@@ -14,6 +14,10 @@ DRY="${DRY:-0}"
 TS=$(date +%Y%m%d_%H%M)
 LOG="runs/E027_QUEUE_${TS}.log"
 mkdir -p runs
+# The step logs live under $OUT/logs; without this the redirect below fails
+# before the experiment runs and every attempt "fails" in the same second --
+# which is exactly what happened on the first run of this queue (6 attempts).
+mkdir -p runs/E027_literature_psf/logs
 say () { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
 
 wait_gpu () {

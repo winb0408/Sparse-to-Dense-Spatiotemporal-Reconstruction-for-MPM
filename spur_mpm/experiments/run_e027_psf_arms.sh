@@ -42,6 +42,7 @@ if [[ -z "$LAM" ]]; then
   if [[ "$PRIOR_MODE" == wiener ]]; then LAM=0.005; else LAM=0.01; fi
 fi
 
+mkdir -p "$OUT/logs"
 MODE_TAG="${PRIOR_MODE//[:.]/_}"
 TAG="E027_psras_yz_k2_kz2_fold${FOLD}_s${SEED}_${MODE_TAG}"
 if [[ "$DRY" != 1 && -z "$GPU" ]]; then
