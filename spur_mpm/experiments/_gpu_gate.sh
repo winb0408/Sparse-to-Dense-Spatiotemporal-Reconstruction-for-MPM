@@ -23,11 +23,14 @@
 #    which is also why it is checked per index — one dead device breaks a
 #    whole-card-list query and would look like "everything unreadable".
 #
-#    Why 60 % is defensible here and would not be for a bigger job: an E026
-#    training arm peaked at 5979 MiB allocated / 6658 MiB reserved and a test
-#    evaluation is smaller; at 60 % of 49140 MiB the card still has ~19.6 GB
-#    free, about three times our peak. A job with a larger footprint must lower
-#    this ceiling rather than inherit it.
+#    Measured footprints, which is what the ceiling is set against:
+#      E026 training arm        5979 MiB allocated /  6658 MiB reserved
+#      E027 dual arm (context 3) 18381 MiB allocated / 19284 MiB reserved
+#    The second one was measured on 2026-12-01 and is three times the first: at
+#    60 % of a 49140 MiB card only ~19.6 GB is free, i.e. almost exactly one E027
+#    arm and nothing else. A run of that shape must either lower GPU_MAX_FRACTION
+#    or take an idle card; inheriting 60 % for it leaves no headroom for the
+#    other tenants who are already on the card.
 #
 #   GPU_MAX_FRACTION=0.6   ceiling on used/total before a launch, every index
 #   ALLOW_BUSY=1           skip check 2; a visible act, not a forgotten one
