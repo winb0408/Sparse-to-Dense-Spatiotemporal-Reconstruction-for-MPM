@@ -11,6 +11,8 @@ cd "$(dirname "$0")/../.."
 source spur_mpm/experiments/_gpu_gate.sh
 
 DRY="${DRY:-0}"
+# Owner, 2026-12-01: do not wait for a percentage; wait for room for THIS job.
+NEED="${GPU_NEED_MB:-11500}"
 TS=$(date +%Y%m%d_%H%M)
 LOG="runs/E027_QUEUE_${TS}.log"
 mkdir -p runs
@@ -23,7 +25,7 @@ say () { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
 wait_gpu () {
   local idx
   while true; do
-    if idx=$(gpu_free_index 0 1 3); then printf '%s\n' "$idx"; return 0; fi
+    if idx=$(gpu_free_index "$NEED" 0 1 3); then printf '%s\n' "$idx"; return 0; fi
     sleep 600
   done
 }
@@ -51,9 +53,9 @@ run_step () {   # run_step <label> <log> <env...> -- <cmd...>
 say "E027 queue start: direct comparison (wiener), then mask-aware (iterdc)"
 
 run_step "E027 wiener arms" "runs/E027_literature_psf/logs/arms_wiener_${TS}.log" \
-  DRY=0 PRIOR_MODE=wiener -- bash spur_mpm/experiments/run_e027_psf_arms.sh
+  DRY=0 PRIOR_MODE=wiener BATCH=4 ACCUM=2 GPU_NEED_MB="$NEED" -- bash spur_mpm/experiments/run_e027_psf_arms.sh
 
 run_step "E027 iterdc arms" "runs/E027_literature_psf/logs/arms_iterdc_${TS}.log" \
-  DRY=0 PRIOR_MODE=iterdc:0.01:8 -- bash spur_mpm/experiments/run_e027_psf_arms.sh
+  DRY=0 PRIOR_MODE=iterdc:0.01:8 BATCH=4 ACCUM=2 GPU_NEED_MB="$NEED" -- bash spur_mpm/experiments/run_e027_psf_arms.sh
 
 say "E027 queue done"

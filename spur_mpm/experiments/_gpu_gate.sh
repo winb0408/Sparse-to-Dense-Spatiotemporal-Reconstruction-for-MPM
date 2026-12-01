@@ -35,10 +35,20 @@
 #   GPU_MAX_FRACTION=0.6   ceiling on used/total before a launch, every index
 #   ALLOW_BUSY=1           skip check 2; a visible act, not a forgotten one
 
-GPU_MAX_FRACTION="${GPU_MAX_FRACTION:-0.6}"
+#: Ceiling on used/total when a caller does not say how much memory it needs.
+#: Owner's instruction 2026-12-01: the percentage is a proxy; what matters is
+#: whether the card has room for *this* job. So the guard takes a need, and the
+#: fraction is only the fallback for callers that have not measured one.
+GPU_MAX_FRACTION="${GPU_MAX_FRACTION:-0.85}"
+#: Free MiB a job must find on a card before it may launch there. Set per
+#: experiment from a measured peak plus a margin, e.g. an E027 dual arm reserves
+#: 19.3 GB at batch 8 and ~10 GB at batch 4.
+GPU_NEED_MB="${GPU_NEED_MB:-0}"
 
-gpu_guard () {   # gpu_guard <physical index>; returns 2 after printing why
-  local idx="$1" nvsmi="${NVIDIA_SMI:-nvidia-smi}" listed mem used total
+gpu_guard () {   # gpu_guard <idx> [need_mb]; returns 2 after printing why
+  local idx="$1"
+  local need="${2:-$GPU_NEED_MB}"
+  local nvsmi="${NVIDIA_SMI:-nvidia-smi}" listed mem used total
   listed="$("$nvsmi" -L 2>&1)" || true
   if ! grep -q "^GPU ${idx}:" <<< "$listed"; then
     printf 'refusing GPU %s: the driver does not list it.\n' "$idx" >&2
@@ -57,6 +67,21 @@ gpu_guard () {   # gpu_guard <physical index>; returns 2 after printing why
     printf 'An unreadable card is not evidence that it is free.\n' >&2
     return 2
   fi
+  if [[ "$need" =~ ^[0-9]+$ ]] && (( need > 0 )); then
+    # Need-based admission: the only question is whether this job fits. A card
+    # at 90 % that still has 12 GB free is a perfectly good host for a 10 GB
+    # job, and a card at 50 % with 8 GB free is not -- the old percentage rule
+    # got both of those wrong, and cost days of waiting on a shared box.
+    if (( total - used < need )); then
+      printf 'refusing GPU %s: %s MiB free, this job asks for %s MiB.\n' \
+        "$idx" "$((total - used))" "$need" >&2
+      printf 'The card must have room for the job; ALLOW_BUSY=1 overrides.\n' >&2
+      return 2
+    fi
+    printf 'GPU %s: %s MiB free of %s used/%s -- fits a %s MiB job, allowed\n' \
+      "$idx" "$((total - used))" "$used" "$total" "$need" >&2
+    return 0
+  fi
   if awk -v u="$used" -v t="$total" -v f="$GPU_MAX_FRACTION" \
        'BEGIN{exit !(u/t >= f)}'; then
     printf 'refusing GPU %s: %s/%s MiB is %s%%, at or above the %s%% ceiling.\n' \
@@ -70,10 +95,11 @@ gpu_guard () {   # gpu_guard <physical index>; returns 2 after printing why
     "$idx" "$used" "$total" >&2
 }
 
-gpu_free_index () {   # gpu_free_index <idx>... -> first index passing gpu_guard
+gpu_free_index () {   # gpu_free_index <need_mb> <idx>... -> first index that fits
+  local need="$1"; shift
   local i
   for i in "$@"; do
-    if gpu_guard "$i" 2>/dev/null; then printf '%s\n' "$i"; return 0; fi
+    if gpu_guard "$i" "$need" 2>/dev/null; then printf '%s\n' "$i"; return 0; fi
   done
   return 1
 }

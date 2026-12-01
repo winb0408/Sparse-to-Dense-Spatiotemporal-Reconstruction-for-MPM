@@ -28,6 +28,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${FOLD:=0}" "${SEED:=0}" "${STEPS:=3000}" "${BATCH:=8}" "${ACCUM:=1}"
 : "${PRIOR_MODE:=wiener}" "${LAM:=}" "${GPU:=}" "${DRY:=1}"
+# Measured on 2026-12-01: this arm reserves 19.3 GB at batch 8 and
+# about 10 GB at batch 4, so the queue asks for the smaller footprint
+# and halves the activation by splitting the batch (same effective 8).
+: "${NEED_MB:=11500}"
 : "${OUT:=runs/E027_literature_psf}"
 : "${CFG:=spur_mpm/configs/experiments/E027_literature_psf_figures.yaml}"
 : "${INDEX:=data_local/dryad_cache/index_cohort.json}"
@@ -50,7 +54,7 @@ if [[ "$DRY" != 1 && -z "$GPU" ]]; then
 fi
 if [[ "$DRY" != 1 ]]; then
   source spur_mpm/experiments/_gpu_gate.sh
-  gpu_guard "$GPU" || exit 2
+  gpu_guard "$GPU" "$NEED_MB" || exit 2
 fi
 JOB_TIMEOUT="${JOB_TIMEOUT:-9000}"
 

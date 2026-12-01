@@ -30,7 +30,7 @@ say () { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
 wait_gpu () {   # first index in 0 1 3 that passes the gate; 10-minute poll
   local idx
   while true; do
-    if idx=$(gpu_free_index 0 1 3); then printf '%s\n' "$idx"; return 0; fi
+    if idx=$(gpu_free_index "${GPU_NEED_MB:-6000}" 0 1 3); then printf '%s\n' "$idx"; return 0; fi
     sleep 600
   done
 }
