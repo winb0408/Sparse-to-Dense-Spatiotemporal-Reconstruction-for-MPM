@@ -1,0 +1,29 @@
+# Phase 1: Dryad 3P mouse cerebral vasculature (full 3-fold M1/M2/M3)
+experiment: phase1_dryad_3p
+
+sampling:
+  axes: ZYX
+  pattern: staggered_yz
+  ky: 2
+  kz: 2
+
+model:
+  pg_auto_calibrate: true # Fit (alpha, read_var) strictly on each fold's train mouse
+
+loss:
+  w_topo: 0.0             # No manual GT mask on Dryad 3P; rely on Charbonnier + AnisoGrad
+  z_grad_weight: 0.20     # Reflects 5.0 um Z / 0.98 um XY anisotropy
+
+data:
+  records_json: cache_v2/splits/dryad_3pm_records.json
+  split_json: cache_v2/splits/dryad_3pm_3fold.json
+  fold: 0
+  crop_zyx: [16, 128, 128]
+  val_stride: 16
+
+train:
+  optimizer_updates: 3000
+  warmup_updates: 150
+  batch_size: 2           # ~3.2 GiB VRAM per GPU; grad_accum=4 keeps effective batch = 8
+  grad_accum: 4
+  num_workers: 2

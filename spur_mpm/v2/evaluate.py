@@ -1,0 +1,277 @@
+"""Unified SPUR-MPM v2 evaluator: tiled full-volume/movie inference, baselines, and calibration.
+
+Supports:
+- Overlap-tile inference along axis 0 (Z or T) with smooth cosine blending and
+  preserved global ``axis0_offset`` (exact PSIS / Staggered-YZ phase alignment!)
+- Single-model and Deep Ensemble (M >= 1) inference with aleatoric/epistemic split
+- Built-in mandatory ``I0`` and ``I0 + opt Gaussian`` null-hypothesis baselines
+- Full structural (Phase 1) and functional calcium (Phase 2) + U-Calib (Phase 3) evaluation
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from spur_mpm.v2.metrics.functional import evaluate_functional_movie
+from spur_mpm.v2.metrics.image import evaluate_image_metrics
+from spur_mpm.v2.metrics.topology import (
+    depth_stratified_metrics,
+    evaluate_mask_topology,
+    segment_reference_anchored,
+    spine_detection_f1,
+)
+from spur_mpm.v2.sampling import (
+    SamplingSpecV2,
+    apply_mask,
+    distance_to_observed,
+    fit_gaussian_null_sigma,
+    gaussian_smooth_baseline,
+    generate_mask,
+    interpolate_sparse,
+)
+from spur_mpm.v2.uncertainty.calibration import (
+    ConformalCalibration,
+    evaluate_uncertainty_calibration,
+    fit_split_conformal,
+)
+from spur_mpm.v2.uncertainty.ensemble import aggregate_deep_ensemble
+
+__all__ = [
+    "infer_tiled_axis0",
+    "infer_ensemble_axis0",
+    "evaluate_structural_pair",
+    "evaluate_functional_pair",
+]
+
+
+def _blend_weights_1d(length: int) -> np.ndarray:
+    if length <= 2:
+        return np.ones(length, dtype=np.float32)
+    t = np.linspace(0.0, np.pi, length, dtype=np.float32)
+    # Raised cosine with floor 0.1 so edge tiles never produce division by zero
+    return (0.1 + 0.9 * np.sin(t)).astype(np.float32)
+
+
+@torch.no_grad()
+def infer_tiled_axis0(
+    model: torch.nn.Module,
+    volume: np.ndarray,
+    spec: SamplingSpecV2,
+    device: torch.device,
+    *,
+    window_d: int = 32,
+    overlap_d: int = 8,
+    voxel_um: tuple[float, float, float] = (1.0, 1.0, 1.0),
+    amp: bool = True,
+) -> dict[str, np.ndarray]:
+    """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array."""
+    model.eval()
+    vol = np.asarray(volume, dtype=np.float32)
+    if vol.ndim != 3:
+        raise ValueError(f"Expected 3D (Z/T, Y, X) volume, got {vol.shape}")
+    d_tot, h, w = vol.shape
+
+    full_mask = generate_mask((d_tot, h, w), spec, axis0_offset=0)
+    full_y_obs = apply_mask(vol, full_mask)
+    full_i0 = interpolate_sparse(full_y_obs, full_mask, axes=spec.axes)
+
+    dz, dy, _ = voxel_um
+    if spec.axes == "ZYX":
+        norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
+        full_dist = distance_to_observed(full_mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
+    else:
+        full_dist = distance_to_observed(
+            full_mask,
+            axes="TYX",
+            sampling_dy_dz=(1.0, dy),
+            normalize_by=max(float(spec.ky) * dy, 1e-3),
+        )
+
+    win = min(int(window_d), d_tot)
+    stride = max(1, win - int(overlap_d))
+    starts = list(range(0, max(1, d_tot - win + 1), stride))
+    if starts[-1] + win < d_tot:
+        starts.append(d_tot - win)
+
+    mu_acc = np.zeros((d_tot, h, w), dtype=np.float64)
+    var_acc = np.zeros((d_tot, h, w), dtype=np.float64)
+    w_acc = np.zeros((d_tot, 1, 1), dtype=np.float64)
+    log_aniso = float(np.log(max(dz, 1e-4) / max(dy, 1e-4)))
+
+    for d0 in starts:
+        d1 = d0 + win
+        sl = slice(d0, d1)
+        y_t = torch.from_numpy(full_y_obs[sl][None, None]).to(device)
+        m_t = torch.from_numpy(full_mask[sl][None, None].astype(np.float32)).to(device)
+        i0_t = torch.from_numpy(full_i0[sl][None, None]).to(device)
+        dist_t = torch.from_numpy(full_dist[sl][None, None]).to(device)
+
+        cond_t = None
+        if spec.axes == "ZYX":
+            z_coords = (np.arange(d0, d1, dtype=np.float32)) / float(max(1, d_tot - 1))
+            cond_np = np.stack([np.full(win, log_aniso, dtype=np.float32), z_coords], axis=0)
+            cond_t = torch.from_numpy(cond_np[None]).to(device)
+
+        with torch.autocast(device_type=device.type, enabled=amp and device.type == "cuda"):
+            out = model(y_t, m_t, i0_t, dist_t, cond=cond_t)
+
+        mu_tile = out["mu"].float().squeeze(0).squeeze(0).cpu().numpy()
+        var_tile = out["var"].float().squeeze(0).squeeze(0).cpu().numpy()
+
+        bw = _blend_weights_1d(win)[:, None, None]
+        mu_acc[sl] += mu_tile * bw
+        var_acc[sl] += var_tile * bw
+        w_acc[sl] += bw
+
+    mu_full = (mu_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
+    var_full = (var_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
+    return {
+        "mu": mu_full,
+        "var": var_full,
+        "i0": full_i0,
+        "mask": full_mask,
+        "y_obs": full_y_obs,
+    }
+
+
+def infer_ensemble_axis0(
+    models: list[torch.nn.Module],
+    volume: np.ndarray,
+    spec: SamplingSpecV2,
+    device: torch.device,
+    **kwargs: Any,
+) -> dict[str, np.ndarray]:
+    """Run tiled inference across M >= 1 ensemble members and decompose uncertainty."""
+    if not models:
+        raise ValueError("models list must be non-empty")
+    means, aleas = [], []
+    meta_out: dict[str, np.ndarray] = {}
+    for m in models:
+        res = infer_tiled_axis0(m, volume, spec, device, **kwargs)
+        means.append(res["mu"])
+        aleas.append(res["var"])
+        meta_out = res
+    agg = aggregate_deep_ensemble(means, aleas)
+    return {
+        "mu": agg["mean"],
+        "var_alea": agg["var_alea"],
+        "var_epi": agg["var_epi"],
+        "var": agg["var_total"],
+        "std": agg["std_total"],
+        "member_means": np.stack(means, axis=0),
+        "member_vars": np.stack(aleas, axis=0),
+        "i0": meta_out["i0"],
+        "mask": meta_out["mask"],
+    }
+
+
+def evaluate_structural_pair(
+    pred_mu: np.ndarray,
+    pred_var: np.ndarray | None,
+    ref_vol: np.ndarray,
+    obs_mask: np.ndarray,
+    i0_vol: np.ndarray,
+    *,
+    gt_mask: np.ndarray | None = None,
+    gt_spine_mask: np.ndarray | None = None,
+    pred_spine_mask: np.ndarray | None = None,
+    gauss_sigma: tuple[float, float, float] | None = None,
+    voxel_um: tuple[float, float, float] = (5.0, 0.98, 0.98),
+    calib: ConformalCalibration | None = None,
+    data_range: float = 1.0,
+    include_i0: bool = True,
+    include_depth_profile: bool = True,
+) -> dict[str, Any]:
+    """Complete Phase 1 structural evaluation comparing model vs I0 vs I0+Gauss."""
+    results: dict[str, Any] = {}
+
+    candidates: dict[str, np.ndarray] = {}
+    if include_i0:
+        candidates["i0"] = i0_vol
+    candidates["model"] = pred_mu
+    if gauss_sigma is not None:
+        candidates["i0_gauss"] = gaussian_smooth_baseline(i0_vol, gauss_sigma)
+
+    pm_mod = gm_mod = None
+    for label_name, arr in candidates.items():
+        m_dict = evaluate_image_metrics(arr, ref_vol, obs_mask=obs_mask, data_range=data_range)
+        pm, gm = segment_reference_anchored(arr, ref_vol, gt_mask=gt_mask)
+        m_dict.update(evaluate_mask_topology(pm, gm, voxel_um=voxel_um))
+        if label_name == "model":
+            pm_mod, gm_mod = pm, gm
+            if gt_spine_mask is not None and pred_spine_mask is not None:
+                m_dict.update(spine_detection_f1(pred_spine_mask, gt_spine_mask))
+        results[label_name] = m_dict
+
+    # Depth-stratified curve for model (reusing already-computed masks!)
+    if include_depth_profile and pm_mod is not None and gm_mod is not None:
+        results["model_depth_profile"] = depth_stratified_metrics(
+            pred_mu,
+            ref_vol,
+            obs_mask=obs_mask,
+            pred_mask=pm_mod,
+            gt_mask=gm_mod,
+            z_step_um=voxel_um[0],
+            voxel_um=voxel_um,
+            data_range=data_range,
+        )
+
+    if pred_var is not None:
+        miss = ~np.asarray(obs_mask, dtype=bool)
+        results["uncertainty_full"] = evaluate_uncertainty_calibration(
+            pred_mu, pred_var, ref_vol, calib=calib
+        )
+        if miss.any():
+            results["uncertainty_missing"] = evaluate_uncertainty_calibration(
+                pred_mu, pred_var, ref_vol, calib=calib, mask=miss
+            )
+
+    return results
+
+
+def evaluate_functional_pair(
+    pred_mu: np.ndarray,
+    pred_var: np.ndarray | None,
+    gt_movie: np.ndarray,
+    obs_mask: np.ndarray,
+    i0_movie: np.ndarray,
+    roi_masks: np.ndarray,
+    *,
+    pixel_um: float = 1.0,
+    fps_hz: float = 30.0,
+    near_radius_um: float = 30.0,
+    calib: ConformalCalibration | None = None,
+    data_range: float = 1.0,
+) -> dict[str, Any]:
+    """Complete Phase 2 functional calcium evaluation comparing model vs I0."""
+    out: dict[str, Any] = {
+        "i0": evaluate_functional_movie(
+            i0_movie,
+            gt_movie,
+            roi_masks,
+            obs_mask=obs_mask,
+            pixel_um=pixel_um,
+            fps_hz=fps_hz,
+            near_radius_um=near_radius_um,
+            data_range=data_range,
+        ),
+        "model": evaluate_functional_movie(
+            pred_mu,
+            gt_movie,
+            roi_masks,
+            obs_mask=obs_mask,
+            pixel_um=pixel_um,
+            fps_hz=fps_hz,
+            near_radius_um=near_radius_um,
+            data_range=data_range,
+        ),
+    }
+    if pred_var is not None:
+        out["uncertainty_full"] = evaluate_uncertainty_calibration(
+            pred_mu, pred_var, gt_movie, calib=calib
+        )
+    return out

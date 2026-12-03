@@ -1,0 +1,55 @@
+# Canonical SPUR-MPM v2 structural (ZYX) base configuration
+experiment: v2_struct_base
+
+run:
+  device: cuda
+  seed: 0
+  min_free_gb: 5.0
+
+sampling:
+  axes: ZYX
+  pattern: staggered_yz   # compare against 'static' and 'staggered_z_planes'
+  ky: 2
+  kz: 2
+  phase_y: 0
+  phase_z: 0
+
+model:
+  name: ad_recon_struct
+  base_channels: 32       # ~1.2-1.5M params
+  cond_dim: 2             # [log(dz/dy), depth_norm]
+  dc_mode: pg_soft        # 'pg_soft' | 'hard' | 'none'
+  pg_alpha: 0.01
+  pg_read_var: 0.0001
+  pg_learnable: false
+  dropout: 0.0
+
+loss:
+  use_nll: true
+  beta_nll: 0.5
+  w_miss: 1.0
+  w_grad: 0.25
+  w_topo: 0.20            # auto-disabled when gt_mask is absent (Dryad 3P)
+  z_grad_weight: 0.20
+  cldice_iters: 5
+
+data:
+  fold: 0
+  crop_zyx: [16, 128, 128]
+  val_stride: 16
+
+train:
+  optimizer_updates: 3000 # ALWAYS counted in true optimizer updates (not micro-steps!)
+  warmup_updates: 150
+  batch_size: 4
+  grad_accum: 2           # effective batch = 8; LR steps ONCE per optimizer update
+  lr: 3.0e-4
+  min_lr_ratio: 0.01
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  amp: true
+  samples_per_epoch: 512
+  num_workers: 2
+  log_every_updates: 20
+  val_every_updates: 200
+  ckpt_every_updates: 500

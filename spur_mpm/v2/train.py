@@ -1,0 +1,565 @@
+"""Unified SPUR-MPM v2 trainer with strict optimizer-update / LR synchronization.
+
+Fixes the P0 v1 engineering defects:
+1. Training budget is counted strictly in ``optimizer_updates`` (never micro-batches).
+   For any ``grad_accum >= 1``, each optimizer update accumulates exactly ``grad_accum``
+   micro-batches, executes ONE optimizer step, and advances the cosine LR schedule
+   ONCE — guaranteeing identical optimization budgets across all batch/accum settings.
+2. Enforces strict runtime isolation via :func:`assert_v2_writable_path`,
+   :func:`resolve_v2_device` (bans GPU 2, refuses silent CPU fallback), and
+   :func:`check_disk_headroom`.
+3. Keeps ``ZYX`` structural and ``TYX`` functional pipelines explicitly separated.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+
+from spur_mpm.v2.config import (
+    apply_overrides,
+    collect_provenance,
+    config_hash,
+    deep_merge,
+    load_config,
+    save_json,
+)
+from spur_mpm.v2.data.func_dataset import FuncClipDataset, FuncWindowDataset, load_func_records
+from spur_mpm.v2.data.splits import verify_split_no_leakage
+from spur_mpm.v2.data.struct_dataset import (
+    StructPatchDataset,
+    StructWindowDataset,
+    load_struct_records,
+)
+from spur_mpm.v2.isolation import (
+    assert_v2_writable_path,
+    check_disk_headroom,
+    resolve_v2_device,
+)
+from spur_mpm.v2.losses.functional import FunctionalFidelityLoss
+from spur_mpm.v2.losses.structural import StructuralFidelityLoss
+from spur_mpm.v2.metrics.image import psnr_np
+from spur_mpm.v2.models.registry import build_v2_model, count_parameters
+from spur_mpm.v2.physics.pg_dc import estimate_poisson_gaussian_params
+from spur_mpm.v2.sampling import SamplingSpecV2
+from spur_mpm.v2.seeding import seed_worker, set_seed
+
+__all__ = [
+    "build_v2_loss",
+    "build_cosine_warmup_scheduler",
+    "validate_v2",
+    "train_v2_from_datasets",
+    "run_v2_training",
+    "main",
+]
+
+
+def build_v2_loss(cfg: dict[str, Any]) -> torch.nn.Module:
+    axes = str(cfg["sampling"]["axes"]).upper()
+    lcfg = cfg.get("loss", {})
+    if axes == "ZYX":
+        return StructuralFidelityLoss(
+            use_nll=bool(lcfg.get("use_nll", True)),
+            beta_nll=float(lcfg.get("beta_nll", 0.5)),
+            w_miss=float(lcfg.get("w_miss", 1.0)),
+            w_grad=float(lcfg.get("w_grad", 0.25)),
+            w_topo=float(lcfg.get("w_topo", 0.20)),
+            z_grad_weight=float(lcfg.get("z_grad_weight", 0.20)),
+            cldice_iters=int(lcfg.get("cldice_iters", 5)),
+        )
+    if axes == "TYX":
+        return FunctionalFidelityLoss(
+            use_nll=bool(lcfg.get("use_nll", True)),
+            beta_nll=float(lcfg.get("beta_nll", 0.5)),
+            w_hp=float(lcfg.get("w_hp", 0.50)),
+            w_dt=float(lcfg.get("w_dt", 0.30)),
+            w_corr=float(lcfg.get("w_corr", 0.25)),
+            w_anti_bleed=float(lcfg.get("w_anti_bleed", 0.25)),
+            hp_window=int(lcfg.get("hp_window", 11)),
+            patch_size=int(lcfg.get("patch_size", 8)),
+            rising_boost=float(lcfg.get("rising_boost", 1.5)),
+            neighbor_boost=float(lcfg.get("neighbor_boost", 2.0)),
+        )
+    raise ValueError(f"Unsupported axes {axes!r}")
+
+
+def build_cosine_warmup_scheduler(
+    optimizer: torch.optim.Optimizer,
+    *,
+    total_updates: int,
+    warmup_updates: int = 0,
+    min_lr_ratio: float = 0.01,
+) -> torch.optim.lr_scheduler.LambdaLR:
+    """Cosine decay with linear warmup strictly indexed by optimizer updates."""
+    total = max(1, int(total_updates))
+    warmup = max(0, min(int(warmup_updates), total - 1))
+    min_r = float(np.clip(min_lr_ratio, 0.0, 1.0))
+
+    def _lr_lambda(update_idx: int) -> float:
+        # update_idx starts at 0 before first update, reaches total after last update
+        if warmup > 0 and update_idx < warmup:
+            return float(update_idx + 1) / float(warmup)
+        denom = max(1, total - warmup)
+        prog = min(1.0, max(0.0, float(update_idx - warmup) / float(denom)))
+        cos_val = 0.5 * (1.0 + math.cos(math.pi * prog))
+        return min_r + (1.0 - min_r) * cos_val
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, _lr_lambda)
+
+
+def _forward_batch(
+    model: torch.nn.Module,
+    batch: dict[str, Any],
+    device: torch.device,
+    *,
+    amp: bool,
+) -> tuple[dict[str, torch.Tensor], torch.Tensor, torch.Tensor]:
+    y_obs = batch["y_obs"].to(device, non_blocking=True)
+    mask = batch["mask"].to(device, non_blocking=True)
+    i0 = batch["i0"].to(device, non_blocking=True)
+    dist_map = batch["dist_map"].to(device, non_blocking=True)
+    target = batch["target"].to(device, non_blocking=True)
+    cond = batch["cond"].to(device, non_blocking=True) if "cond" in batch else None
+
+    with torch.autocast(device_type=device.type, enabled=amp and device.type == "cuda"):
+        out = model(y_obs, mask, i0, dist_map, cond=cond)
+    # Cast outputs to float32 for numerically exact loss & variance evaluation
+    out_f32 = {k: v.float() for k, v in out.items()}
+    return out_f32, target.float(), mask.float()
+
+
+@torch.no_grad()
+def validate_v2(
+    model: torch.nn.Module,
+    val_loader: DataLoader,
+    criterion: torch.nn.Module,
+    device: torch.device,
+    *,
+    axes: str,
+    amp: bool = True,
+    max_batches: int | None = None,
+) -> dict[str, float]:
+    """Evaluate validation loss, full & missing-only PSNR, and NLL calibration proxy."""
+    model.eval()
+    losses, psnr_full, psnr_miss, nll_vals = [], [], [], []
+
+    for bi, batch in enumerate(val_loader):
+        if max_batches is not None and bi >= max_batches:
+            break
+        out, target, mask = _forward_batch(model, batch, device, amp=amp)
+        if axes == "ZYX":
+            gt_mask = batch["gt_mask"].to(device) if batch.get("has_gt_mask", torch.tensor(False)).any() else None
+            res = criterion(out, target, mask, gt_seg_mask=gt_mask)
+        else:
+            res = criterion(out, target, mask)
+        losses.append(float(res["loss"].item()))
+
+        mu_np = out["mu"].detach().cpu().numpy()
+        tgt_np = target.detach().cpu().numpy()
+        msk_np = mask.detach().cpu().numpy() > 0.5
+        var_np = np.maximum(out["var"].detach().cpu().numpy(), 1e-8)
+
+        for i in range(mu_np.shape[0]):
+            psnr_full.append(psnr_np(mu_np[i, 0], tgt_np[i, 0], data_range=1.0))
+            miss = ~msk_np[i, 0]
+            if miss.any():
+                psnr_miss.append(psnr_np(mu_np[i, 0], tgt_np[i, 0], mask=miss, data_range=1.0))
+            sq = (mu_np[i, 0] - tgt_np[i, 0]) ** 2
+            nll_vals.append(float(np.mean(0.5 * (sq / var_np[i, 0] + np.log(2.0 * np.pi * var_np[i, 0])))))
+
+    model.train()
+    return {
+        "val_loss": float(np.mean(losses)) if losses else float("nan"),
+        "val_psnr_full": float(np.mean(psnr_full)) if psnr_full else float("nan"),
+        "val_psnr_missing": float(np.mean(psnr_miss)) if psnr_miss else float("nan"),
+        "val_nll": float(np.mean(nll_vals)) if nll_vals else float("nan"),
+        "n_val_batches": float(len(losses)),
+    }
+
+
+def _append_jsonl(path: Path, row: dict[str, Any]) -> None:
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, default=str) + "\n")
+
+
+def train_v2_from_datasets(
+    cfg: dict[str, Any],
+    train_ds,
+    val_ds,
+    *,
+    out_root: str | Path = "runs_v2",
+    run_name: str | None = None,
+    norm_stats: dict[str, float] | None = None,
+    resume: bool = False,
+) -> dict[str, Any]:
+    """Core SPUR-MPM v2 training loop with exact optimizer-update counting."""
+    safe_root = assert_v2_writable_path(out_root)
+    safe_root.mkdir(parents=True, exist_ok=True)
+    check_disk_headroom(safe_root, min_free_gb=float(cfg.get("run", {}).get("min_free_gb", 2.0)), strict=True)
+
+    device = resolve_v2_device(cfg, purpose="spur_v2_train")
+    seed = int(cfg.get("run", {}).get("seed", 0))
+    set_seed(seed)
+
+    axes = str(cfg["sampling"]["axes"]).upper()
+    spec = SamplingSpecV2.from_dict(cfg["sampling"])
+    model = build_v2_model(cfg).to(device)
+    criterion = build_v2_loss(cfg).to(device)
+    n_params = count_parameters(model)
+
+    tcfg = cfg["train"]
+    total_updates = int(tcfg["optimizer_updates"])
+    warmup_updates = int(tcfg.get("warmup_updates", 0))
+    grad_accum = max(1, int(tcfg.get("grad_accum", 1)))
+    batch_size = max(1, int(tcfg.get("batch_size", 4)))
+    lr = float(tcfg.get("lr", 3e-4))
+    min_lr_ratio = float(tcfg.get("min_lr_ratio", 0.01))
+    weight_decay = float(tcfg.get("weight_decay", 1e-4))
+    grad_clip = float(tcfg.get("grad_clip", 1.0))
+    amp = bool(tcfg.get("amp", True)) and (device.type == "cuda")
+    log_every = max(1, int(tcfg.get("log_every_updates", 20)))
+    val_every = max(1, int(tcfg.get("val_every_updates", 100)))
+    ckpt_every = max(1, int(tcfg.get("ckpt_every_updates", 250)))
+    num_workers = int(tcfg.get("num_workers", 0))
+
+    name = run_name or f"{cfg.get('experiment', 'v2')}__{cfg['model']['name']}__{spec.tag}__s{seed}"
+    run_dir = assert_v2_writable_path(safe_root / name)
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    resolved_cfg = deep_merge(
+        cfg,
+        {
+            "resolved": {
+                "axes": axes,
+                "sampling_tag": spec.tag,
+                "n_parameters": n_params,
+                "effective_batch_size": batch_size * grad_accum,
+                "optimizer_updates": total_updates,
+                "total_micro_steps": total_updates * grad_accum,
+                "device": str(device),
+                "amp_active": amp,
+            }
+        },
+    )
+    save_json(run_dir / "config_resolved.json", resolved_cfg)
+    save_json(run_dir / "provenance.json", collect_provenance(config=resolved_cfg))
+    if norm_stats is not None:
+        save_json(run_dir / "norm_stats.json", norm_stats)
+
+    g = torch.Generator().manual_seed(seed)
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=batch_size,
+        shuffle=True,
+        num_workers=num_workers,
+        pin_memory=(device.type == "cuda"),
+        drop_last=len(train_ds) >= batch_size,
+        worker_init_fn=seed_worker,
+        generator=g,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=max(1, min(batch_size, len(val_ds))),
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=(device.type == "cuda"),
+    )
+
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    sched = build_cosine_warmup_scheduler(
+        opt,
+        total_updates=total_updates,
+        warmup_updates=warmup_updates,
+        min_lr_ratio=min_lr_ratio,
+    )
+    scaler = torch.amp.GradScaler("cuda", enabled=amp)
+
+    start_update = 0
+    best_psnr_miss = float("-inf")
+    resume_path = run_dir / "resume.pt"
+    if resume and resume_path.exists():
+        ck = torch.load(resume_path, map_location=device, weights_only=False)
+        model.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        scaler.load_state_dict(ck["scaler"])
+        start_update = int(ck["update"])
+        best_psnr_miss = float(ck["best_psnr_miss"])
+
+    micro_per_epoch = max(1, len(train_loader))
+    epoch = (start_update * grad_accum) // micro_per_epoch
+
+    def _micro_iter():
+        nonlocal epoch
+        while True:
+            if hasattr(train_ds, "set_epoch"):
+                train_ds.set_epoch(epoch)
+            for b in train_loader:
+                yield b
+            epoch += 1
+
+    stream = _micro_iter()
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+
+    t_start = time.monotonic()
+    lr_history: list[float] = []
+    optimizer_steps_executed = start_update
+    micro_steps_executed = start_update * grad_accum
+    model.train()
+
+    for update in range(start_update + 1, total_updates + 1):
+        opt.zero_grad(set_to_none=True)
+        accum_scalars: dict[str, float] = {}
+
+        for _ in range(grad_accum):
+            batch = next(stream)
+            out, target, mask = _forward_batch(model, batch, device, amp=amp)
+            if axes == "ZYX":
+                has_gt = batch.get("has_gt_mask", torch.tensor(False))
+                gt_mask = batch["gt_mask"].to(device) if bool(torch.as_tensor(has_gt).any()) else None
+                res = criterion(out, target, mask, gt_seg_mask=gt_mask)
+            else:
+                res = criterion(out, target, mask)
+
+            loss = res["loss"] / float(grad_accum)
+            scaler.scale(loss).backward()
+            micro_steps_executed += 1
+
+            for k, v in res.items():
+                accum_scalars[k] = accum_scalars.get(k, 0.0) + float(v.detach().item()) / float(grad_accum)
+
+        scaler.unscale_(opt)
+        if grad_clip > 0:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+
+        scale_before = scaler.get_scale() if amp else 1.0
+        scaler.step(opt)
+        scaler.update()
+        scale_after = scaler.get_scale() if amp else 1.0
+
+        # Record LR used for this optimizer update, then advance scheduler once
+        lr_used = float(opt.param_groups[0]["lr"])
+        lr_history.append(lr_used)
+        if (not amp) or (scale_after >= scale_before):
+            sched.step()
+        optimizer_steps_executed += 1
+
+        if update == 1 or update % log_every == 0 or update == total_updates:
+            row = {
+                "update": update,
+                "micro_steps": micro_steps_executed,
+                "lr": lr_used,
+                "lr_next": float(opt.param_groups[0]["lr"]),
+                "elapsed_s": round(time.monotonic() - t_start, 2),
+                **{k: round(v, 6) for k, v in accum_scalars.items()},
+            }
+            _append_jsonl(run_dir / "train_log.jsonl", row)
+
+        if update % val_every == 0 or update == total_updates:
+            vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp)
+            vm["update"] = float(update)
+            _append_jsonl(run_dir / "val_log.jsonl", vm)
+            score = vm["val_psnr_missing"] if np.isfinite(vm["val_psnr_missing"]) else vm["val_psnr_full"]
+            if score > best_psnr_miss:
+                best_psnr_miss = score
+                torch.save(
+                    {
+                        "model": model.state_dict(),
+                        "config": resolved_cfg,
+                        "norm_stats": norm_stats,
+                        "update": update,
+                        "val": vm,
+                    },
+                    run_dir / "best.pt",
+                )
+
+        if update % ckpt_every == 0:
+            snap = {
+                "model": model.state_dict(),
+                "opt": opt.state_dict(),
+                "sched": sched.state_dict(),
+                "scaler": scaler.state_dict(),
+                "update": update,
+                "best_psnr_miss": best_psnr_miss,
+            }
+            tmp_ckpt = run_dir / "resume.pt.tmp"
+            torch.save(snap, tmp_ckpt)
+            os.replace(tmp_ckpt, resume_path)
+
+    torch.save(
+        {
+            "model": model.state_dict(),
+            "config": resolved_cfg,
+            "norm_stats": norm_stats,
+            "update": optimizer_steps_executed,
+        },
+        run_dir / "last.pt",
+    )
+
+    final_val = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp)
+    summary: dict[str, Any] = {
+        "run_dir": str(run_dir),
+        "run_name": name,
+        "axes": axes,
+        "model": cfg["model"]["name"],
+        "n_parameters": n_params,
+        "sampling": spec.tag,
+        "config_hash": config_hash(resolved_cfg),
+        "optimizer_updates_target": total_updates,
+        "optimizer_updates_executed": optimizer_steps_executed,
+        "micro_steps_executed": micro_steps_executed,
+        "grad_accum": grad_accum,
+        "effective_batch_size": batch_size * grad_accum,
+        "lr_initial": lr_history[0] if lr_history else lr,
+        "lr_final": float(opt.param_groups[0]["lr"]),
+        "best_val_psnr_missing": best_psnr_miss,
+        "final_val": final_val,
+        "elapsed_s": round(time.monotonic() - t_start, 2),
+    }
+    if device.type == "cuda":
+        summary["gpu_peak_allocated_mb"] = round(torch.cuda.max_memory_allocated(device) / (1024 ** 2), 1)
+        summary["gpu_peak_reserved_mb"] = round(torch.cuda.max_memory_reserved(device) / (1024 ** 2), 1)
+
+    save_json(run_dir / "summary.json", summary)
+    return summary
+
+
+def run_v2_training(
+    cfg: dict[str, Any],
+    *,
+    out_root: str | Path = "runs_v2",
+    run_name: str | None = None,
+    resume: bool = False,
+) -> dict[str, Any]:
+    """Load split + records from config, verify zero leakage, build datasets, and train."""
+    dcfg = cfg["data"]
+    manifest = json.loads(Path(dcfg["records_json"]).read_text(encoding="utf-8"))
+    records = manifest["records"] if isinstance(manifest, dict) and "records" in manifest else manifest
+    split = json.loads(Path(dcfg["split_json"]).read_text(encoding="utf-8"))
+    verify_split_no_leakage(split, records)
+
+    fold_idx = int(dcfg.get("fold", 0))
+    fold = {int(f["fold"]): f for f in split["folds"]}[fold_idx]
+    by_id = {str(r["sample_id"]): r for r in records}
+    train_recs = [by_id[s] for s in fold["train"]]
+    val_recs = [by_id[s] for s in fold["val"]]
+
+    spec = SamplingSpecV2.from_dict(cfg["sampling"])
+    seed = int(cfg.get("run", {}).get("seed", 0))
+    cfg = deep_merge(cfg, {})
+
+    if spec.axes == "ZYX":
+        # Fit normalization strictly on train records (ZERO val/test leakage!)
+        train_items, norm_stats = load_struct_records(train_recs, norm_stats=None)
+        val_items, _ = load_struct_records(val_recs, norm_stats=norm_stats)
+        if bool(cfg.get("model", {}).get("pg_auto_calibrate", False)) and str(
+            cfg.get("model", {}).get("dc_mode", "pg_soft")
+        ) == "pg_soft":
+            sub_vols = [it["image"][:: max(1, it["image"].shape[0] // 48)] for it in train_items]
+            stacked = np.concatenate(sub_vols, axis=0)
+            est = estimate_poisson_gaussian_params(stacked, axes="ZYX")
+            cfg.setdefault("model", {})["pg_alpha"] = float(max(est.alpha, 1e-6))
+            cfg["model"]["pg_read_var"] = float(max(est.read_var, 1e-7))
+            cfg.setdefault("resolved", {})["pg_auto_calibration"] = {
+                "alpha": float(est.alpha),
+                "read_var": float(est.read_var),
+                "r2": est.r2,
+                "source": est.source,
+                "train_groups": list(fold["train_groups"]),
+            }
+        crop = tuple(int(c) for c in dcfg.get("crop_zyx", [16, 128, 128]))
+        train_ds = StructPatchDataset(
+            train_items,
+            spec,
+            crop_zyx=crop,  # type: ignore[arg-type]
+            patches_per_epoch=int(cfg["train"].get("samples_per_epoch", 512)),
+            seed=seed,
+        )
+        val_ds = StructWindowDataset(
+            val_items,
+            spec,
+            crop_zyx=crop,  # type: ignore[arg-type]
+            z_stride=int(dcfg.get("val_stride", crop[0])),
+        )
+    else:
+        train_items, norm_stats = load_func_records(train_recs, norm_stats=None)
+        val_items, _ = load_func_records(val_recs, norm_stats=norm_stats)
+        if bool(cfg.get("model", {}).get("pg_auto_calibrate", False)) and str(
+            cfg.get("model", {}).get("dc_mode", "pg_soft")
+        ) == "pg_soft":
+            sub_clips = [it["image"][: min(256, it["image"].shape[0])] for it in train_items]
+            stacked = np.concatenate(sub_clips, axis=0)
+            est = estimate_poisson_gaussian_params(stacked, axes="TYX")
+            cfg.setdefault("model", {})["pg_alpha"] = float(max(est.alpha, 1e-6))
+            cfg["model"]["pg_read_var"] = float(max(est.read_var, 1e-7))
+            cfg.setdefault("resolved", {})["pg_auto_calibration"] = {
+                "alpha": float(est.alpha),
+                "read_var": float(est.read_var),
+                "r2": est.r2,
+                "source": est.source,
+                "train_groups": list(fold["train_groups"]),
+            }
+        crop = tuple(int(c) for c in dcfg.get("crop_tyx", [32, 128, 128]))
+        train_ds = FuncClipDataset(
+            train_items,
+            spec,
+            crop_tyx=crop,  # type: ignore[arg-type]
+            clips_per_epoch=int(cfg["train"].get("samples_per_epoch", 512)),
+            seed=seed,
+        )
+        val_ds = FuncWindowDataset(
+            val_items,
+            spec,
+            crop_tyx=crop,  # type: ignore[arg-type]
+            t_stride=int(dcfg.get("val_stride", crop[0])),
+        )
+
+    return train_v2_from_datasets(
+        cfg,
+        train_ds,
+        val_ds,
+        out_root=out_root,
+        run_name=run_name,
+        norm_stats=norm_stats,
+        resume=resume,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="SPUR-MPM v2 unified trainer")
+    p.add_argument("--config", type=Path, required=True, help="Experiment YAML under spur_mpm/configs/v2/")
+    p.add_argument("--base", type=Path, default=None, help="Optional base YAML to merge beneath --config")
+    p.add_argument("--fold", type=int, default=None)
+    p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--set", dest="overrides", action="append", default=[], help="dotted override key=val")
+    p.add_argument("--out-root", type=Path, default=Path("runs_v2"))
+    p.add_argument("--name", default=None)
+    p.add_argument("--resume", action="store_true")
+    args = p.parse_args(argv)
+
+    cfg = load_config(args.base) if args.base else {}
+    cfg = deep_merge(cfg, load_config(args.config))
+    if args.overrides:
+        cfg = apply_overrides(cfg, args.overrides)
+    if args.fold is not None:
+        cfg.setdefault("data", {})["fold"] = args.fold
+    if args.seed is not None:
+        cfg.setdefault("run", {})["seed"] = args.seed
+
+    summary = run_v2_training(cfg, out_root=args.out_root, run_name=args.name, resume=args.resume)
+    print(json.dumps(summary, indent=2, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

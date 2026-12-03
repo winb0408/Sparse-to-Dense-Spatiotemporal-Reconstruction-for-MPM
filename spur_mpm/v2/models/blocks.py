@@ -1,0 +1,260 @@
+"""Shared lightweight factorized blocks for SPUR-MPM v2 networks.
+
+Contains:
+- ``AnisoFactorizedResBlock``: explicit (1, 3, 3) spatial + (3, 1, 1) axial/temporal
+  residual block with GroupNorm, SiLU, and optional slice-wise FiLM conditioning.
+- ``MaskNormalizedBaselineAnchor``: self-consistent spike-resistant local static
+  baseline aggregator B_t(y, x) and coverage map C_t(y, x) from sparse PSIS streams
+  (no external dense pre-scan required).
+- ``AnatomyGatedSpatialAttention``: local 3x3 bilateral spatial attention gated by
+  anatomy baseline features B_t to suppress cross-soma temporal signal bleeding.
+"""
+
+from __future__ import annotations
+
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint as _grad_checkpoint
+
+__all__ = [
+    "pick_gn_groups",
+    "pad_to_multiple_xy",
+    "unpad_xy",
+    "AnisoFactorizedResBlock",
+    "MaskNormalizedBaselineAnchor",
+    "AnatomyGatedSpatialAttention",
+]
+
+
+def pick_gn_groups(channels: int, max_groups: int = 8) -> int:
+    for g in range(min(max_groups, channels), 0, -1):
+        if channels % g == 0:
+            return g
+    return 1
+
+
+def pad_to_multiple_xy(x: torch.Tensor, mult: int) -> tuple[torch.Tensor, tuple[int, int]]:
+    """Reflect-pad the last two spatial dims (Y, X) to multiples of ``mult``."""
+    h, w = x.shape[-2], x.shape[-1]
+    ph = (mult - h % mult) % mult
+    pw = (mult - w % mult) % mult
+    if ph == 0 and pw == 0:
+        return x, (0, 0)
+    mode = "reflect" if (h > ph and w > pw) else "replicate"
+    pad_tuple = (0, pw, 0, ph, 0, 0) if x.ndim == 5 else (0, pw, 0, ph)
+    return F.pad(x, pad_tuple, mode=mode), (ph, pw)
+
+
+def unpad_xy(x: torch.Tensor, pads: tuple[int, int]) -> torch.Tensor:
+    ph, pw = pads
+    h_end = x.shape[-2] - ph if ph > 0 else x.shape[-2]
+    w_end = x.shape[-1] - pw if pw > 0 else x.shape[-1]
+    return x[..., :h_end, :w_end]
+
+
+class AnisoFactorizedResBlock(nn.Module):
+    """Factorized 3D residual block: spatial (1, 3, 3) + axial/temporal (3, 1, 1).
+
+    Supports optional per-slice FiLM conditioning ``cond`` of shape ``(B, C_cond, D)``
+    or global ``(B, C_cond)`` (e.g., voxel anisotropy ratio + normalized Z depth).
+    """
+
+    def __init__(
+        self,
+        in_ch: int,
+        out_ch: int,
+        *,
+        cond_dim: int = 0,
+        temporal_kernel: int = 3,
+        dropout: float = 0.0,
+    ) -> None:
+        super().__init__()
+        self.in_ch = in_ch
+        self.out_ch = out_ch
+        self.cond_dim = int(cond_dim)
+        tk = int(temporal_kernel)
+        tp = tk // 2
+
+        self.norm1 = nn.GroupNorm(pick_gn_groups(in_ch), in_ch)
+        self.conv_xy = nn.Conv3d(in_ch, out_ch, kernel_size=(1, 3, 3), padding=(0, 1, 1), bias=False)
+        self.norm2 = nn.GroupNorm(pick_gn_groups(out_ch), out_ch)
+        self.conv_ax = nn.Conv3d(out_ch, out_ch, kernel_size=(tk, 1, 1), padding=(tp, 0, 0), bias=False)
+        self.act = nn.SiLU(inplace=True)
+        self.drop = nn.Dropout3d(dropout) if dropout > 0 else nn.Identity()
+        self.skip = nn.Conv3d(in_ch, out_ch, kernel_size=1, bias=False) if in_ch != out_ch else nn.Identity()
+
+        if self.cond_dim > 0:
+            self.film = nn.Sequential(
+                nn.Linear(self.cond_dim, out_ch * 2),
+                nn.SiLU(inplace=True),
+                nn.Linear(out_ch * 2, out_ch * 2),
+            )
+            # Zero-init final FiLM layer so conditioning starts as identity
+            nn.init.zeros_(self.film[-1].weight)
+            nn.init.zeros_(self.film[-1].bias)
+        else:
+            self.film = None
+
+    def forward(self, x: torch.Tensor, cond: torch.Tensor | None = None) -> torch.Tensor:
+        h = self.conv_xy(self.act(self.norm1(x)))
+        h = self.norm2(h)
+        if self.film is not None and cond is not None:
+            if cond.ndim == 2:
+                # (B, C_cond) -> (B, 2*out_ch, 1, 1, 1)
+                gamma_beta = self.film(cond).unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
+            elif cond.ndim == 3:
+                # (B, C_cond, D) -> apply linear along last dim -> (B, 2*out_ch, D, 1, 1)
+                gamma_beta = self.film(cond.transpose(1, 2)).transpose(1, 2).unsqueeze(-1).unsqueeze(-1)
+            else:
+                raise ValueError(f"Expected 2D or 3D cond tensor, got shape {tuple(cond.shape)}")
+            gamma, beta = gamma_beta.chunk(2, dim=1)
+            h = h * (1.0 + gamma) + beta
+        h = self.conv_ax(self.drop(self.act(h)))
+        return h + self.skip(x)
+
+
+class MaskNormalizedBaselineAnchor(nn.Module):
+    """Module A of AD-Recon-Func: local anatomy baseline B_t(y, x) from sparse stream.
+
+    Aggregates observed rows over a symmetric temporal window ``[t-W, t+W]`` with:
+    1. Mask-normalized temporal Gaussian kernel (gives exact 100% spatial coverage
+       under PSIS whenever ``2*W + 1 >= ky``).
+    2. One spike-resistant asymmetric down-weighting pass: positive calcium transients
+       ``ReLU(Y - B_init)`` are down-weighted so bright spikes do not inflate B_t.
+    3. Graceful fallback to ``i0`` where local temporal coverage is near zero (e.g.,
+       permanently skipped rows under static line-skipping baselines).
+    """
+
+    def __init__(self, window_radius: int = 6, spike_scale_init: float = 0.25) -> None:
+        super().__init__()
+        self.window_radius = max(1, int(window_radius))
+        k = 2 * self.window_radius + 1
+        t = torch.arange(-self.window_radius, self.window_radius + 1, dtype=torch.float32)
+        sigma = max(1.0, self.window_radius / 2.0)
+        weights = torch.exp(-0.5 * (t / sigma) ** 2)
+        weights = weights / weights.sum()
+        self.register_buffer("temporal_kernel", weights.view(1, 1, k, 1, 1))
+        self.log_spike_scale = nn.Parameter(torch.tensor(math.log(max(spike_scale_init, 1e-3))))
+
+    def _temporal_conv(self, x: torch.Tensor) -> torch.Tensor:
+        r = self.window_radius
+        t_len = x.shape[2]
+        if t_len == 1:
+            return x
+        # Pad along temporal dimension only using replicate at boundaries
+        pad_r = min(r, t_len - 1)
+        if pad_r == r:
+            x_pad = F.pad(x, (0, 0, 0, 0, r, r), mode="replicate")
+            return F.conv3d(x_pad, self.temporal_kernel)
+        # Short clip fallback: slice & renormalize kernel to available temporal window
+        k = self.temporal_kernel[:, :, r - pad_r : r + pad_r + 1]
+        k = k / k.sum().clamp_min(1e-6)
+        x_pad = F.pad(x, (0, 0, 0, 0, pad_r, pad_r), mode="replicate")
+        return F.conv3d(x_pad, k)
+
+    def forward(
+        self,
+        y_obs: torch.Tensor,
+        mask: torch.Tensor,
+        i0_fallback: torch.Tensor,
+        eps: float = 1e-5,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return ``(baseline B_t, coverage C_t, residual_obs ΔY_t)``."""
+        m = mask.to(dtype=y_obs.dtype)
+        # Pass 1: mask-normalized temporal mean
+        coverage = self._temporal_conv(m).clamp(0.0, 1.0)
+        num1 = self._temporal_conv(m * y_obs)
+        b_init = num1 / (coverage + eps)
+        # Blend fallback where coverage is near zero (static skipped rows)
+        has_cov = (coverage > 1e-3).to(dtype=y_obs.dtype)
+        b_init = has_cov * b_init + (1.0 - has_cov) * i0_fallback
+
+        # Pass 2: asymmetric positive-transient downweighting (calcium spikes are > 0)
+        tau = torch.exp(self.log_spike_scale).clamp(0.02, 5.0)
+        pos_excess = F.relu(y_obs - b_init.detach())
+        robust_w = m * torch.exp(-pos_excess / tau)
+        denom2 = self._temporal_conv(robust_w)
+        num2 = self._temporal_conv(robust_w * y_obs)
+        b_robust = num2 / (denom2 + eps)
+
+        valid2 = (denom2 > 1e-4).to(dtype=y_obs.dtype)
+        baseline = valid2 * b_robust + (1.0 - valid2) * b_init
+        delta_y = m * (y_obs - baseline)
+        return baseline, coverage, delta_y
+
+
+class AnatomyGatedSpatialAttention(nn.Module):
+    """Anatomy-boundary-gated local 3x3 spatial attention to suppress cross-soma bleed.
+
+    Computes 3x3 neighbor affinities strictly from the anatomy baseline ``B_t`` and
+    its spatial gradients ``(|∂y B_t|, |∂x B_t|)``, then aggregates dynamics features
+    within anatomically coherent compartments while blocking bleed across cell borders.
+    """
+
+    def __init__(self, channels: int, anat_dim: int = 16) -> None:
+        super().__init__()
+        self.channels = int(channels)
+        self.anat_proj = nn.Sequential(
+            nn.Conv3d(3, anat_dim, kernel_size=(1, 3, 3), padding=(0, 1, 1), bias=False),
+            nn.GroupNorm(pick_gn_groups(anat_dim), anat_dim),
+            nn.SiLU(inplace=True),
+            nn.Conv3d(anat_dim, anat_dim, kernel_size=1, bias=True),
+        )
+        self.val_proj = nn.Conv3d(channels, channels, kernel_size=1, bias=False)
+        self.out_proj = nn.Conv3d(channels, channels, kernel_size=1, bias=False)
+        self.log_temp = nn.Parameter(torch.tensor(0.0))
+        self.gamma = nn.Parameter(torch.tensor(0.1))
+
+    @staticmethod
+    def _anatomy_grad_features(baseline: torch.Tensor) -> torch.Tensor:
+        """Build 3-channel ``[B, |∂y B|, |∂x B|]`` tensor."""
+        dy = torch.zeros_like(baseline)
+        dx = torch.zeros_like(baseline)
+        if baseline.shape[-2] > 1:
+            dy[..., 1:, :] = (baseline[..., 1:, :] - baseline[..., :-1, :]).abs()
+        if baseline.shape[-1] > 1:
+            dx[..., :, 1:] = (baseline[..., :, 1:] - baseline[..., :, :-1]).abs()
+        return torch.cat([baseline, dy, dx], dim=1)
+
+    def _aggregate_3x3(self, anat: torch.Tensor, val: torch.Tensor) -> torch.Tensor:
+        h, w = val.shape[-2], val.shape[-1]
+        anat_pad = F.pad(anat, (1, 1, 1, 1, 0, 0), mode="replicate")
+        val_pad = F.pad(val, (1, 1, 1, 1, 0, 0), mode="replicate")
+        inv_temp = torch.exp(-self.log_temp).clamp(0.1, 10.0) / math.sqrt(float(anat.shape[1]))
+
+        logits = []
+        for dy in (0, 1, 2):
+            for dx in (0, 1, 2):
+                a_nb = anat_pad[..., dy : dy + h, dx : dx + w]
+                # Negative squared L2 distance in anatomy embedding space:
+                # 0 when identical anatomy (same soma), strongly negative across boundary!
+                sim = -((anat - a_nb) ** 2).sum(dim=1, keepdim=True) * inv_temp
+                logits.append(sim)
+
+        attn = torch.softmax(torch.cat(logits, dim=1), dim=1)  # (B, 9, T, H, W)
+        agg = torch.zeros_like(val)
+        k = 0
+        for dy in (0, 1, 2):
+            for dx in (0, 1, 2):
+                agg = agg + attn[:, k : k + 1] * val_pad[..., dy : dy + h, dx : dx + w]
+                k += 1
+        return agg
+
+    def forward(self, feat: torch.Tensor, baseline: torch.Tensor) -> torch.Tensor:
+        """Apply anatomy-gated 3x3 neighborhood aggregation to ``feat (B, C, T, H, W)``."""
+        b, c, t, h, w = feat.shape
+        if baseline.shape[-2:] != (h, w):
+            b_flat = baseline.permute(0, 2, 1, 3, 4).reshape(b * t, 1, baseline.shape[-2], baseline.shape[-1])
+            b_res = F.interpolate(b_flat, size=(h, w), mode="bilinear", align_corners=False)
+            baseline = b_res.reshape(b, t, 1, h, w).permute(0, 2, 1, 3, 4)
+
+        anat = self.anat_proj(self._anatomy_grad_features(baseline))  # (B, A, T, H, W)
+        val = self.val_proj(feat)  # (B, C, T, H, W)
+
+        if self.training and (anat.requires_grad or val.requires_grad):
+            agg = _grad_checkpoint(self._aggregate_3x3, anat, val, use_reentrant=False)
+        else:
+            agg = self._aggregate_3x3(anat, val)
+        return feat + self.gamma * self.out_proj(agg)

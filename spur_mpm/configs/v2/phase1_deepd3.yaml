@@ -1,0 +1,19 @@
+# Phase 1: DeepD3 2P dendrites & dendritic spines with expert manual 3D GT
+experiment: phase1_deepd3
+
+sampling:
+  axes: ZYX
+  pattern: staggered_yz
+  ky: 2
+  kz: 2
+
+loss:
+  w_topo: 0.30            # Protect sub-micron dendritic spine necks & branches
+  z_grad_weight: 0.50
+
+data:
+  records_json: cache_v2/splits/deepd3_records.json
+  split_json: cache_v2/splits/deepd3_kfold.json
+  fold: 0
+  crop_zyx: [16, 128, 128]
+  val_stride: 16

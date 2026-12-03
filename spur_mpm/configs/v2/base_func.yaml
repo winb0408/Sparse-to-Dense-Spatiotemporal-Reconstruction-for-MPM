@@ -1,0 +1,59 @@
+# Canonical SPUR-MPM v2 functional calcium imaging (TYX) base configuration
+experiment: v2_func_base
+
+run:
+  device: cuda
+  seed: 0
+  min_free_gb: 5.0
+
+sampling:
+  axes: TYX
+  pattern: psis           # compare against 'static' (IRIS-style static line skipping)
+  ky: 4                   # 4x scan speedup (test ky in {2, 4, 8})
+  kz: 1                   # strictly 1 in TYX mode (no temporal subsampling)
+  phase_y: 0
+
+model:
+  name: ad_recon_func
+  base_channels: 32       # ~1.2-1.5M params; ZERO temporal downsampling
+  baseline_window_radius: 6
+  use_anatomy_gate: true
+  use_baseline_anchor: true
+  dc_mode: pg_soft        # 'pg_soft' | 'hard' | 'none'
+  pg_alpha: 0.01
+  pg_read_var: 0.0001
+  pg_learnable: false
+  dropout: 0.0
+
+loss:
+  use_nll: true
+  beta_nll: 0.5
+  w_hp: 0.50              # temporal high-pass ΔF fluctuation loss
+  w_dt: 0.30              # 1st-order temporal derivative loss (anti peak-damping)
+  w_corr: 0.25            # active-patch local temporal Pearson r loss
+  w_anti_bleed: 0.25      # cross-patch correlation matrix anti-bleed regularization
+  hp_window: 11
+  patch_size: 8
+  rising_boost: 1.5
+  neighbor_boost: 2.0
+
+data:
+  fold: 0
+  crop_tyx: [32, 128, 128]
+  val_stride: 32
+
+train:
+  optimizer_updates: 4000
+  warmup_updates: 200
+  batch_size: 2           # ~6.2 GiB VRAM on A6000; grad_accum=4 keeps effective batch = 8
+  grad_accum: 4
+  lr: 3.0e-4
+  min_lr_ratio: 0.01
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  amp: true
+  samples_per_epoch: 512
+  num_workers: 2
+  log_every_updates: 20
+  val_every_updates: 200
+  ckpt_every_updates: 500

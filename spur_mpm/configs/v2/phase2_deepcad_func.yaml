@@ -1,0 +1,23 @@
+# Phase 2: Functional 2P calcium imaging (DeepCAD-RT Synthetic / Mouse Pop / Spines)
+experiment: phase2_deepcad_func
+
+sampling:
+  axes: TYX
+  pattern: psis
+  ky: 4
+  kz: 1
+
+model:
+  name: ad_recon_func
+  base_channels: 32
+  baseline_window_radius: 6
+  use_anatomy_gate: true
+  use_baseline_anchor: true
+  dc_mode: pg_soft
+
+data:
+  records_json: cache_v2/splits/deepcad_func_records.json
+  split_json: cache_v2/splits/deepcad_func_kfold.json
+  fold: 0
+  crop_tyx: [32, 128, 128]
+  val_stride: 32

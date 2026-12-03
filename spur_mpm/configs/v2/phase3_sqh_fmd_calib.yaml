@@ -1,0 +1,15 @@
+# Phase 3: Physical shot-noise calibration on existing local MPM-3P-SQH & FMD Two-Photon
+experiment: phase3_sqh_fmd_calib
+
+run:
+  device: cuda
+  seed: 0
+
+calibration:
+  alpha_target: 0.10      # 90% prediction intervals (Gate 3 target: PICP in [0.86, 0.94])
+  ensemble_size: 3        # Lightweight M=3 Deep Ensemble
+  spatial_corr_rho: 0.25
+
+datasets:
+  sqh_root: data_v2/00_existing_local/mpm_3p_sqh
+  fmd_root: data_v2/00_existing_local/fmd_twophoton
