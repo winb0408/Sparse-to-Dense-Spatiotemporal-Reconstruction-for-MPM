@@ -118,13 +118,18 @@ class ADReconStruct(nn.Module):
 
         s0 = self.stem(x_pad)
         e1 = self.enc1(s0, cond)
+        del s0
         e2 = self.enc2(self.down1(e1), cond)
         bn = self.bot2(self.bot1(self.down2(e2), cond), cond)
 
-        u2 = self._upsample_xy(bn, e2.shape[-2:])
+        u2 = self._upsample_xy(bn, e2.shape[-2:]).to(dtype=e2.dtype)
+        del bn
         d2 = self.dec2(torch.cat([u2, e2], dim=1), cond)
-        u1 = self._upsample_xy(d2, e1.shape[-2:])
+        del u2, e2
+        u1 = self._upsample_xy(d2, e1.shape[-2:]).to(dtype=e1.dtype)
+        del d2
         d1 = self.dec1(torch.cat([u1, e1], dim=1), cond)
+        del u1, e1
 
         d1 = unpad_xy(d1, pads)
         feat = self.head_act(self.head_norm(d1))

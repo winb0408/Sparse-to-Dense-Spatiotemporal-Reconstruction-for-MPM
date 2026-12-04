@@ -236,37 +236,49 @@ def render_report(data: dict[str, Any]) -> str:
                 f"- **M=3 集成（`ad_recon_staggered_pg_ens3`）对比 `unet3d_l1_staggered`**：Missing PSNR `{_delta(e3['psnr_missing'], u_st['psnr_missing'])} dB`（`{e3['psnr_missing']:.3f}` dB），3D clDice `{_delta(e3['cldice'], u_st['cldice'], 4)}`，Skel Recall `{_delta(e3['skel_recall'], u_st['skel_recall'], 4)}`。"
             )
         lines += [
-            "- **科学解读**：在 Dryad 3P 大管径血管（无专家手工 GT、仅能使用参考锚定自动分割评测，且 `w_topo=0` 未启用 `soft-clDice`）上，各向异性轴分解骨干 + AnisoGrad 并未相对参数略大的 3D 残差 U-Net 产生显著的像素或拓扑净增益，**严格记录为结构骨干在 Dryad 3P 上的负结果（零净增益）**。其仅剩的可验证优势是：（1）单模型参数减少 13%、显存友好；（2）原生支持异方差 + 集成 U-Calib 统计校准不确定性（见第四节）。骨架召回率突破仍必须在具备专家手工 3D GT 的 MiniVess 上通过 `soft-clDice` 独立验证（当前因磁盘空间处于 BLOCKED）。",
+            "- **科学解读**：在 Dryad 3P 大管径血管（无专家手工 GT、仅能使用参考锚定自动分割评测，且 `w_topo=0` 未启用 `soft-clDice`）上，各向异性轴分解骨干 + AnisoGrad 并未相对参数略大的 3D 残差 U-Net 产生显著的像素或拓扑净增益，**严格记录为结构骨干在 Dryad 3P 上的负结果（零净增益）**。其仅剩的可验证优势是：（1）单模型参数减少 13%、显存友好；（2）原生支持异方差 + 集成 U-Calib 统计校准不确定性（见第四节）。专家手工 3D GT 拓扑验证详见 MiniVess 报告 `reports/v2/phase1_minivess_results.md`。",
             "",
         ]
 
-    # Section 4: Uncertainty Calibration
+    # Section 4: Revised Gate 3 Uncertainty Calibration (R1-02)
     unc_arms = [(k, arms[k]) for k in ordered if "uncertainty_missing_3fold" in arms[k]]
     if unc_arms:
         lines += [
             "---",
             "",
-            "## 四、U-Calib 不确定性校准评估（未观测体素，独立验证鼠 Split Conformal → 未见测试鼠）",
+            "## 四、R1-02 修订版 Gate 3 不确定性校准审计（未观测体素，独立验证鼠 Split Conformal → 未见测试鼠）",
             "",
-            "| 方法 | PICP@90% (目标 0.90 ± 0.04) | ECE | NLL | Spearman ρ (目标 ≥ 0.65) | AURC (e-AURC) | Risk@100% → @80% |",
-            "|---|---:|---:|---:|---:|---:|---:|",
+            "| 方法 | Global PICP@90% | FG PICP@90% | BG PICP@90% | ECE | τ (Mean±SD) | Pixel ρ / 8×8 Patch ρ | Global AURC | FG-only AURC | FG Trivial AURC | FG 胜随机 / 胜强度平凡 |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for name, info in unc_arms:
             u = info["uncertainty_missing_3fold"]
             lines.append(
                 f"| `{name}` | **{_fmt(u.get('picp'), 3)}** ± {_fmt(u.get('picp_std'), 3)} | "
-                f"{_fmt(u.get('ece'), 4)} | {_fmt(u.get('nll'), 4)} | "
-                f"**{_fmt(u.get('spearman_rho'), 3)}** ± {_fmt(u.get('spearman_rho_std'), 3)} | "
-                f"{_fmt(u.get('aurc'), 5)} ({_fmt(u.get('e_aurc'), 5)}) | "
-                f"{_fmt(u.get('risk_at_100'), 5)} → {_fmt(u.get('risk_at_80'), 5)} |"
+                f"{_fmt(u.get('fg_picp'), 3)} | {_fmt(u.get('bg_picp'), 3)} | "
+                f"{_fmt(u.get('ece'), 4)} | {_fmt(u.get('tau'), 2)} ± {_fmt(u.get('tau_std'), 2)} | "
+                f"{_fmt(u.get('spearman_rho'), 3)} / **{_fmt(u.get('patch_spearman_rho'), 3)}** | "
+                f"{_fmt(u.get('aurc'), 5)} | **{_fmt(u.get('fg_aurc'), 5)}** | {_fmt(u.get('fg_trivial_aurc'), 5)} | "
+                f"{_delta(u.get('fg_aurc_vs_random_pct', 0.0), 0.0, 1)}% / **{_delta(u.get('fg_aurc_vs_trivial_pct', 0.0), 0.0, 1)}%** |"
             )
         lines += [
             "",
-            "- **U-Calib 诚实诊断**：相对确定性 `UNet3D-L1`（常数方差，Spearman ρ=0、ECE 0.34、AURC 0.00334），`AD-Recon-Struct` + Split Conformal 将 90% 实测覆盖率均值拉入目标区（**PICP = 0.884–0.890**，ECE 降至 **0.055–0.063**，AURC 降低 **2.6×** 至 `0.00127`，过滤高不确定性 20% 体素后 MSE 风险下降 **33.5%**）。但存在两项未达 Gate 3 阈值的诚实差距：（1）单像素 `Spearman ρ ≈ 0.247` 远低于 `0.65`（主因：Dryad 3P 靶标 $R$ 含单像素独立散粒噪声，88% 背景区误差被不可约随机噪声主导）；（2）跨单鼠校准存在个体偏移（`ens3` 分折 PICP 为 `f0=0.822 / f1=0.873 / f2=0.967`），且 `M=3` 集成相对单模型在 Dryad 3P 上的 AURC/PSNR 提升极微（`0.00128 → 0.00127`, `+0.024 dB`）。",
+            "- **R1-02 修订审计说明**：已修复常数方差 `UNet3D-L1` 按数组 Z 序截断导致 AURC 假性上翘的 Bug（常数方差现严格返回水平随机期望 `AURC == risk_at_100`）；并按 R1-02 增补前景/背景分层 PICP@90%、8×8 局部块级 `Spearman ρ_patch`，以及在血管前景区（FG-only，血管扩张 2 px）内部相对水平随机基线与强度平凡基线 $\\sigma_{\\text{trivial}} \\propto \\sqrt{\\max(\\hat\\mu, 0)}$ 的选择性风险净胜幅。",
             "",
         ]
 
-    # Section 5: Depth-stratified table
+    # Section 5: Pseudocolor visualization links
+    lines += [
+        "## 五、Dryad 3P 伪彩定性可视化对比（窗口 32/8 与评估对齐，相邻偶/奇 Z 层成对展示）",
+        "",
+        "- 多深度相邻偶/奇 Z 层 XY 伪彩重建对比与非空血管 ROI 放大（`inferno`）：[fig1_dryad_3p_xy_multidepth_comparison.png](../../figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png)",
+        "- 相邻偶/奇 Z 层绝对残差热图 `|Pred - Ref|`（`turbo`，消除单挑奇数层偏置并注全卷 Missing MAE）：[fig1b_dryad_3p_residual_error_maps.png](../../figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png)",
+        "- 正交 Y–Z 稀疏扫描剖面（`Static` 空层 vs `Staggered-YZ` 零空层连续性）：[fig2_dryad_3p_yz_staggered_vs_static.png](../../figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png)",
+        "- U-Calib 校准不确定性伪彩图（`plasma`）与 3-fold 深度衰减 / FG-only Risk–Coverage 审计：[fig3_dryad_3p_ucalib_and_depth_profile.png](../../figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png)",
+        "",
+    ]
+
+    # Section 6: Depth-stratified table
     best_depth_arm = (
         "ad_recon_staggered_pg_ens3"
         if "ad_recon_staggered_pg_ens3" in arms
@@ -274,7 +286,7 @@ def render_report(data: dict[str, Any]) -> str:
     )
     if best_depth_arm in arms and arms[best_depth_arm].get("depth_profile"):
         lines += [
-            f"## 五、Dryad 3P 分深度性能曲线（`{best_depth_arm}`，全 3-Fold 均值）",
+            f"## 六、Dryad 3P 分深度性能曲线（`{best_depth_arm}`，全 3-Fold 均值）",
             "",
             "| 深度区间 (µm) | Missing PSNR (dB) | Full PSNR (dB) | SSIM | HF-GC | 3D Dice | 3D clDice | Skel Prec | Skel Recall |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -286,25 +298,6 @@ def render_report(data: dict[str, Any]) -> str:
                 f"{_fmt(row['cldice'], 4)} | {_fmt(row['skel_precision'], 4)} | {_fmt(row['skel_recall'], 4)} |"
             )
         lines.append("")
-
-    # Section 6: BLOCKED disk status
-    lines += [
-        "---",
-        "",
-        "## 六、BLOCKED：MiniVess 与 Neurofinder 数据集下载（磁盘空间不足）",
-        "",
-        "- **状态**：**BLOCKED（已暂停下载，等待空间决策）**。",
-        "- **实测磁盘余量（2026-12-03 `df -h`）**：`/data2` 仅剩 **90 GiB**（使用率 **99%**，总容量 7.3 TiB），`/ssd1` 仅剩 **12 GiB**（使用率 **100%**，总容量 3.6 TiB），已跌破原计划预留的 98 GiB 安全线。",
-        "- **所需空间估算**：",
-        "  - MiniVess（压缩 + 解压 NIfTI 70 例）：约 **4–8 GiB**；",
-        "  - Neurofinder 精选 11 包（压缩包 12.2 GiB + 解压帧约 18–22 GiB）：约 **30–35 GiB**（解压后删 zip 可省回 12.2 GiB）；",
-        "  - Phase 1 MiniVess + Phase 2 Neurofinder 训练权重、缓存与评估产物：约 **8–15 GiB**；",
-        "  - **安全推进总计建议先腾出 ≥ 60–80 GiB（使 `/data2` 可用空间回到 ≥ 150 GiB，远离 99% 红线）**。",
-        "- **具体腾挪建议（实测 `du -sh`，未执行任何删除，待决策）**：",
-        "  - `/data2/wjb/` 下大目录：`threePM`（289 GiB）、`TIRADS_4A`（139 GiB）、`Denoising_PM`（92 GiB）、`anaconda3`（47 GiB，可先做 `conda clean -a` 检查缓存）、`vlm_qwen`（21 GiB）、`CLIP-main`（11 GiB）；清理或冷归档任意 1–2 个不再活跃的旧项目目录即可释放 60–150 GiB；",
-        "  - `/ssd1/wjb/SPUR-MPM/runs/`（14 GiB，v1 历史实验产物）：如需缓解 `/ssd1` 100% 压力，可将旧版 `runs/` 中非最终代表性 checkpoint 归档或整目录冷迁移至其他充裕盘（须用户批准后再操作，当前保持只读隔离）。",
-        "",
-    ]
 
     return "\n".join(lines)
 

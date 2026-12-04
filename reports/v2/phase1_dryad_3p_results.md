@@ -1,6 +1,6 @@
 # SPUR-MPM v2 Phase 1 Dryad 3P 完整 3-Fold 留一鼠评估报告
 
-- **数据来源（机器生成，零手填）**：`reports/v2/phase1_dryad_3p_results.json`（生成时间 UTC `2026-12-03T12:02:11.653969+00:00`）
+- **数据来源（机器生成，零手填）**：`reports/v2/phase1_dryad_3p_results.json`（生成时间 UTC `2026-12-04T12:53:04.088607+00:00`）
 - **严格跨小鼠零泄漏**：Fold 0 测 `M1`（训 `M3` / 验 `M2`）、Fold 1 测 `M2`（训 `M1` / 验 `M3`）、Fold 2 测 `M3`（训 `M2` / 验 `M1`）；归一化参数仅在训练鼠拟合，`I0 + opt Gaussian` 与 Split Conformal 仅在独立验证鼠拟合，全部指标均在未见测试鼠上通过重叠滑窗全卷推理计算。
 - **训练预算对齐**：全部 24 个神经网路训练 run 均严格执行 `3000/3000` optimizer updates、等效 batch = 8、同余弦学习率日程；评估全程在安全卡 GPU 0 上执行（遵守 `isolation.py` 与 `PROJECT_PLAN_V2.md` §5 对不稳定 GPU 2 的硬件禁用规范）。
 
@@ -71,30 +71,30 @@
 - **Staggered-YZ 对比（`ad_recon_staggered_pg` vs `unet3d_l1_staggered`）**：Missing PSNR `-0.001 dB`（`26.873` vs `26.874` dB），Full PSNR `-0.001 dB`，SSIM `+0.0003`，HF-GC `+0.0045`，3D Dice `-0.0054`，3D clDice `-0.0044`，Skel Recall `-0.0045`。
 - **Static-YZ 对比（`ad_recon_static_pg` vs `unet3d_l1_static`）**：Missing PSNR `+0.011 dB`（`26.671` vs `26.660` dB），3D clDice `+0.0030`，Skel Recall `+0.0048`。
 - **M=3 集成（`ad_recon_staggered_pg_ens3`）对比 `unet3d_l1_staggered`**：Missing PSNR `+0.024 dB`（`26.897` dB），3D clDice `-0.0078`，Skel Recall `-0.0081`。
-- **科学解读**：在 Dryad 3P 大管径血管（无专家手工 GT、仅能使用参考锚定自动分割评测，且 `w_topo=0` 未启用 `soft-clDice`）上，各向异性轴分解骨干 + AnisoGrad 并未相对参数略大的 3D 残差 U-Net 产生显著的像素或拓扑净增益，**严格记录为结构骨干在 Dryad 3P 上的负结果（零净增益）**。其仅剩的可验证优势是：（1）单模型参数减少 13%、显存友好；（2）原生支持异方差 + 集成 U-Calib 统计校准不确定性（见第四节）。骨架召回率突破仍必须在具备专家手工 3D GT 的 MiniVess 上通过 `soft-clDice` 独立验证（当前因磁盘空间处于 BLOCKED）。
+- **科学解读**：在 Dryad 3P 大管径血管（无专家手工 GT、仅能使用参考锚定自动分割评测，且 `w_topo=0` 未启用 `soft-clDice`）上，各向异性轴分解骨干 + AnisoGrad 并未相对参数略大的 3D 残差 U-Net 产生显著的像素或拓扑净增益，**严格记录为结构骨干在 Dryad 3P 上的负结果（零净增益）**。其仅剩的可验证优势是：（1）单模型参数减少 13%、显存友好；（2）原生支持异方差 + 集成 U-Calib 统计校准不确定性（见第四节）。专家手工 3D GT 拓扑验证详见 MiniVess 报告 `reports/v2/phase1_minivess_results.md`。
 
 ---
 
-## 四、U-Calib 不确定性校准评估（未观测体素，独立验证鼠 Split Conformal → 未见测试鼠）
+## 四、R1-02 修订版 Gate 3 不确定性校准审计（未观测体素，独立验证鼠 Split Conformal → 未见测试鼠）
 
-| 方法 | PICP@90% (目标 0.90 ± 0.04) | ECE | NLL | Spearman ρ (目标 ≥ 0.65) | AURC (e-AURC) | Risk@100% → @80% |
-|---|---:|---:|---:|---:|---:|---:|
-| `unet3d_l1_static` | **0.997** ± 0.002 | 0.3389 | -1.0170 | **0.000** ± 0.000 | 0.00359 (0.00319) | 0.00235 → 0.00263 |
-| `ad_recon_static_pg` | **0.884** ± 0.063 | 0.0664 | -1.7037 | **0.254** ± 0.007 | 0.00129 (0.00088) | 0.00234 → 0.00148 |
-| `unet3d_l1_staggered` | **0.998** ± 0.002 | 0.3409 | -1.0206 | **0.000** ± 0.000 | 0.00334 (0.00295) | 0.00221 → 0.00246 |
-| `ad_recon_staggered_pg` | **0.886** ± 0.062 | 0.0629 | -1.7157 | **0.246** ± 0.002 | 0.00128 (0.00088) | 0.00222 → 0.00147 |
-| `ad_recon_staggered_hard` | **0.890** ± 0.053 | 0.0560 | -1.7394 | **0.247** ± 0.002 | 0.00128 (0.00088) | 0.00221 → 0.00147 |
-| `ad_recon_staggered_none` | **0.890** ± 0.051 | 0.0551 | -1.7430 | **0.247** ± 0.003 | 0.00128 (0.00088) | 0.00221 → 0.00147 |
-| `ad_recon_staggered_pg_ens3` | **0.887** ± 0.060 | 0.0631 | -1.7207 | **0.247** ± 0.003 | 0.00127 (0.00087) | 0.00221 → 0.00147 |
+| 方法 | Global PICP@90% | FG PICP@90% | BG PICP@90% | ECE | τ (Mean±SD) | Pixel ρ / 8×8 Patch ρ | Global AURC | FG-only AURC | FG Trivial AURC | FG 胜随机 / 胜强度平凡 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `unet3d_l1_static` | **0.997** ± 0.002 | 0.994 | 0.999 | 0.3388 | 1.00 ± 0.00 | 0.000 / **0.000** | 0.00235 | **0.00294** | 0.00145 | +0.0% / **-109.6%** |
+| `ad_recon_static_pg` | **0.884** ± 0.063 | 0.876 | 0.894 | 0.0664 | 1.15 ± 0.31 | 0.254 / **0.800** | 0.00129 | **0.00135** | 0.00143 | +51.0% / **+3.7%** |
+| `unet3d_l1_staggered` | **0.998** ± 0.002 | 0.996 | 0.999 | 0.3409 | 1.00 ± 0.00 | 0.000 / **0.000** | 0.00221 | **0.00265** | 0.00141 | +0.0% / **-98.2%** |
+| `ad_recon_staggered_pg` | **0.886** ± 0.062 | 0.877 | 0.896 | 0.0629 | 1.24 ± 0.29 | 0.246 / **0.812** | 0.00128 | **0.00133** | 0.00140 | +48.6% / **+3.1%** |
+| `ad_recon_staggered_hard` | **0.890** ± 0.052 | 0.884 | 0.898 | 0.0561 | 1.19 ± 0.23 | 0.247 / **0.809** | 0.00128 | **0.00133** | 0.00139 | +48.4% / **+2.9%** |
+| `ad_recon_staggered_none` | **0.890** ± 0.051 | 0.884 | 0.897 | 0.0551 | 1.17 ± 0.23 | 0.247 / **0.810** | 0.00128 | **0.00132** | 0.00140 | +48.4% / **+3.2%** |
+| `ad_recon_staggered_pg_ens3` | **0.887** ± 0.060 | 0.878 | 0.897 | 0.0631 | 1.22 ± 0.30 | 0.247 / **0.813** | 0.00127 | **0.00132** | 0.00140 | +48.5% / **+3.4%** |
 
-- **U-Calib 诚实诊断**：相对确定性 `UNet3D-L1`（常数方差，Spearman ρ=0、ECE 0.34、AURC 0.00334），`AD-Recon-Struct` + Split Conformal 将 90% 实测覆盖率均值拉入目标区（**PICP = 0.884–0.890**，ECE 降至 **0.055–0.063**，AURC 降低 **2.6×** 至 `0.00127`，过滤高不确定性 20% 体素后 MSE 风险下降 **33.5%**）。但存在两项未达 Gate 3 阈值的诚实差距：（1）单像素 `Spearman ρ ≈ 0.247` 远低于 `0.65`（主因：Dryad 3P 靶标 $R$ 含单像素独立散粒噪声，88% 背景区误差被不可约随机噪声主导）；（2）跨单鼠校准存在个体偏移（`ens3` 分折 PICP 为 `f0=0.822 / f1=0.873 / f2=0.967`），且 `M=3` 集成相对单模型在 Dryad 3P 上的 AURC/PSNR 提升极微（`0.00128 → 0.00127`, `+0.024 dB`）。
+- **R1-02 修订审计说明**：已修复常数方差 `UNet3D-L1` 按数组 Z 序截断导致 AURC 假性上翘的 Bug（常数方差现严格返回水平随机期望 `AURC == risk_at_100`）；并按 R1-02 增补前景/背景分层 PICP@90%、8×8 局部块级 `Spearman ρ_patch`，以及在血管前景区（FG-only，血管扩张 2 px）内部相对水平随机基线与强度平凡基线 $\sigma_{\text{trivial}} \propto \sqrt{\max(\hat\mu, 0)}$ 的选择性风险净胜幅。
 
-## 五、Dryad 3P 伪彩定性可视化对比（未见测试鼠 `M1_FOVII_S1_vessels`）
+## 五、Dryad 3P 伪彩定性可视化对比（窗口 32/8 与评估对齐，相邻偶/奇 Z 层成对展示）
 
-- 多深度 XY 伪彩重建对比与 96×96 血管分叉放大（`inferno`）：[fig1_dryad_3p_xy_multidepth_comparison.png](../../figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png)
-- 绝对残差热图 `|Pred - Ref|`（`turbo`，奇数 Z 层 Staggered 降 MAE 约 27%）：[fig1b_dryad_3p_residual_error_maps.png](../../figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png)
+- 多深度相邻偶/奇 Z 层 XY 伪彩重建对比与非空血管 ROI 放大（`inferno`）：[fig1_dryad_3p_xy_multidepth_comparison.png](../../figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png)
+- 相邻偶/奇 Z 层绝对残差热图 `|Pred - Ref|`（`turbo`，消除单挑奇数层偏置并注全卷 Missing MAE）：[fig1b_dryad_3p_residual_error_maps.png](../../figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png)
 - 正交 Y–Z 稀疏扫描剖面（`Static` 空层 vs `Staggered-YZ` 零空层连续性）：[fig2_dryad_3p_yz_staggered_vs_static.png](../../figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png)
-- U-Calib 校准不确定性伪彩图（`plasma`）与 3-fold 深度衰减 / Risk–Coverage 审计：[fig3_dryad_3p_ucalib_and_depth_profile.png](../../figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png)
+- U-Calib 校准不确定性伪彩图（`plasma`）与 3-fold 深度衰减 / FG-only Risk–Coverage 审计：[fig3_dryad_3p_ucalib_and_depth_profile.png](../../figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png)
 
 ## 六、Dryad 3P 分深度性能曲线（`ad_recon_staggered_pg_ens3`，全 3-Fold 均值）
 
@@ -103,18 +103,3 @@
 | 0-300 | 25.162 | 26.411 | 0.6354 | 0.4133 | 0.7660 | 0.5035 | 0.8109 | 0.3280 |
 | 300-600 | 26.672 | 27.921 | 0.6206 | 0.3884 | 0.7211 | 0.5794 | 0.8675 | 0.4592 |
 | 600-900 | 28.322 | 29.571 | 0.6118 | 0.3006 | 0.3002 | 0.2271 | 0.8420 | 0.2517 |
-
----
-
-## 六、BLOCKED：MiniVess 与 Neurofinder 数据集下载（磁盘空间不足）
-
-- **状态**：**BLOCKED（已暂停下载，等待空间决策）**。
-- **实测磁盘余量（2026-12-03 `df -h`）**：`/data2` 仅剩 **90 GiB**（使用率 **99%**，总容量 7.3 TiB），`/ssd1` 仅剩 **12 GiB**（使用率 **100%**，总容量 3.6 TiB），已跌破原计划预留的 98 GiB 安全线。
-- **所需空间估算**：
-  - MiniVess（压缩 + 解压 NIfTI 70 例）：约 **4–8 GiB**；
-  - Neurofinder 精选 11 包（压缩包 12.2 GiB + 解压帧约 18–22 GiB）：约 **30–35 GiB**（解压后删 zip 可省回 12.2 GiB）；
-  - Phase 1 MiniVess + Phase 2 Neurofinder 训练权重、缓存与评估产物：约 **8–15 GiB**；
-  - **安全推进总计建议先腾出 ≥ 60–80 GiB（使 `/data2` 可用空间回到 ≥ 150 GiB，远离 99% 红线）**。
-- **具体腾挪建议（实测 `du -sh`，未执行任何删除，待决策）**：
-  - `/data2/wjb/` 下大目录：`threePM`（289 GiB）、`TIRADS_4A`（139 GiB）、`Denoising_PM`（92 GiB）、`anaconda3`（47 GiB，可先做 `conda clean -a` 检查缓存）、`vlm_qwen`（21 GiB）、`CLIP-main`（11 GiB）；清理或冷归档任意 1–2 个不再活跃的旧项目目录即可释放 60–150 GiB；
-  - `/ssd1/wjb/SPUR-MPM/runs/`（14 GiB，v1 历史实验产物）：如需缓解 `/ssd1` 100% 压力，可将旧版 `runs/` 中非最终代表性 checkpoint 归档或整目录冷迁移至其他充裕盘（须用户批准后再操作，当前保持只读隔离）。

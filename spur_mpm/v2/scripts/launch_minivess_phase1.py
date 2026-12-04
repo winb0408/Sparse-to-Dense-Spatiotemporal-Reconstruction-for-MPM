@@ -47,12 +47,13 @@ def build_minivess_job_list(
     grad_accum: int = 4,
 ) -> list[MiniVessJob]:
     common = (
+        "run.min_free_gb=2.0",
         f"train.optimizer_updates={updates}",
         f"train.warmup_updates={max(10, updates // 20)}",
         f"train.batch_size={batch_size}",
         f"train.grad_accum={grad_accum}",
         "train.val_every_updates=300",
-        "train.ckpt_every_updates=1000",
+        "train.ckpt_every_updates=500",
     )
 
     arm_specs: list[tuple[int, str, list[int], tuple[str, ...]]] = [
@@ -113,9 +114,9 @@ def build_minivess_job_list(
                 "loss.w_topo=0.25",
             ),
         ),
-        # Wave 2: soft-clDice ablation + M=3 Deep Ensemble extra seeds (15 runs)
+        # Wave 2a (R1-05): Pure AD-Recon-Struct without soft-clDice (w_topo=0.0, 5 folds)
         (
-            2,
+            21,
             "ad_recon_staggered_notopo",
             [0],
             (
@@ -128,9 +129,25 @@ def build_minivess_job_list(
                 "loss.w_topo=0.0",
             ),
         ),
+        # Wave 2b (R1-06): Decoupled frozen TrainPriorSegHead3D + light w_topo=0.025 (5 folds)
         (
-            2,
-            "ad_recon_staggered_topo",
+            22,
+            "ad_recon_staggered_frozen_seg_topo",
+            [0],
+            (
+                "sampling.pattern=staggered_yz",
+                "model.name=ad_recon_struct",
+                "model.dc_mode=pg_soft",
+                "model.pg_auto_calibrate=true",
+                "loss.use_nll=true",
+                "loss.w_grad=0.25",
+                "loss.w_topo=0.025",
+            ),
+        ),
+        # Wave 2c_notopo (R1-07): M=3 Deep Ensemble extra seeds if Arm A wins
+        (
+            23,
+            "ad_recon_staggered_notopo",
             [1, 2],
             (
                 "sampling.pattern=staggered_yz",
@@ -139,20 +156,48 @@ def build_minivess_job_list(
                 "model.pg_auto_calibrate=true",
                 "loss.use_nll=true",
                 "loss.w_grad=0.25",
-                "loss.w_topo=0.25",
+                "loss.w_topo=0.0",
+            ),
+        ),
+        # Wave 2c_frozen (R1-07): M=3 Deep Ensemble extra seeds if Arm B wins
+        (
+            24,
+            "ad_recon_staggered_frozen_seg_topo",
+            [1, 2],
+            (
+                "sampling.pattern=staggered_yz",
+                "model.name=ad_recon_struct",
+                "model.dc_mode=pg_soft",
+                "model.pg_auto_calibrate=true",
+                "loss.use_nll=true",
+                "loss.w_grad=0.25",
+                "loss.w_topo=0.025",
             ),
         ),
     ]
 
+    wave_map = {
+        "1": {1},
+        "2a": {21},
+        "2b": {22},
+        "2ab": {21, 22},
+        "2c_notopo": {23},
+        "2c_frozen": {24},
+        "all": {1, 21, 22},
+    }
+    allowed = wave_map[wave]
+    paths = v2_paths()
     jobs: list[MiniVessJob] = []
     for w, arm, seeds, ov in arm_specs:
-        if wave == "1" and w != 1:
-            continue
-        if wave == "2" and w != 2:
+        if w not in allowed:
             continue
         for seed in seeds:
             for fold in (0, 1, 2, 3, 4):
-                jobs.append(MiniVessJob(wave=w, arm=arm, fold=fold, seed=seed, overrides=common + ov))
+                extra = ()
+                if arm == "ad_recon_staggered_frozen_seg_topo":
+                    seg_ck = paths["runs"] / f"phase1_minivess/frozen_train_prior_seg/fold_{fold}/best.pt"
+                    extra = (f"loss.frozen_seg_head_ckpt={seg_ck}",)
+                jobs.append(MiniVessJob(wave=w, arm=arm, fold=fold, seed=seed, overrides=common + ov + extra))
     return jobs
 
 
@@ -162,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--gpu", type=int, required=True, help="Physical GPU index (0, 1, or 3; GPU 2 forbidden)")
     p.add_argument("--worker-idx", type=int, default=0)
     p.add_argument("--num-workers", type=int, default=1)
-    p.add_argument("--wave", choices=["1", "2", "all"], default="1")
+    p.add_argument("--wave", choices=["1", "2a", "2b", "2ab", "2c_notopo", "2c_frozen", "all"], default="2ab")
     p.add_argument("--updates", type=int, default=3000)
     p.add_argument("--batch-size", type=int, default=2)
     p.add_argument("--grad-accum", type=int, default=4)
@@ -196,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     env["PYTHONUNBUFFERED"] = "1"
+    env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
     t0 = time.monotonic()
     completed = 0

@@ -16,7 +16,7 @@ sampling:
 model:
   name: ad_recon_func
   base_channels: 32       # ~1.2-1.5M params; ZERO temporal downsampling
-  baseline_window_radius: 6
+  baseline_window_radius: 18  # R1-10: ~2.4s radius at 7.5 Hz so GCaMP6s transients aren't absorbed
   use_anatomy_gate: true
   use_baseline_anchor: true
   dc_mode: pg_soft        # 'pg_soft' | 'hard' | 'none'
@@ -28,19 +28,21 @@ model:
 loss:
   use_nll: true
   beta_nll: 0.5
-  w_hp: 0.50              # temporal high-pass ΔF fluctuation loss
-  w_dt: 0.30              # 1st-order temporal derivative loss (anti peak-damping)
+  w_miss: 1.0             # R1-11: missing-row weighting on (1 - mask)
+  w_hp: 0.50              # temporal high-pass ΔF fluctuation loss (4x4 pooled)
+  w_dt: 0.30              # 1st-order temporal derivative loss (4x4 pooled, anti peak-damping)
   w_corr: 0.25            # active-patch local temporal Pearson r loss
   w_anti_bleed: 0.25      # cross-patch correlation matrix anti-bleed regularization
-  hp_window: 11
+  hp_window: 25           # R1-10: ~3.3s moving baseline at 7.5 Hz
   patch_size: 8
+  temporal_pool_size: 4   # R1-11: 4x4 block pooling before L_hp & L_dt
   rising_boost: 1.5
   neighbor_boost: 2.0
 
 data:
   fold: 0
-  crop_tyx: [32, 128, 128]
-  val_stride: 32
+  crop_tyx: [64, 128, 128]   # R1-10: 64 frames (~8.5s at 7.5 Hz) covers multiple GCaMP6s transients
+  val_stride: 64
 
 train:
   optimizer_updates: 4000

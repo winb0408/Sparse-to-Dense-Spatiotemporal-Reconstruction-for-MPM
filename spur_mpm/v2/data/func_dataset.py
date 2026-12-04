@@ -1,7 +1,23 @@
-"""Functional 2D+T (TYX) calcium imaging PyTorch datasets for SPUR-MPM v2 (Phase 2)."""
+"""Functional 2D+T (TYX) calcium imaging PyTorch datasets for SPUR-MPM v2 (Phase 2, R1-08..R1-12).
+
+Hardened against all Phase 2 failure modes:
+- **R1-08 (Zero-RAM-OOM lazy loading)**: `.npy` movies are opened as read-only memmaps
+  (`mmap_mode="r"`), single-stream movies alias `clean -> noisy` with zero copy, and
+  normalization is applied lazily to each cropped `(T, Y, X)` slice in `__getitem__`.
+- **R1-09 (Per-movie observed-pixel-only normalization)**: Never leaks training lab
+  `(offset, scale)` onto external labs (UCL / Columbia / Harvard); fits `(offset, scale)`
+  and dark pedestal `dark_b0` strictly on observed pixels (`M=1`) of each individual movie.
+- **R1-10 (Neurofinder `info.json` parser)**: Reads exact `rate-hz` and `pixel_um`
+  (properly converting `pixels-per-micron` reciprocals) per recording.
+- **R1-12 (Dual-Track Low-Photon Stress Simulator)**: Provides `simulate_low_photon_movie`
+  to synthesize 4x–10x photon-attenuated Poisson-Gaussian calcium movies for closed-loop
+  PG-DC vs Hard-DC vs No-DC verification.
+"""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -17,53 +33,236 @@ from spur_mpm.v2.sampling import (
     interpolate_sparse,
 )
 
-__all__ = ["FuncClipDataset", "FuncWindowDataset", "load_func_records"]
+__all__ = [
+    "parse_neurofinder_info",
+    "fit_movie_obs_norm",
+    "simulate_low_photon_movie",
+    "FuncClipDataset",
+    "FuncWindowDataset",
+    "load_func_records",
+]
+
+
+def parse_neurofinder_info(info_path: str | Path) -> dict[str, float]:
+    """Parse Neurofinder ``info.json`` into physical ``fps_hz`` and ``pixel_um`` (R1-10)."""
+    meta = json.loads(Path(info_path).read_text(encoding="utf-8"))
+    fps = float(meta.get("rate-hz", meta.get("fps_hz", 7.5)))
+    pixel_um = 1.0
+    if "um-per-pixel" in meta:
+        pixel_um = float(meta["um-per-pixel"])
+    elif "pixel_um" in meta:
+        pixel_um = float(meta["pixel_um"])
+    elif "pixels-per-micron" in meta and float(meta["pixels-per-micron"]) > 0:
+        pixel_um = 1.0 / float(meta["pixels-per-micron"])
+    elif "fov-um" in meta and "dimensions" in meta:
+        # e.g. fov-um / width_px
+        dims = meta["dimensions"]
+        fov = meta["fov-um"]
+        if isinstance(dims, (list, tuple)) and len(dims) >= 2:
+            w_px = float(dims[-1])
+            fov_val = float(fov[0] if isinstance(fov, (list, tuple)) else fov)
+            if w_px > 0 and fov_val > 0:
+                pixel_um = fov_val / w_px
+    return {"fps_hz": fps, "pixel_um": float(pixel_um)}
+
+
+def _open_movie_lazy(path: str | Path) -> np.ndarray:
+    """Open `.npy` as read-only memmap (zero RAM duplication); fallback to `read_volume`."""
+    p = Path(path)
+    if p.suffix.lower() == ".npy":
+        return np.load(p, mmap_mode="r")
+    arr, _ = read_volume(p)
+    return arr
+
+
+def fit_movie_obs_norm(
+    movie: np.ndarray,
+    spec: SamplingSpecV2 | None = None,
+    *,
+    max_frames: int = 128,
+    p_low: float = 1.0,
+    p_high: float = 99.8,
+) -> dict[str, float]:
+    """Fit per-movie robust normalization & dark pedestal strictly on observed pixels (`M=1`)."""
+    t_tot, h, w = movie.shape
+    step_t = max(1, t_tot // max(1, int(max_frames)))
+    sub_t = np.arange(0, t_tot, step_t)[:max_frames]
+    sub = np.asarray(movie[sub_t], dtype=np.float32)
+
+    if spec is not None:
+        obs_vals = []
+        for idx_local, t_orig in enumerate(sub_t):
+            m2d = generate_mask((1, h, w), spec, axis0_offset=int(t_orig))[0]
+            obs_vals.append(sub[idx_local][m2d])
+        vals = np.concatenate(obs_vals)
+    else:
+        vals = sub.ravel()
+
+    dark_b0 = float(np.percentile(vals, 1.0))
+    lo = float(np.percentile(vals, p_low))
+    hi = float(np.percentile(vals, p_high))
+    scale = max(hi - lo, 1e-6)
+    return {
+        "offset": lo,
+        "scale": scale,
+        "dark_b0": dark_b0,
+        "p_low": float(p_low),
+        "p_high": float(p_high),
+    }
+
+
+def simulate_low_photon_movie(
+    clean_movie: np.ndarray,
+    *,
+    photon_reduction: float = 6.0,
+    alpha_adu: float = 1.0,
+    read_var_adu: float = 1.0,
+    dark_pedestal_b0: float | None = None,
+    seed: int = 0,
+) -> tuple[np.ndarray, dict[str, float]]:
+    """Synthesize controlled 4x–10x low-photon Poisson-Gaussian calcium movie (R1-12 dual-track).
+
+    Takes a clean/native fluorescence movie ``(T, H, W)``, subtracts dark pedestal ``b0``,
+    scales expected photon count down by ``photon_reduction``, samples exact Poisson shot
+    noise + Gaussian read noise, and rescales back to the clean physical scale so metrics
+    and PG-DC parameters ``(alpha_eff, read_var_eff)`` are known analytically.
+    """
+    if photon_reduction <= 0.0:
+        raise ValueError(f"photon_reduction must be > 0, got {photon_reduction}")
+    rng = np.random.default_rng(int(seed))
+    clean = np.asarray(clean_movie, dtype=np.float64)
+    b0 = float(np.percentile(clean, 1.0)) if dark_pedestal_b0 is None else float(dark_pedestal_b0)
+    phys = np.maximum(clean - b0, 0.0)
+
+    # Expected photon count per pixel after attenuation factor `photon_reduction`
+    gain = max(float(alpha_adu), 1e-6)
+    lam = np.maximum(phys / (gain * float(photon_reduction)), 0.0)
+    photons = rng.poisson(lam).astype(np.float64)
+    # Rescale back to clean physical ADU scale and add rescaled read noise
+    read_std = float(np.sqrt(max(float(read_var_adu), 0.0)))
+    noisy_phys = photons * (gain * float(photon_reduction)) + rng.normal(0.0, read_std * float(photon_reduction), size=phys.shape)
+    noisy = (noisy_phys + b0).astype(np.float32)
+
+    # Analytical effective noise variance in physical scale:
+    # Var(noisy | phys) = (gain * photon_reduction) * phys + (read_var_adu * photon_reduction^2)
+    meta = {
+        "photon_reduction": float(photon_reduction),
+        "dark_pedestal_b0": b0,
+        "alpha_eff_adu": float(gain * photon_reduction),
+        "read_var_eff_adu": float(max(read_var_adu, 0.0) * (photon_reduction ** 2)),
+        "mean_photons_per_px": float(np.mean(lam)),
+    }
+    return noisy, meta
 
 
 def load_func_records(
     records: list[dict[str, Any]],
     *,
     norm_stats: dict[str, float] | None = None,
+    spec: SamplingSpecV2 | None = None,
+    per_movie_norm: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
-    """Load functional TYX movies (noisy input + optional clean GT reference) and normalize."""
-    raw_targets = []
-    loaded = []
+    """Lazily open functional TYX movies (memmap for `.npy`) with per-movie obs-only norm (R1-08/09).
+
+    When ``per_movie_norm=True`` (default, recommended for multi-lab Neurofinder), each movie
+    stores its own observed-pixel-only ``norm_stats`` and normalizes lazily per crop in
+    ``FuncClipDataset`` / ``FuncWindowDataset`` (zero RAM duplication). If ``norm_stats`` is
+    explicitly passed with ``per_movie_norm=False``, applies shared stats as in legacy tests.
+    """
+    loaded: list[dict[str, Any]] = []
+    raw_for_global: list[np.ndarray] = []
+
     for rec in records:
         if "noisy_array" in rec:
             noisy = np.asarray(rec["noisy_array"], dtype=np.float32)
+            is_lazy = False
         else:
-            noisy, _ = read_volume(rec["noisy_path"])
-            noisy = noisy.astype(np.float32)
+            noisy = _open_movie_lazy(rec["noisy_path"])
+            is_lazy = isinstance(noisy, np.memmap) or Path(rec["noisy_path"]).suffix.lower() == ".npy"
 
         if "clean_array" in rec and rec["clean_array"] is not None:
             clean = np.asarray(rec["clean_array"], dtype=np.float32)
-        elif rec.get("clean_path"):
-            clean, _ = read_volume(rec["clean_path"])
-            clean = clean.astype(np.float32)
+        elif rec.get("clean_path") and str(rec["clean_path"]) != str(rec.get("noisy_path", "")):
+            clean = _open_movie_lazy(rec["clean_path"])
         else:
+            # Single-stream zero-copy alias!
             clean = noisy
 
         if noisy.shape != clean.shape or noisy.ndim != 3:
             raise ValueError(f"Expected matching 3D TYX movies, got noisy={noisy.shape}, clean={clean.shape}")
 
-        raw_targets.append(clean)
-        loaded.append(
-            {
-                "sample_id": str(rec["sample_id"]),
-                "group_id": str(rec["group_id"]),
-                "raw_noisy": noisy,
-                "raw_clean": clean,
-                "pixel_um": float(rec.get("pixel_um", 1.0)),
-                "fps_hz": float(rec.get("fps_hz", 30.0)),
-            }
-        )
+        fps_hz = float(rec.get("fps_hz", 7.5))
+        pixel_um = float(rec.get("pixel_um", 1.0))
+        if rec.get("info_path") and Path(rec["info_path"]).exists():
+            parsed = parse_neurofinder_info(rec["info_path"])
+            fps_hz = float(rec.get("fps_hz", parsed["fps_hz"]))
+            pixel_um = float(rec.get("pixel_um", parsed["pixel_um"]))
 
-    stats = fit_robust_norm(raw_targets) if norm_stats is None else dict(norm_stats)
+        item: dict[str, Any] = {
+            "sample_id": str(rec["sample_id"]),
+            "group_id": str(rec["group_id"]),
+            "pixel_um": pixel_um,
+            "fps_hz": fps_hz,
+            "lazy_norm": bool(is_lazy),
+        }
+
+        if per_movie_norm and norm_stats is None:
+            m_stats = fit_movie_obs_norm(noisy, spec=spec)
+            item["norm_stats"] = m_stats
+            if is_lazy:
+                # Keep read-only memmap; normalize cropped slices lazily in __getitem__
+                item["noisy"] = noisy
+                item["clean"] = clean
+            else:
+                item["noisy"] = apply_robust_norm(np.asarray(noisy, dtype=np.float32), m_stats, clip_min=-0.2, clip_max=4.0)
+                item["clean"] = (
+                    item["noisy"]
+                    if clean is noisy
+                    else apply_robust_norm(np.asarray(clean, dtype=np.float32), m_stats, clip_min=-0.2, clip_max=4.0)
+                )
+        else:
+            item["raw_noisy"] = noisy
+            item["raw_clean"] = clean
+            if norm_stats is None:
+                # Subsample for global stats without loading full memmap
+                step_t = max(1, clean.shape[0] // 64)
+                raw_for_global.append(np.asarray(clean[::step_t], dtype=np.float32))
+        loaded.append(item)
+
+    if per_movie_norm and norm_stats is None:
+        summary_stats = dict(loaded[0]["norm_stats"]) if loaded else {"offset": 0.0, "scale": 1.0, "dark_b0": 0.0}
+        summary_stats["per_movie_obs_norm"] = 1.0
+        return loaded, summary_stats
+
+    stats = fit_robust_norm(raw_for_global) if norm_stats is None else dict(norm_stats)
     for item in loaded:
-        # Use higher upper clip (4.0) so bright calcium transients (ΔF/F > 100%) are NEVER clipped!
-        item["noisy"] = apply_robust_norm(item.pop("raw_noisy"), stats, clip_min=-0.2, clip_max=4.0)
-        item["clean"] = apply_robust_norm(item.pop("raw_clean"), stats, clip_min=-0.2, clip_max=4.0)
+        item["norm_stats"] = dict(stats)
+        rn = item.pop("raw_noisy")
+        rc = item.pop("raw_clean")
+        if item["lazy_norm"]:
+            item["noisy"] = rn
+            item["clean"] = rc
+        else:
+            item["noisy"] = apply_robust_norm(np.asarray(rn, dtype=np.float32), stats, clip_min=-0.2, clip_max=4.0)
+            item["clean"] = (
+                item["noisy"]
+                if rc is rn
+                else apply_robust_norm(np.asarray(rc, dtype=np.float32), stats, clip_min=-0.2, clip_max=4.0)
+            )
     return loaded, stats
+
+
+def _extract_normalized_clip(rec: dict[str, Any], sl: tuple[slice, slice, slice]) -> tuple[np.ndarray, np.ndarray]:
+    noisy = rec["noisy"]
+    clean = rec["clean"]
+    n_clip = np.asarray(noisy[sl], dtype=np.float32)
+    same = clean is noisy
+    c_clip = n_clip if same else np.asarray(clean[sl], dtype=np.float32)
+    if rec.get("lazy_norm", False):
+        st = rec["norm_stats"]
+        n_clip = apply_robust_norm(n_clip, st, clip_min=-0.2, clip_max=4.0)
+        c_clip = n_clip if same else apply_robust_norm(c_clip, st, clip_min=-0.2, clip_max=4.0)
+    return n_clip, c_clip
 
 
 def _build_tyx_item(
@@ -108,7 +307,7 @@ class FuncClipDataset(Dataset):
         items: list[dict[str, Any]],
         spec: SamplingSpecV2,
         *,
-        crop_tyx: tuple[int, int, int] = (32, 128, 128),
+        crop_tyx: tuple[int, int, int] = (64, 128, 128),
         clips_per_epoch: int = 512,
         seed: int = 0,
         augment: bool = True,
@@ -136,9 +335,7 @@ class FuncClipDataset(Dataset):
     def __getitem__(self, idx: int) -> dict[str, Any]:
         rng = np.random.default_rng(self.seed + self.epoch * 1_000_003 + idx * 131)
         rec = self.items[int(rng.integers(0, len(self.items)))]
-        noisy = rec["noisy"]
-        clean = rec["clean"]
-        t_tot, h_tot, w_tot = noisy.shape
+        t_tot, h_tot, w_tot = rec["noisy"].shape
         ct, cy, cx = self.crop_tyx
         ct_eff, cy_eff, cx_eff = min(ct, t_tot), min(cy, h_tot), min(cx, w_tot)
 
@@ -146,8 +343,8 @@ class FuncClipDataset(Dataset):
         y0 = int(rng.integers(0, h_tot - cy_eff + 1))
         x0 = int(rng.integers(0, w_tot - cx_eff + 1))
 
-        n_clip = noisy[t0 : t0 + ct_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff]
-        c_clip = clean[t0 : t0 + ct_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff]
+        sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
+        n_clip, c_clip = _extract_normalized_clip(rec, sl)
 
         if self.augment:
             # Spatial flips only (NEVER reverse time: calcium kinetics are asymmetric!)
@@ -179,8 +376,8 @@ class FuncWindowDataset(Dataset):
         items: list[dict[str, Any]],
         spec: SamplingSpecV2,
         *,
-        crop_tyx: tuple[int, int, int] = (32, 128, 128),
-        t_stride: int = 32,
+        crop_tyx: tuple[int, int, int] = (64, 128, 128),
+        t_stride: int = 64,
         temporal_blend_i0: float = 0.0,
     ) -> None:
         if spec.axes != "TYX":
@@ -207,15 +404,13 @@ class FuncWindowDataset(Dataset):
     def __getitem__(self, idx: int) -> dict[str, Any]:
         vi, t0, y0, x0 = self.windows[idx]
         rec = self.items[vi]
-        noisy = rec["noisy"]
-        clean = rec["clean"]
-        t_tot, h_tot, w_tot = noisy.shape
+        t_tot, h_tot, w_tot = rec["noisy"].shape
         ct_eff = min(self.crop_tyx[0], t_tot)
         cy_eff = min(self.crop_tyx[1], h_tot)
         cx_eff = min(self.crop_tyx[2], w_tot)
 
-        n_clip = noisy[t0 : t0 + ct_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff]
-        c_clip = clean[t0 : t0 + ct_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff]
+        sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
+        n_clip, c_clip = _extract_normalized_clip(rec, sl)
         return _build_tyx_item(
             n_clip.copy(),
             c_clip.copy(),

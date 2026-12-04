@@ -34,6 +34,7 @@ from spur_mpm.v2.config import (
     save_json,
 )
 from spur_mpm.v2.data.func_dataset import FuncClipDataset, FuncWindowDataset, load_func_records
+from spur_mpm.v2.data.io import apply_robust_norm
 from spur_mpm.v2.data.splits import verify_split_no_leakage
 from spur_mpm.v2.data.struct_dataset import (
     StructPatchDataset,
@@ -45,10 +46,11 @@ from spur_mpm.v2.isolation import (
     check_disk_headroom,
     resolve_v2_device,
 )
-from spur_mpm.v2.losses.functional import FunctionalFidelityLoss
+from spur_mpm.v2.losses.functional import FunctionalFidelityLoss, extract_patch_traces
 from spur_mpm.v2.losses.structural import StructuralFidelityLoss
 from spur_mpm.v2.metrics.image import psnr_np
 from spur_mpm.v2.models.registry import build_v2_model, count_parameters
+from spur_mpm.v2.models.vessel_seg3d import build_vessel_seg_model
 from spur_mpm.v2.physics.pg_dc import estimate_poisson_gaussian_params
 from spur_mpm.v2.sampling import SamplingSpecV2
 from spur_mpm.v2.seeding import seed_worker, set_seed
@@ -80,12 +82,14 @@ def build_v2_loss(cfg: dict[str, Any]) -> torch.nn.Module:
         return FunctionalFidelityLoss(
             use_nll=bool(lcfg.get("use_nll", True)),
             beta_nll=float(lcfg.get("beta_nll", 0.5)),
+            w_miss=float(lcfg.get("w_miss", 1.0)),
             w_hp=float(lcfg.get("w_hp", 0.50)),
             w_dt=float(lcfg.get("w_dt", 0.30)),
             w_corr=float(lcfg.get("w_corr", 0.25)),
             w_anti_bleed=float(lcfg.get("w_anti_bleed", 0.25)),
-            hp_window=int(lcfg.get("hp_window", 11)),
+            hp_window=int(lcfg.get("hp_window", 25)),
             patch_size=int(lcfg.get("patch_size", 8)),
+            temporal_pool_size=int(lcfg.get("temporal_pool_size", 4)),
             rising_boost=float(lcfg.get("rising_boost", 1.5)),
             neighbor_boost=float(lcfg.get("neighbor_boost", 2.0)),
         )
@@ -137,6 +141,61 @@ def _forward_batch(
     return out_f32, target.float(), mask.float()
 
 
+def _load_optional_frozen_seg_head(cfg: dict[str, Any], device: torch.device) -> torch.nn.Module | None:
+    ckpt_str = cfg.get("loss", {}).get("frozen_seg_head_ckpt")
+    if not ckpt_str:
+        return None
+    ck_path = Path(str(ckpt_str))
+    if not ck_path.exists():
+        raise FileNotFoundError(f"Configured loss.frozen_seg_head_ckpt does not exist: {ck_path}")
+    ck = torch.load(ck_path, map_location=device, weights_only=False)
+    # StructuralFidelityLoss applies torch.sigmoid(seg_head(mu)), so return_prob=False (raw logits)
+    seg_head = build_vessel_seg_model(
+        str(ck["arch"]),
+        base_ch=int(ck.get("base_ch", 24)),
+        return_prob=False,
+    ).to(device)
+    seg_head.load_state_dict(ck["model"])
+    seg_head.eval()
+    for p in seg_head.parameters():
+        p.requires_grad_(False)
+    return seg_head
+
+
+def _active_patch_func_metrics(mu: torch.Tensor, target: torch.Tensor, patch_size: int = 8) -> tuple[float, float]:
+    """Compute active-patch ΔF/F Pearson r and peak-amplitude fidelity for TYX validation (R1-11)."""
+    if mu.shape[2] < 4:
+        return 0.0, 0.0
+    p_tr, _, _ = extract_patch_traces(mu, patch_size=patch_size)
+    t_tr, _, _ = extract_patch_traces(target, patch_size=patch_size)
+    p_np = p_tr.detach().cpu().numpy()  # (B, N, T)
+    t_np = t_tr.detach().cpu().numpy()
+    corrs, peak_fids = [], []
+    for b in range(p_np.shape[0]):
+        stds = np.std(t_np[b], axis=-1)
+        k = max(1, int(round(0.25 * len(stds))))
+        top = np.argsort(stds)[-k:]
+        for idx in top:
+            pt, gt = p_np[b, idx], t_np[b, idx]
+            if np.std(gt) < 1e-5:
+                continue
+            pc, gc = pt - pt.mean(), gt - gt.mean()
+            denom = float(np.linalg.norm(pc) * np.linalg.norm(gc))
+            r = float(np.dot(pc, gc) / denom) if denom > 1e-12 else 0.0
+            corrs.append(r)
+            g_base = float(np.percentile(gt, 20.0))
+            p_base = float(np.percentile(pt, 20.0))
+            g_amp = float(np.max(gt) - g_base)
+            p_amp = float(np.max(pt) - p_base)
+            if g_amp > 1e-5:
+                rel_err = abs(p_amp - g_amp) / g_amp
+                peak_fids.append(max(0.0, 1.0 - rel_err))
+    return (
+        float(np.mean(corrs)) if corrs else 0.0,
+        float(np.mean(peak_fids)) if peak_fids else 0.0,
+    )
+
+
 @torch.no_grad()
 def validate_v2(
     model: torch.nn.Module,
@@ -147,10 +206,12 @@ def validate_v2(
     axes: str,
     amp: bool = True,
     max_batches: int | None = None,
+    seg_head: torch.nn.Module | None = None,
 ) -> dict[str, float]:
-    """Evaluate validation loss, full & missing-only PSNR, and NLL calibration proxy."""
+    """Evaluate validation loss, full & missing-only PSNR, NLL, and TYX active-patch ΔF/F score."""
     model.eval()
     losses, psnr_full, psnr_miss, nll_vals = [], [], [], []
+    func_corrs, func_pfids = [], []
 
     for bi, batch in enumerate(val_loader):
         if max_batches is not None and bi >= max_batches:
@@ -158,9 +219,12 @@ def validate_v2(
         out, target, mask = _forward_batch(model, batch, device, amp=amp)
         if axes == "ZYX":
             gt_mask = batch["gt_mask"].to(device) if batch.get("has_gt_mask", torch.tensor(False)).any() else None
-            res = criterion(out, target, mask, gt_seg_mask=gt_mask)
+            res = criterion(out, target, mask, gt_seg_mask=gt_mask, seg_head=seg_head)
         else:
             res = criterion(out, target, mask)
+            fc, fp = _active_patch_func_metrics(out["mu"], target)
+            func_corrs.append(fc)
+            func_pfids.append(fp)
         losses.append(float(res["loss"].item()))
 
         mu_np = out["mu"].detach().cpu().numpy()
@@ -177,13 +241,20 @@ def validate_v2(
             nll_vals.append(float(np.mean(0.5 * (sq / var_np[i, 0] + np.log(2.0 * np.pi * var_np[i, 0])))))
 
     model.train()
-    return {
+    out_m = {
         "val_loss": float(np.mean(losses)) if losses else float("nan"),
         "val_psnr_full": float(np.mean(psnr_full)) if psnr_full else float("nan"),
         "val_psnr_missing": float(np.mean(psnr_miss)) if psnr_miss else float("nan"),
         "val_nll": float(np.mean(nll_vals)) if nll_vals else float("nan"),
         "n_val_batches": float(len(losses)),
     }
+    if axes == "TYX":
+        mc = float(np.mean(func_corrs)) if func_corrs else 0.0
+        mp = float(np.mean(func_pfids)) if func_pfids else 0.0
+        out_m["val_active_patch_corr"] = mc
+        out_m["val_peak_fidelity"] = mp
+        out_m["val_func_score"] = 0.6 * mc + 0.4 * mp
+    return out_m
 
 
 def _append_jsonl(path: Path, row: dict[str, Any]) -> None:
@@ -214,6 +285,7 @@ def train_v2_from_datasets(
     spec = SamplingSpecV2.from_dict(cfg["sampling"])
     model = build_v2_model(cfg).to(device)
     criterion = build_v2_loss(cfg).to(device)
+    seg_head = _load_optional_frozen_seg_head(cfg, device) if axes == "ZYX" else None
     n_params = count_parameters(model)
 
     tcfg = cfg["train"]
@@ -327,7 +399,7 @@ def train_v2_from_datasets(
             if axes == "ZYX":
                 has_gt = batch.get("has_gt_mask", torch.tensor(False))
                 gt_mask = batch["gt_mask"].to(device) if bool(torch.as_tensor(has_gt).any()) else None
-                res = criterion(out, target, mask, gt_seg_mask=gt_mask)
+                res = criterion(out, target, mask, gt_seg_mask=gt_mask, seg_head=seg_head)
             else:
                 res = criterion(out, target, mask)
 
@@ -366,10 +438,14 @@ def train_v2_from_datasets(
             _append_jsonl(run_dir / "train_log.jsonl", row)
 
         if update % val_every == 0 or update == total_updates:
-            vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp)
+            vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head)
             vm["update"] = float(update)
             _append_jsonl(run_dir / "val_log.jsonl", vm)
-            score = vm["val_psnr_missing"] if np.isfinite(vm["val_psnr_missing"]) else vm["val_psnr_full"]
+            if axes == "TYX" and "val_func_score" in vm and np.isfinite(vm["val_func_score"]):
+                # R1-11: select best.pt in functional mode by active-patch ΔF/F correlation + peak fidelity
+                score = float(vm["val_func_score"])
+            else:
+                score = vm["val_psnr_missing"] if np.isfinite(vm["val_psnr_missing"]) else vm["val_psnr_full"]
             if score > best_psnr_miss:
                 best_psnr_miss = score
                 torch.save(
@@ -406,7 +482,7 @@ def train_v2_from_datasets(
         run_dir / "last.pt",
     )
 
-    final_val = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp)
+    final_val = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head)
     summary: dict[str, Any] = {
         "run_dir": str(run_dir),
         "run_name": name,
@@ -498,12 +574,26 @@ def run_v2_training(
             z_stride=int(dcfg.get("val_stride", crop[0])),
         )
     else:
-        train_items, norm_stats = load_func_records(train_recs, norm_stats=None)
-        val_items, _ = load_func_records(val_recs, norm_stats=norm_stats)
+        per_movie = bool(dcfg.get("per_movie_norm", True))
+        train_items, norm_stats = load_func_records(train_recs, norm_stats=None, spec=spec, per_movie_norm=per_movie)
+        val_items, _ = load_func_records(
+            val_recs,
+            norm_stats=(None if per_movie else norm_stats),
+            spec=spec,
+            per_movie_norm=per_movie,
+        )
         if bool(cfg.get("model", {}).get("pg_auto_calibrate", False)) and str(
             cfg.get("model", {}).get("dc_mode", "pg_soft")
         ) == "pg_soft":
-            sub_clips = [it["image"][: min(256, it["image"].shape[0])] for it in train_items]
+            # R1-08 fix: use `it["noisy"]` (not non-existent `it["image"]`) and cap frames for low RAM
+            per_mov = max(8, 256 // max(1, len(train_items)))
+            sub_clips = []
+            for it in train_items:
+                n_arr = it["noisy"]
+                sl = np.asarray(n_arr[: min(per_mov, n_arr.shape[0])], dtype=np.float32)
+                if it.get("lazy_norm", False):
+                    sl = apply_robust_norm(sl, it["norm_stats"], clip_min=-0.2, clip_max=4.0)
+                sub_clips.append(sl)
             stacked = np.concatenate(sub_clips, axis=0)
             est = estimate_poisson_gaussian_params(stacked, axes="TYX")
             cfg.setdefault("model", {})["pg_alpha"] = float(max(est.alpha, 1e-6))
@@ -515,7 +605,7 @@ def run_v2_training(
                 "source": est.source,
                 "train_groups": list(fold["train_groups"]),
             }
-        crop = tuple(int(c) for c in dcfg.get("crop_tyx", [32, 128, 128]))
+        crop = tuple(int(c) for c in dcfg.get("crop_tyx", [64, 128, 128]))
         train_ds = FuncClipDataset(
             train_items,
             spec,

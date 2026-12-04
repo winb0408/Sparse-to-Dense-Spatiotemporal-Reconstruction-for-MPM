@@ -5,15 +5,15 @@ uncertainty maps use ``plasma``.
 
 Outputs (under ``figures/v2/phase3_shot_noise/``):
 1. ``fig1_phase3_sqh_pgdc_destriping_pseudocolor.png``:
-   Real ultra-low-photon 3P ``MPM-3P-SQH`` (3 independent mice: M1/M2/M3) under PSIS
-   ``k_y=4`` showing Noisy Single Frame | I0 Interp | Hard-DC Injection (visible scan-line
-   striping) | PG-DC Soft Fusion (striping suppressed, +1.41 to +2.91 dB) | PG-DC
-   Calibrated Posterior σ̃ (``plasma``) | Clean Multi-Frame Mean Reference.
+   Real ultra-low-photon 3P ``MPM-3P-SQH`` (3 multi-resolution 3P recordings: 128²/256²/512²)
+   under PSIS ``k_y=4`` showing Noisy Single Frame | I0 Interp | Hard-DC Injection |
+   PG-DC Soft Fusion | No-DC (9-Frame Prior, honest upper baseline on static mean GT) |
+   PG-DC Calibrated Posterior σ̃ (``plasma``) | Clean Multi-Frame Mean Reference.
 2. ``fig2_phase3_ptc_and_scaling_laws.png``:
    6-panel detector-physics verification across MPM-3P-SQH, FMD Two-Photon, and Dryad 3P:
    (A) Dark-subtracted Photon Transfer Curves, (B) FMD 1/N frame-averaging scaling law,
    (C) Paired/Dense vs Unpaired 25%-Sparse Fast-X alpha recovery parity plot,
-   (D) SQH PSIS k_y=4 PSNR gain (I0 / Hard-DC / PG-DC),
+   (D) SQH PSIS k_y=4 PSNR comparison (I0 / Hard-DC / PG-DC / No-DC Prior),
    (E) SQH scan-line striping ratio suppression, and
    (F) Dryad 3P depth-stratified shot-noise SNR decay.
 
@@ -123,7 +123,8 @@ def _run_sqh_pgdc_visuals(
     ref_3d = np.broadcast_to(ref_norm[None, ...], clip_norm.shape)
     half = t // 2
     calib = fit_split_conformal(pg_np[:half], vpost_np[:half], ref_3d[:half], alpha=0.10, fit_tau=True)
-    sig_cal = calib.tau * np.sqrt(np.maximum(vpost_np, 1e-10))
+    # Correct variance-temperature scaling: sqrt(tau * var + eps) (R1-03 fix)
+    sig_cal = np.sqrt(calib.tau * np.maximum(vpost_np, 0.0) + calib.eps)
 
     # Pick a frame in the held-out second half (t=40)
     tf = min(40, t - 1)
@@ -137,6 +138,7 @@ def _run_sqh_pgdc_visuals(
         "i0": i0[tf],
         "hard": hard_np[tf],
         "pg": pg_np[tf],
+        "prior": prior_mu[tf],
         "sigma": sig_cal[tf],
         "ref": ref_norm,
         "tau": float(calib.tau),
@@ -185,16 +187,16 @@ def main(argv: list[str] | None = None) -> int:
         sqh_vis.append((m_json, vis))
 
     # =========================================================================
-    # FIG 1: Real Ultra-Low-Photon 3P (MPM-3P-SQH) PG-DC vs Hard-DC De-Striping
+    # FIG 1: Real Ultra-Low-Photon 3P (MPM-3P-SQH) PG-DC vs Hard-DC vs No-DC
     # =========================================================================
     n_m = len(sqh_vis)
-    fig, axes = plt.subplots(n_m, 6, figsize=(17.2, 3.1 * n_m))
+    fig, axes = plt.subplots(n_m, 7, figsize=(19.2, 3.1 * n_m))
     if n_m == 1:
         axes = axes[None, :]
-    plt.subplots_adjust(wspace=0.06, hspace=0.14, left=0.06, right=0.935, top=0.87, bottom=0.05)
+    plt.subplots_adjust(wspace=0.055, hspace=0.14, left=0.055, right=0.938, top=0.865, bottom=0.05)
     fig.suptitle(
-        "SPUR-MPM v2 Phase 3 — Real Ultra-Low-Photon 3P (MPM-3P-SQH, PSIS k_y=4): PG-DC De-Striping & Calibrated σ̃",
-        fontsize=12.2,
+        "SPUR-MPM v2 Phase 3 — MPM-3P-SQH (3 Multi-Resolution 3P Recordings, PSIS k_y=4): Hard-DC vs PG-DC vs No-DC (Prior) & σ̃",
+        fontsize=12.0,
         fontweight="bold",
         y=0.955,
     )
@@ -202,14 +204,13 @@ def main(argv: list[str] | None = None) -> int:
     col_titles = [
         "Noisy Single Frame\n(Ultra-Low-Photon 3P)",
         "PSIS k_y=4 I0 Interp\n(25% Scan Lines)",
-        "Hard-DC Injection\n(Severe Scan-Line Striping)",
-        "PG-DC Soft Fusion\n(Physics-Aware De-Striping)",
-        "PG-DC Posterior σ̃\n(Calibrated, plasma)",
-        "Clean Multi-Frame Mean\n(Reference GT)",
+        "Hard-DC Injection\n(Severe Striping)",
+        "PG-DC Soft Fusion\n(De-Striping)",
+        "No-DC (9-Frame Prior)\n(Static-GT Upper Ref)",
+        "PG-DC Posterior σ̃\n(√(τ·var+ε), plasma)",
+        "Clean Multi-Frame Mean\n(Static Reference)",
     ]
 
-    last_int = None
-    last_sig = None
     for ri, (m_json, vis) in enumerate(sqh_vis):
         c4 = m_json["pg_dc_checks"]["ky4"]
         y0, x0, sz = _pick_neuron_crop(vis["ref"], box=128)
@@ -222,53 +223,52 @@ def main(argv: list[str] | None = None) -> int:
         sig_c = vis["sigma"][sl]
         s_lo, s_hi = float(np.percentile(sig_c, 1.0)), float(np.percentile(sig_c, 99.0))
 
-        gain_db = c4["psnr_pg_soft_dc"] - c4["psnr_hard_dc"]
+        gain_vs_hd = c4["psnr_pg_soft_dc"] - c4["psnr_hard_dc"]
+        diff_vs_nodc = c4["psnr_pg_soft_dc"] - c4["psnr_prior_no_dc"]
+        drift_note = "\n[non-stat. drift]" if m_json["mouse_id"] == "SQH_M3_512" else ""
         panels = [
             (vis["noisy"][sl], "inferno", vmin, vmax, f"{m_json['estimated_photons_per_px_all']:.2f} phot/px\n(FG: {m_json['estimated_photons_per_px_fg_top10pct']:.2f})"),
             (vis["i0"][sl], "inferno", vmin, vmax, f"PSNR {c4['psnr_i0']:.2f} dB"),
             (vis["hard"][sl], "inferno", vmin, vmax, f"PSNR {c4['psnr_hard_dc']:.2f} dB\nStripe {c4['striping_gy_ratio_hard_vs_ref']:.2f}×"),
-            (vis["pg"][sl], "inferno", vmin, vmax, f"PSNR {c4['psnr_pg_soft_dc']:.2f} dB (+{gain_db:.2f})\nStripe {c4['striping_gy_ratio_pg_vs_ref']:.2f}×"),
-            (sig_c, "plasma", s_lo, s_hi, f"PICP@90%={c4['picp_90_calibrated']:.3f}\nτ={vis['tau']:.2f}"),
+            (vis["pg"][sl], "inferno", vmin, vmax, f"PSNR {c4['psnr_pg_soft_dc']:.2f} dB (+{gain_vs_hd:.2f})\nStripe {c4['striping_gy_ratio_pg_vs_ref']:.2f}×"),
+            (vis["prior"][sl], "inferno", vmin, vmax, f"PSNR {c4['psnr_prior_no_dc']:.2f} dB\n(PG−NoDC {diff_vs_nodc:+.2f})"),
+            (sig_c, "plasma", s_lo, s_hi, f"PICP@90%={c4['picp_90_calibrated']:.3f}\nτ={vis['tau']:.2f}{drift_note}"),
             (ref_c, "inferno", vmin, vmax, f"{m_json['shape'][0]}-frame mean"),
         ]
 
         crop_tag = f"{sz}×{sz} full" if sz == m_json["shape"][1] else f"{sz}×{sz} ROI\n(of {m_json['shape'][1]}²)"
         for ci, (img, cmap, lo, hi, badge) in enumerate(panels):
             ax = axes[ri, ci]
-            im = ax.imshow(img, cmap=cmap, vmin=lo, vmax=hi, interpolation="nearest")
-            if cmap == "inferno":
-                last_int = im
-            else:
-                last_sig = im
+            ax.imshow(img, cmap=cmap, vmin=lo, vmax=hi, interpolation="nearest")
             ax.set_xticks([]); ax.set_yticks([])
             if ri == 0:
-                ax.set_title(col_titles[ci], fontweight="bold", pad=6, fontsize=9)
+                ax.set_title(col_titles[ci], fontweight="bold", pad=6, fontsize=8.8)
             if ci == 0:
-                ax.set_ylabel(f"{m_json['mouse_id']}\n{crop_tag}", fontweight="bold", fontsize=9)
-            badge_bg = "#1b4332" if ci == 3 else ("#590d22" if ci == 2 else "black")
+                ax.set_ylabel(f"{m_json['mouse_id']}\n{crop_tag}", fontweight="bold", fontsize=8.8)
+            badge_bg = "#1b4332" if ci == 3 else ("#590d22" if ci == 2 else ("#1d3557" if ci == 4 else "black"))
             ax.text(
                 0.03,
                 0.96,
                 badge,
                 transform=ax.transAxes,
                 color="white",
-                fontsize=7.3,
+                fontsize=7.0,
                 fontweight="bold",
                 va="top",
-                bbox=dict(boxstyle="round,pad=0.20", facecolor=badge_bg, alpha=0.76, edgecolor="none"),
+                bbox=dict(boxstyle="round,pad=0.19", facecolor=badge_bg, alpha=0.78, edgecolor="none"),
             )
 
     sm_int = matplotlib.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0.0, 1.0), cmap="inferno")
-    cb1_ax = fig.add_axes([0.945, 0.52, 0.011, 0.35])
+    cb1_ax = fig.add_axes([0.947, 0.52, 0.010, 0.34])
     cb1 = fig.colorbar(sm_int, cax=cb1_ax, ticks=[0.0, 0.5, 1.0])
     cb1.ax.set_yticklabels(["Low\n(p1.5)", "Mid", "High\n(p99.7)"], fontsize=7.5)
-    cb1.set_label("Per-Mouse Intensity\n(inferno)", fontsize=8.5)
+    cb1.set_label("Per-Recording Intensity\n(inferno)", fontsize=8.3)
 
     sm_sig = matplotlib.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0.0, 1.0), cmap="plasma")
-    cb2_ax = fig.add_axes([0.945, 0.08, 0.011, 0.35])
+    cb2_ax = fig.add_axes([0.947, 0.08, 0.010, 0.34])
     cb2 = fig.colorbar(sm_sig, cax=cb2_ax, ticks=[0.0, 0.5, 1.0])
     cb2.ax.set_yticklabels(["Low\n(p1)", "Mid", "High\n(p99)"], fontsize=7.5)
-    cb2.set_label("Per-Mouse σ̃\n(plasma)", fontsize=8.5)
+    cb2.set_label("Per-Recording σ̃\n(plasma)", fontsize=8.3)
 
     fig1_p = out_dir / "fig1_phase3_sqh_pgdc_destriping_pseudocolor.png"
     fig.savefig(fig1_p, bbox_inches="tight")
@@ -339,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     # SQH
     sx = [m["ptc_norm_paired"]["alpha"] for m in calib["sqh"]["mice"]]
     sy = [m["ptc_norm_unpaired_psis_fastx"]["alpha"] for m in calib["sqh"]["mice"]]
-    ax.loglog(sx, sy, "o", color="#d62828", markersize=7.5, markeredgecolor="black", markeredgewidth=0.6, label="MPM-3P-SQH (3 mice, PSIS 25%)")
+    ax.loglog(sx, sy, "o", color="#d62828", markersize=7.5, markeredgecolor="black", markeredgewidth=0.6, label="MPM-3P-SQH (3 recordings, PSIS 25%)")
     all_x.extend(sx); all_y.extend(sy)
     # FMD (all 4 subsets x 5 levels)
     fx, fy = [], []
@@ -364,34 +364,36 @@ def main(argv: list[str] | None = None) -> int:
     ax.grid(True, which="both", linestyle="--", alpha=0.3)
     ax.legend(fontsize=7.3, loc="upper left")
 
-    # Panel D: SQH PSIS k_y=4 Real-Frame PSNR Comparison
+    # Panel D: SQH PSIS k_y=4 Real-Frame PSNR Comparison (incl. honest No-DC Prior upper ref!)
     ax = axes[1, 0]
     m_names = [m["mouse_id"] for m in calib["sqh"]["mice"]]
     xs = np.arange(len(m_names))
-    w_b = 0.25
+    w_b = 0.20
     v_i0 = [m["pg_dc_checks"]["ky4"]["psnr_i0"] for m in calib["sqh"]["mice"]]
     v_hd = [m["pg_dc_checks"]["ky4"]["psnr_hard_dc"] for m in calib["sqh"]["mice"]]
     v_pg = [m["pg_dc_checks"]["ky4"]["psnr_pg_soft_dc"] for m in calib["sqh"]["mice"]]
-    ax.bar(xs - w_b, v_i0, width=w_b, color="#adb5bd", edgecolor="black", lw=0.6, label="I0 Interp")
-    ax.bar(xs, v_hd, width=w_b, color="#457b9d", edgecolor="black", lw=0.6, label="Hard-DC")
-    bars_pg = ax.bar(xs + w_b, v_pg, width=w_b, color="#d62828", edgecolor="black", lw=0.6, label="PG-DC (Ours)")
-    for b, h_v, p_v in zip(bars_pg, v_hd, v_pg):
+    v_no = [m["pg_dc_checks"]["ky4"]["psnr_prior_no_dc"] for m in calib["sqh"]["mice"]]
+    ax.bar(xs - 1.5 * w_b, v_i0, width=w_b, color="#adb5bd", edgecolor="black", lw=0.6, label="I0 Interp")
+    ax.bar(xs - 0.5 * w_b, v_hd, width=w_b, color="#457b9d", edgecolor="black", lw=0.6, label="Hard-DC")
+    bars_pg = ax.bar(xs + 0.5 * w_b, v_pg, width=w_b, color="#d62828", edgecolor="black", lw=0.6, label="PG-DC (Ours)")
+    ax.bar(xs + 1.5 * w_b, v_no, width=w_b, color="#264653", edgecolor="black", lw=0.6, label="No-DC (9-fr Prior)")
+    for b, h_v, p_v, n_v in zip(bars_pg, v_hd, v_pg, v_no):
         ax.text(
             b.get_x() + b.get_width() / 2.0,
-            p_v + 0.35,
-            f"+{p_v - h_v:.2f} dB",
+            max(p_v, n_v) + 0.4,
+            f"PG−HD: +{p_v - h_v:.2f}\nPG−NoDC: {p_v - n_v:+.2f}",
             ha="center",
             va="bottom",
-            fontsize=8.0,
+            fontsize=6.8,
             fontweight="bold",
-            color="#9b2226",
+            color="#222222",
         )
     ax.set_xticks(xs); ax.set_xticklabels(m_names)
-    ax.set_ylim(0.0, max(v_pg) + 3.2)
-    ax.set_ylabel("PSNR vs Clean Mean Ref (dB)")
-    ax.set_title("D. SQH Real-Frame PSIS k_y=4 PSNR Gain", fontweight="bold")
+    ax.set_ylim(0.0, max(v_no) + 4.4)
+    ax.set_ylabel("PSNR vs Static Mean Ref (dB)")
+    ax.set_title("D. SQH PSIS k_y=4 PSNR (Static Mean GT)", fontweight="bold")
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend(fontsize=8.0, loc="upper right")
+    ax.legend(fontsize=7.2, loc="upper right")
 
     # Panel E: SQH Scan-Line Striping Suppression
     ax = axes[1, 1]

@@ -66,3 +66,57 @@ def test_roi_dff_uncertainty_propagation_respects_spatial_correlation():
     assert (res_corr["dff_upper"] >= res_corr["dff_mean"]).all()
     # Accounting for within-ROI spatial correlation strictly prevents 1/N variance collapse
     assert res_corr["dff_var_alea"].mean() > res_indep["dff_var_alea"].mean() * 4.0
+
+
+def test_constant_uncertainty_risk_coverage_is_strictly_flat():
+    # Errors decrease along array/Z order (as in deep 3P stacks where shallow has higher MSE).
+    # Constant uncertainty MUST return flat random-order expectation, NOT Z-order truncation!
+    errs = np.linspace(1.0, 0.05, 5000)
+    const_unc = np.full(5000, 0.1, dtype=np.float64)
+    rc = risk_coverage_curve(errs, const_unc)
+    expected_mse = float(np.mean(errs ** 2))
+    assert np.isclose(rc["risk_at_100"], expected_mse, rtol=1e-12)
+    assert np.isclose(rc["risk_at_90"], expected_mse, rtol=1e-12)
+    assert np.isclose(rc["risk_at_80"], expected_mse, rtol=1e-12)
+    assert np.isclose(rc["aurc"], expected_mse, rtol=1e-12)
+
+
+def test_stratified_fg_bg_and_patch_spearman_gate3():
+    rng = np.random.default_rng(42)
+    shape = (4, 64, 64)
+    fg = np.zeros(shape, dtype=bool)
+    fg[:, 16:48, 16:48] = True
+    # Varying spatial uncertainty INSIDE foreground (independent of mean intensity!)
+    true_sig = np.full(shape, 0.02, dtype=np.float64)
+    true_sig[:, 16:32, 16:48] = 0.05
+    true_sig[:, 32:48, 16:48] = 0.20
+    mu = np.where(fg, 0.8, 0.05)  # constant intensity inside FG -> trivial baseline cannot rank FG!
+    target = mu + rng.normal(0.0, true_sig)
+    var = true_sig ** 2
+
+    res = evaluate_uncertainty_calibration(mu, var, target, fg_mask=fg, fg_dilate_px=0, patch_size=8)
+    assert 0.85 <= res["fg_picp"] <= 0.95
+    assert 0.85 <= res["bg_picp"] <= 0.95
+    assert res["patch_spearman_rho"] > 0.70
+    assert res["fg_aurc"] < res["fg_risk_at_100"]
+    assert res["fg_aurc"] < res["fg_trivial_aurc"]
+    assert res["fg_aurc_vs_trivial_pct"] > 10.0
+
+
+def test_near_constant_uncertainty_fp32_tile_jitter_is_flat_random():
+    """FP32 tiled-window blending jitter (1.0 +/- 1e-7) must still be treated as constant."""
+    rng = np.random.default_rng(77)
+    shape = (8, 32, 32)
+    fg = np.zeros(shape, dtype=bool)
+    fg[:, 8:24, 8:24] = True
+    mu = np.where(fg, 0.7, 0.05)
+    target = mu + rng.normal(0.0, 0.1, size=shape)
+    var = np.ones(shape, dtype=np.float64) + rng.uniform(-2e-7, 2e-7, size=shape)
+
+    res = evaluate_uncertainty_calibration(mu, var, target, fg_mask=fg, fg_dilate_px=0, patch_size=8)
+    assert res["spearman_rho"] == 0.0
+    assert res["patch_spearman_rho"] == 0.0
+    assert res["fg_spearman_rho"] == 0.0
+    assert np.isclose(res["aurc"], res["risk_at_100"])
+    assert np.isclose(res["fg_aurc"], res["fg_risk_at_100"])
+    assert np.isclose(res["fg_aurc_vs_random_pct"], 0.0)

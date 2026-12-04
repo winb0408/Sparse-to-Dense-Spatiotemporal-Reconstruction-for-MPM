@@ -18,6 +18,7 @@ from scipy.signal import find_peaks
 __all__ = [
     "extract_roi_traces",
     "roi_centroids_um",
+    "to_physical_positive_fluorescence",
     "compute_dff",
     "detect_calcium_transients",
     "evaluate_single_neuron_traces",
@@ -60,6 +61,23 @@ def roi_centroids_um(roi_masks: np.ndarray, *, pixel_um: float = 1.0) -> np.ndar
     return cents
 
 
+def to_physical_positive_fluorescence(
+    movie: np.ndarray,
+    *,
+    norm_stats: dict[str, float] | None = None,
+    dark_pedestal_b0: float | None = None,
+) -> np.ndarray:
+    """Invert normalization back to dark-pedestal-subtracted physical positive fluorescence (R1-09)."""
+    arr = np.asarray(movie, dtype=np.float64)
+    if norm_stats is not None:
+        arr = arr * float(norm_stats["scale"]) + float(norm_stats["offset"])
+        if dark_pedestal_b0 is None and "dark_b0" in norm_stats:
+            dark_pedestal_b0 = float(norm_stats["dark_b0"])
+    if dark_pedestal_b0 is not None:
+        arr = arr - float(dark_pedestal_b0)
+    return np.maximum(arr, 0.0)
+
+
 def compute_dff(
     traces: np.ndarray,
     *,
@@ -67,7 +85,7 @@ def compute_dff(
     f0_override: np.ndarray | None = None,
     eps: float = 1e-4,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Compute ``ΔF/F = (F - F0) / max(|F0|, eps)`` returning ``(dff, f0)``."""
+    """Compute ``ΔF/F = (F - F0) / max(F0, eps)`` in physical positive domain, returning ``(dff, f0)``."""
     tr = np.asarray(traces, dtype=np.float64)
     squeeze = tr.ndim == 1
     if squeeze:
@@ -78,7 +96,9 @@ def compute_dff(
     else:
         f0 = np.percentile(tr, f0_percentile, axis=-1)
 
-    denom = np.maximum(np.abs(f0), float(eps))
+    # Guard against near-zero F0 explosion in physical positive fluorescence domain
+    floor = np.maximum(float(eps), 0.05 * np.median(np.abs(f0)) if f0.size else float(eps))
+    denom = np.maximum(np.abs(f0), floor)
     dff = (tr - f0[:, None]) / denom[:, None]
     if squeeze:
         return dff[0], f0
@@ -158,12 +178,17 @@ def evaluate_single_neuron_traces(
     pred_dff: np.ndarray,
     gt_dff: np.ndarray,
     *,
-    fps_hz: float = 30.0,
+    fps_hz: float = 7.5,
     z_thresh: float = 3.0,
-    match_tol_frames: int = 4,
-    min_distance_frames: int = 5,
+    match_tol_frames: int | None = None,
+    match_tol_ms: float = 250.0,
+    min_distance_frames: int | None = None,
 ) -> dict[str, float]:
-    """Evaluate waveform fidelity, peak attenuation, onset lag, and transient F1."""
+    """Evaluate waveform fidelity, peak attenuation, onset lag, and transient F1 (R1-10 ±250 ms tol)."""
+    if match_tol_frames is None:
+        match_tol_frames = max(1, int(round(float(match_tol_ms) * float(fps_hz) / 1000.0)))
+    if min_distance_frames is None:
+        min_distance_frames = max(2, int(round(0.35 * float(fps_hz))))
     p = np.asarray(pred_dff, dtype=np.float64)
     g = np.asarray(gt_dff, dtype=np.float64)
     if p.ndim == 1:
@@ -313,21 +338,26 @@ def evaluate_functional_movie(
     *,
     obs_mask: np.ndarray | None = None,
     pixel_um: float = 1.0,
-    fps_hz: float = 30.0,
+    fps_hz: float = 7.5,
     near_radius_um: float = 30.0,
     f0_percentile: float = 20.0,
     data_range: float = 1.0,
+    norm_stats: dict[str, float] | None = None,
+    dark_pedestal_b0: float | None = None,
+    match_tol_ms: float = 250.0,
 ) -> dict[str, float]:
-    """One-call functional calcium imaging evaluation suite."""
+    """One-call functional calcium imaging evaluation suite (physical-domain ΔF/F + ±250 ms tol)."""
     from spur_mpm.v2.metrics.image import evaluate_image_metrics
 
     out = evaluate_image_metrics(pred_movie, gt_movie, obs_mask=obs_mask, data_range=data_range)
-    tr_p = extract_roi_traces(pred_movie, roi_masks)
-    tr_g = extract_roi_traces(gt_movie, roi_masks)
+    pred_phys = to_physical_positive_fluorescence(pred_movie, norm_stats=norm_stats, dark_pedestal_b0=dark_pedestal_b0)
+    gt_phys = to_physical_positive_fluorescence(gt_movie, norm_stats=norm_stats, dark_pedestal_b0=dark_pedestal_b0)
+    tr_p = extract_roi_traces(pred_phys, roi_masks)
+    tr_g = extract_roi_traces(gt_phys, roi_masks)
     dff_p, _ = compute_dff(tr_p, f0_percentile=f0_percentile)
     dff_g, _ = compute_dff(tr_g, f0_percentile=f0_percentile)
 
-    out.update(evaluate_single_neuron_traces(dff_p, dff_g, fps_hz=fps_hz))
+    out.update(evaluate_single_neuron_traces(dff_p, dff_g, fps_hz=fps_hz, match_tol_ms=match_tol_ms))
     cents = roi_centroids_um(roi_masks, pixel_um=pixel_um)
     out.update(evaluate_population_correlations(dff_p, dff_g, cents, near_radius_um=near_radius_um))
     return out

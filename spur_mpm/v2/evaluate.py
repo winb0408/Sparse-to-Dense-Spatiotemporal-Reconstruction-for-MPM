@@ -102,21 +102,23 @@ def infer_tiled_axis0(
     w_acc = np.zeros((d_tot, 1, 1), dtype=np.float64)
     log_aniso = float(np.log(max(dz, 1e-4) / max(dy, 1e-4)))
 
+    p_dtype = next(model.parameters()).dtype
     for d0 in starts:
         d1 = d0 + win
         sl = slice(d0, d1)
-        y_t = torch.from_numpy(full_y_obs[sl][None, None]).to(device)
-        m_t = torch.from_numpy(full_mask[sl][None, None].astype(np.float32)).to(device)
-        i0_t = torch.from_numpy(full_i0[sl][None, None]).to(device)
-        dist_t = torch.from_numpy(full_dist[sl][None, None]).to(device)
+        y_t = torch.from_numpy(full_y_obs[sl][None, None]).to(device=device, dtype=p_dtype)
+        m_t = torch.from_numpy(full_mask[sl][None, None].astype(np.float32)).to(device=device, dtype=p_dtype)
+        i0_t = torch.from_numpy(full_i0[sl][None, None]).to(device=device, dtype=p_dtype)
+        dist_t = torch.from_numpy(full_dist[sl][None, None]).to(device=device, dtype=p_dtype)
 
         cond_t = None
         if spec.axes == "ZYX":
             z_coords = (np.arange(d0, d1, dtype=np.float32)) / float(max(1, d_tot - 1))
             cond_np = np.stack([np.full(win, log_aniso, dtype=np.float32), z_coords], axis=0)
-            cond_t = torch.from_numpy(cond_np[None]).to(device)
+            cond_t = torch.from_numpy(cond_np[None]).to(device=device, dtype=p_dtype)
 
-        with torch.autocast(device_type=device.type, enabled=amp and device.type == "cuda"):
+        use_autocast = amp and device.type == "cuda" and p_dtype == torch.float32
+        with torch.autocast(device_type=device.type, enabled=use_autocast):
             out = model(y_t, m_t, i0_t, dist_t, cond=cond_t)
 
         mu_tile = out["mu"].float().squeeze(0).squeeze(0).cpu().numpy()

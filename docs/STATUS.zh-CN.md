@@ -1,6 +1,6 @@
 # SPUR-MPM 项目进度与状态总览（中文）
 
-> **更新时间**：2026-12-04  
+> **更新时间**：2026-12-05（Issue #5 R1 审阅整改 Stage 1：`P0 R1-01~R1-04` + `P2 R1-08~R1-12` 已落地并核验；`P1 Wave 2 R1-05~R1-07` 多卡训练推进中）  
 > **当前活动分支**：`spur-mpm-v2`（旧版 v1 `PUR-MPM` 冻结在 `3d82545`，只读零改动隔离）
 
 ---
@@ -10,36 +10,35 @@
 | 阶段 | 状态 | 核心结论与产物 |
 |---|---|---|
 | **v1 归档 (`PUR-MPM`, E000–E027)** | FROZEN (只读) | Wiener/DualPrior 证伪闭环完结；所有代码、权重与报告保持只读隔离（见 [LEGACY_ISOLATION_MANIFEST.md](v2_plan/LEGACY_ISOLATION_MANIFEST.md)） |
-| **v2 Phase 0：代码底座与四层隔离** | **VERIFIED (Gate 0 通过)** | `spur_mpm/v2/` 独立命名空间、AST 零 v1 导入、`runs_v2`/`cache_v2`/`data_v2` 全软链至 `/data2`、GPU 2 硬禁用、82/82 单元测试通过 |
-| **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED (标定 + 2 张图完结)** | 完成 `MPM-3P-SQH`（3 独立鼠）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md)，伪彩去条纹与 6 联物理标定图见 `figures/v2/phase3_shot_noise/` |
-| **v2 Phase 1（本地）：Dryad 3P 全 3-Fold** | **VERIFIED (24/24 + 4 张伪彩图完结)** | 完整 3-fold 留一鼠定量评估见 [phase1_dryad_3p_results.md](../reports/v2/phase1_dryad_3p_results.md)，4 张伪彩定性/不确定性对比图已生成至 `figures/v2/phase1_dryad_3p/` |
-| **v2 Phase 1（外部）：MiniVess 专家 3D GT** | **VERIFIED Wave 1 (20/20 + 3 张伪彩图完结)** | 70 例全 5-fold 专家 3D GT 评估见 [phase1_minivess_results.md](../reports/v2/phase1_minivess_results.md)，3 张伪彩与不确定性图见 `figures/v2/phase1_minivess/`：Staggered-YZ 20/20 全胜（+0.80 dB / clDice +0.038 / SkelRec +0.061），U-Calib PICP **0.900 ± 0.013**；同时定位 `w_topo=0.25` 过重致 PSNR 降 −1.73 dB 负结果，待 Wave 2 解耦消融 |
-| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **PENDING (用户上传整理中)** | 等待用户上传并整理完毕后再做核验与启动 |
+| **v2 Phase 0：代码底座与四层隔离** | **VERIFIED (Gate 0 通过)** | `spur_mpm/v2/` 独立命名空间、AST 零 v1 导入、`runs_v2`/`cache_v2`/`data_v2` 全软链至 `/data2`、GPU 2 硬禁用、**91/91 单元测试通过** |
+| **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED (R1-03 整改完结)** | 完成 `MPM-3P-SQH`（3 组多分辨率 3P 录像，补齐 `No-DC (9-Frame Prior)` 对照与 `SQH_M3_512` 非平稳漂移警示）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 独立鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md)，2 张图见 `figures/v2/phase3_shot_noise/` |
+| **v2 Phase 1（本地）：Dryad 3P 全 3-Fold** | **VERIFIED (R1-02/04 整改完结)** | 完整 3-fold 留一鼠定量评估见 [phase1_dryad_3p_results.md](../reports/v2/phase1_dryad_3p_results.md)，4 张窗口对齐（32/8）偶奇成对伪彩与修订 Gate 3 图见 `figures/v2/phase1_dryad_3p/` |
+| **v2 Phase 1（外部）：MiniVess 专家 3D GT** | **Wave 1 R1-01/02/04 完结；Wave 2 训练中** | 70 例全 5-fold 独立冻结 3D 分割评估器（`EvalVesselSeg3D`，`Oracle_Dense_Ref` Dice `0.8747` / clDice `0.8828`）重评见 [phase1_minivess_results.md](../reports/v2/phase1_minivess_results.md)，3 张窗口对齐（16/4）伪彩图见 `figures/v2/phase1_minivess/`；Wave 2 `R1-05`（`notopo`）与 `R1-06`（独立架构 `TrainPriorSegHead3D` + `w_topo=0.025`）正多卡训练，完成后在胜者上执行 `R1-07` `M=3` 集成 |
+| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **READY (R1-08~R1-12 代码整改完结，待数据落盘)** | 已修复 `.npy` memmap 零拷贝加载、仅 `M=1` 归一化、`train.py` KeyError、物理正域 `ΔF/F`、`±250 ms` 容差、恢复 `L_miss` 与 `4×4` 空间池化 `L_hp/L_dt`、7–8 Hz 配置与 4×–10× 双轨低光子压测模拟器，待用户上传数据后直接启动 |
 
 ---
 
-## 二、已核实的关键实证结论（截至 2026-12-03）
+## 二、已核实的关键实证结论（Issue #5 R1 Stage 1 修订版）
 
-### 1. Phase 1 Dryad 3P 完整 3-Fold（未见测试鼠 M1 / M2 / M3，全 24 run 均为 3000/3000 updates）
-- **正结果（Staggered-YZ 采样增益，通过 Gate 1 采样项与去噪零假设对照）**：
-  - 同 25% 预算下，`staggered_yz` 相对 `static` 在全部 2 种神经网络 × 3 折（**6/6 全胜**）稳定提升：`UNet3D-L1` `26.660 → 26.874 dB`（**+0.214 dB**，SSIM `+0.021`，HF-GC `+0.021`），`AD-Recon-Struct` `26.671 → 26.873 dB`（**+0.202 dB**，SSIM `+0.021`，HF-GC `+0.026`）；
-  - 显著超越零假设基线 `I0 + opt Gaussian`（`26.340 → 26.873 dB`，**+0.533 dB**，HF-GC `+0.190`）。
-- **负结果 1（PG-DC 软一致性投影在 Dryad 3P 静态任务上无可测增益）**：
-  - `ad_recon_staggered_pg` (`26.873 dB`) / `hard` (`26.886 dB`) / `none` (`26.889 dB`) 缺失区 PSNR 极差仅 **0.0155 dB**（clDice 极差 `0.0042`），确认物理软一致性投影在以含噪观测域 $R$ 为参考的 Dryad 3P 任务上**无可测增益**（注：其在无噪高 SNR 参考 `MPM-3P-SQH` 上仍验证了 +1.41~+2.91 dB 与条纹减半）。
-- **负结果 2（`AD-Recon-Struct` 相对 `UNet3D-L1` 在 Dryad 3P 像素/拓扑精度上零净增益）**：
-  - `ad_recon_staggered_pg`（895K 单分支各向异性 FiLM 骨干）vs `unet3d_l1_staggered`（1.03M 3D 残差 U-Net）Missing PSNR 差 **`-0.001 dB`**（`26.873` vs `26.874 dB`），3D clDice `-0.0044`，Skel Recall `-0.0045`；$M=3$ 集成仅至 `26.897 dB`（`+0.024 dB`）。
-- **U-Calib 不确定性进展与差距**：
-  - `AD-Recon-Struct` + Split Conformal 相对 `UNet3D-L1` 将 ECE 由 `0.34 → 0.055–0.063`、AURC 降 **2.6×**（`0.00334 → 0.00127`）、PICP@90% 均值 **0.884–0.890**；但单像素 `Spearman ρ ≈ 0.247`（低于 Gate 3 `≥ 0.65` 目标），且折间 PICP 波动 `0.822 / 0.873 / 0.967`。
+### 1. Phase 1 MiniVess 完整 5-Fold（70 例未见体积，R1-01 独立冻结 3D 分割器 + R1-02 修订 Gate 3）
+- **独立零泄漏冻结分割评估器达标（R1-01）**：每折严格仅用 42 训练卷 + 专家手工 `_y.nii.gz` 训练 `EvalVesselSeg3D`（0 测试泄漏），在未见测试折无损原图 `Oracle_Dense_Ref` 上实测 5 折均值 **3D Dice = `0.8747`（≥ 0.85）、3D clDice = `0.8828`（≥ 0.85）、Δβ₀ = `307.0`**（较旧版标量阈值 `16万–26万` 碎片失真下降约 700×）。
+- **正结果（Staggered-YZ 采样增益，20/20 全折全臂稳定成立）**：同 25% 预算下，`unet3d_l1_staggered` 相对 `unet3d_l1_static` 提升 Missing PSNR **+0.799 dB**（`27.978 → 28.777 dB`）、3D Dice **+0.0210**（`0.8264 → 0.8474`）、3D clDice **+0.0397**（`0.8286 → 0.8683`）、Skel Recall **+0.0586**（`0.6021 → 0.6607`）、Δβ₀ `221.4 → 199.0`，并显著超越去噪零假设 `I0_gauss_staggered_yz`（PSNR **+0.943 dB**、clDice **+0.0456**、管径误差 `0.848 → 0.439 µm`）。
+- **诚实负结果（Wave 1 `w_topo=0.25` 原始强度代理导致保真度与 Dice 塌缩）**：在冻结 3D 分割器下，`ad_recon_staggered_topo` 相对 `unet3d_l1_staggered` Missing PSNR 降 **-1.781 dB**、3D Dice 暴跌 **-0.1091**（`0.8474 → 0.7383`）、管径误差翻倍（`0.439 → 0.990 µm`）；Wave 2 正在运行 `R1-05`（`w_topo=0.0`）与 `R1-06`（独立架构先验头 `TrainPriorSegHead3D` + `w_topo=0.025`）解耦消融（Fold 0 早期监控已验证保真度全面恢复至 `31.0–31.1 dB`，待全 5 折完成后于 Stage 2 正式汇报并执行胜者 `M=3` 集成）。
+- **R1-02 修订 Gate 3 审计**：修复常数方差 Z 序截断与 FP32 滑窗抖动后，`UNet3D-L1` 严格呈水平随机（`Pixel ρ = 0.000`, `8×8 Patch ρ = 0.000`, `FG 胜随机 = +0.0%`）；`AD-Recon` 达成 Global/FG/BG PICP@90% `0.899 / 0.843 / 0.905`、**8×8 `Patch ρ = 0.777`（≥ 0.70）**，前景血管内选择性风险显著优于水平随机与 $\sqrt{\max(\hat\mu, 0)}$ 强度平凡基线。
 
-### 2. Phase 3 物理散粒噪声标定（`MPM-3P-SQH` + `FMD` + `Dryad 3P`）
-- `MPM-3P-SQH` 三独立鼠暗基线扣除后 PTC $R^2 = 0.966\text{--}0.9996$，PSIS $k_y=4$ 实测帧上 PG-DC 胜 Hard-DC **+1.41 ~ +2.91 dB**、条纹比减半；
+### 2. Phase 1 Dryad 3P 完整 3-Fold（未见测试鼠 M1 / M2 / M3，全 24 run 3000/3000 updates）
+- **正结果（Staggered-YZ 采样增益，6/6 神经折×臂全胜）**：同 25% 预算下，`UNet3D-L1` `26.660 → 26.874 dB`（**+0.214 dB**），`AD-Recon-Struct` `26.671 → 26.873 dB`（**+0.202 dB**），超越去噪零假设 `I0 + opt Gaussian`（**+0.533 dB**）。
+- **诚实负结果（Dryad 3P 静态含噪参考上 PG-DC 与单分支骨干精度零净增益）**：`pg / hard / none` Missing PSNR 极差仅 `0.0155 dB`；`AD-Recon-Struct` vs `UNet3D-L1` Missing PSNR 差 `-0.001 dB`（`M=3` 集成 `+0.024 dB`）。
+- **R1-02 修订 Gate 3 审计（`ad_recon_staggered_pg_ens3`）**：Global / FG / BG PICP@90% = **`0.887 / 0.878 / 0.897`**，**8×8 `Patch ρ = 0.813`（远超 `≥ 0.70` 门槛）**，**FG-only AURC = `0.00132` vs FG 随机 `0.00266`（`+48.5%`）与 FG $\sqrt{\max(\hat\mu, 0)}$ 强度平凡基线 `0.00140`（`+3.4%` 净胜）**；`UNet3D-L1` 严格水平随机（`Patch ρ = 0.000`, `FG 胜强度平凡 = -98.2%`）。
+
+### 3. Phase 3 物理散粒噪声标定（`MPM-3P-SQH` + `FMD` + `Dryad 3P`）
+- `MPM-3P-SQH`（3 组多分辨率超低光子 3P 录像，原文件不含动物编号元数据，已更正表述）暗基线扣除后 PTC $R^2 = 0.966\text{--}0.9996$；PSIS $k_y=4$ 下 **PG-DC 相对 Hard-DC 提升 `+2.92 / +2.38 / +1.41 dB`、条纹比下降 49–60%**。
+- **诚实物理注记（R1-03）**：因静态靶标下 9 帧时间平均 `No-DC (Prior)` 含 ~9× 光子积累，所有 6 组 `k_y ∈ {2,4}` 均满足 `No-DC > PG-DC > Hard-DC`（`k_y=4` 时 `PG − No-DC = -1.26 / -1.18 / -0.28 dB`），PG-DC 兼胜 Hard-DC 与 No-DC 的动态保真验证留待 Phase 2 钙瞬变任务；同时显式标注 `SQH_M3_512` 存在慢漂移非平稳性（`1/N` 斜率 `-0.148`, `R² = -7.88`, `τ = 98.08`）。
 - `FMD Two-Photon` 4 子集 $1/N$ 缩放律 $R^2 = 0.981\text{--}0.998$，25% 稀疏快轴无配对估计器增益反演误差最低 **0.27%**。
 
 ---
 
-## 三、BLOCKED 项与腾挪建议（待用户决策）
+## 三、待推进事项（Stage 2 与 Phase 2）
 
-- **阻塞原因**：`/data2` 仅剩 **90 GiB（99% 满）**、`/ssd1` 仅剩 **12 GiB（100% 满）**；MiniVess（4–8 GiB）+ Neurofinder 11 包（压缩 + 解压 30–35 GiB）+ 训练缓存（8–15 GiB）合计建议先腾出 **≥ 60–80 GiB**（令 `/data2` 恢复 ≥ 150 GiB 空闲）。
-- **可腾挪目录清单（已实测 `du -sh`，未执行任何删除）**：
-  - `/data2/wjb/`：`threePM`（289 GiB）、`TIRADS_4A`（139 GiB）、`Denoising_PM`（92 GiB）、`anaconda3`（47 GiB，可先评估 `conda clean -a`）、`vlm_qwen`（21 GiB）、`CLIP-main`（11 GiB）；
-  - `/ssd1/wjb/SPUR-MPM/runs/`（14 GiB，v1 历史只读归档，需用户显式批准方可迁移）。
+- **Stage 2（P1 Wave 2：`R1-05`–`R1-07`，进行中）**：GPU 0 / GPU 1 / GPU 3（严禁 GPU 2）并行完成 MiniVess Wave 2 Arm A（`notopo`, 5 折）与 Arm B（`frozen_seg_topo`, 5 折），严格按 `R1-06` 止损规则裁定胜者后启动 `R1-07` `M=3` Deep Ensemble（`seeds={1,2}` × 5 折），全 5 折重评并推送 Stage 2 提交。
+- **Phase 2（Neurofinder 11 包功能钙成像，代码就绪）**：待用户上传整理 11 包数据落盘至 `/data2/wjb/SPUR_MPM_v2/data/02_neurofinder_func/` 后，核验清单并按 `R1-08`–`R1-12` 修订协议启动主实验与 4×–10× 低光子压测。

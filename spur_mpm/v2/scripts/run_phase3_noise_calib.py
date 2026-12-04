@@ -4,7 +4,7 @@ Verifies the Poisson-Gaussian detector physics underlying SPUR-MPM v2 PG-DC and 
     Var(Y | mu) = alpha * max(mu - b0, 0) + read_var
 
 Evaluates:
-1. MPM-3P-SQH (3 independent mice at different depths, ultra-low-photon 3P neuron videos):
+1. MPM-3P-SQH (3 multi-resolution ultra-low-photon 3P neuron videos):
    - PMT dark pedestal b0 + Photon Transfer Curve (paired vs unpaired fast-X & temporal)
    - 1/N frame-averaging variance scaling law (N = 1, 2, 4, 8, 16, 32, 64)
    - Real-frame PG-DC vs Hard-DC vs No-DC soft-fusion & 90% PICP check under PSIS k_y={2,4}
@@ -45,9 +45,9 @@ from spur_mpm.v2.uncertainty.calibration import evaluate_uncertainty_calibration
 
 
 SQH_MICE_META = [
-    {"file": "CellVideo 1(128 128).tif", "mouse_id": "SQH_M1_128", "desc": "Mouse 1 (128x128x5000, 3P neurons)"},
-    {"file": "CellVideo 1(256 256).tif", "mouse_id": "SQH_M2_256", "desc": "Mouse 2 (256x256x3191, 3P neurons)"},
-    {"file": "CellVideo 1(512 512).tif", "mouse_id": "SQH_M3_512", "desc": "Mouse 3 (512x512x800, 3P neurons)"},
+    {"file": "CellVideo 1(128 128).tif", "mouse_id": "SQH_M1_128", "desc": "Recording 1 (128x128x5000, 3P neurons)"},
+    {"file": "CellVideo 1(256 256).tif", "mouse_id": "SQH_M2_256", "desc": "Recording 2 (256x256x3191, 3P neurons)"},
+    {"file": "CellVideo 1(512 512).tif", "mouse_id": "SQH_M3_512", "desc": "Recording 3 (512x512x800, 3P neurons; slow drift non-stationary)"},
 ]
 
 
@@ -393,9 +393,11 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         "",
         f"Generated UTC: `{payload['generated_utc']}`",
         "",
-        "## 1. MPM-3P-SQH (3 Independent Mice, Ultra-Low-Photon 3P Neurons)",
+        "## 1. MPM-3P-SQH (3 Multi-Resolution Ultra-Low-Photon 3P Recordings)",
         "",
-        "| Mouse ID | Shape (T,H,W) | Dark $b_0$ (ADU) | Photons/px (All / Top-10% FG) | Paired PTC $R^2$ | Norm $\\alpha$ (Paired / Unpaired PSIS-X) | $1/N$ Slope ($R^2$) | PSIS $k_y=4$ PSNR (I0 / Hard-DC / PG-DC) | Striping Ratio (Hard → PG) | PICP@90% |",
+        "> **Honest Physical Note (R1-03)**: Because the reference target here is the *static* multi-frame average, the 9-frame temporal average `No-DC (Prior)` naturally carries 9× photon accumulation and exceeds single-frame fusion (`No-DC > PG-DC > Hard-DC` across all 6 combinations of `ky ∈ {2, 4}`). Thus `MPM-3P-SQH` validates PG-DC's de-striping & damage control vs Hard-DC (`+1.41~+2.92 dB`, striping cut `49–60%`), whereas PG-DC's full advantage over *both* Hard-DC and No-DC (preventing transient peak damping) requires dynamic calcium imaging in Phase 2. Also note `SQH_M3_512` exhibits slow temporal drift (`1/N` slope `-0.148`, `R²=-7.88`, split shift `τ=98.08`, `PICP=0.995`, `ECE=0.439`), so its conformal calibration is non-stationary. Local files contain `CellVideo 1(128/256/512).tif` without animal ID metadata, so they are reported as 3 multi-resolution 3P recordings rather than 3 verified independent mice.",
+        "",
+        "| Recording ID | Shape (T,H,W) | Dark $b_0$ (ADU) | Photons/px (All / Top-10% FG) | Paired PTC $R^2$ | Norm $\\alpha$ (Paired / Unpaired PSIS-X) | $1/N$ Slope ($R^2$) | PSIS $k_y=4$ PSNR (I0 / Hard-DC / PG-DC / No-DC Prior) | Striping Ratio (Hard → PG) | PICP@90% |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in payload["sqh"]["mice"]:
@@ -406,7 +408,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
             f"**{m['ptc_adu_paired']['r2']:.4f}** | "
             f"{m['ptc_norm_paired']['alpha']:.4f} / {m['ptc_norm_unpaired_psis_fastx']['alpha']:.4f} | "
             f"{m['inv_n_scaling']['loglog_slope']:.3f} ({m['inv_n_scaling']['r2_against_1_over_N']:.4f}) | "
-            f"{c4['psnr_i0']:.2f} / {c4['psnr_hard_dc']:.2f} / **{c4['psnr_pg_soft_dc']:.2f}** dB | "
+            f"{c4['psnr_i0']:.2f} / {c4['psnr_hard_dc']:.2f} / **{c4['psnr_pg_soft_dc']:.2f}** / **{c4['psnr_prior_no_dc']:.2f}** dB | "
             f"{c4['striping_gy_ratio_hard_vs_ref']:.2f}× → **{c4['striping_gy_ratio_pg_vs_ref']:.2f}×** | "
             f"{c4['picp_90_calibrated']:.3f} |"
         )
@@ -465,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
     out_md = assert_v2_writable_path(args.out_md)
     cache_json = assert_v2_writable_path(args.cache_json)
 
-    print("[1/3] Calibrating MPM-3P-SQH (3 independent mice)...")
+    print("[1/3] Calibrating MPM-3P-SQH (3 multi-resolution 3P recordings)...")
     sqh_res = calibrate_sqh(args.sqh_root)
     print("[2/3] Calibrating FMD Two-Photon (4 subsets, raw..avg16 vs gt)...")
     fmd_res = calibrate_fmd(args.fmd_root)

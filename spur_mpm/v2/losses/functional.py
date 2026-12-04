@@ -198,33 +198,49 @@ def anti_bleed_correlation_loss(
 
 
 class FunctionalFidelityLoss(nn.Module):
-    """Composite functional calcium fidelity objective (Innovation 3a)."""
+    """Composite functional calcium fidelity objective (Innovation 3a, R1-11 hardened).
+
+    Applies missing-row weighting on ``(1 - mask)`` and computes temporal high-pass
+    (``L_hp``) and rising-edge derivative (``L_dt``) losses on spatially block-pooled
+    (``4x4`` or ``8x8``) denoised patches so single-pixel shot noise cannot induce a
+    positive bias under ``rising_boost > 1``.
+    """
 
     def __init__(
         self,
         *,
         use_nll: bool = True,
         beta_nll: float = 0.5,
+        w_miss: float = 1.0,
         w_hp: float = 0.5,
         w_dt: float = 0.3,
         w_corr: float = 0.25,
         w_anti_bleed: float = 0.25,
-        hp_window: int = 11,
+        hp_window: int = 25,
         patch_size: int = 8,
+        temporal_pool_size: int = 4,
         rising_boost: float = 1.5,
         neighbor_boost: float = 2.0,
     ) -> None:
         super().__init__()
         self.use_nll = bool(use_nll)
         self.nll = HeteroscedasticNLLLoss(beta=beta_nll)
+        self.w_miss = float(w_miss)
         self.w_hp = float(w_hp)
         self.w_dt = float(w_dt)
         self.w_corr = float(w_corr)
         self.w_anti_bleed = float(w_anti_bleed)
         self.hp_window = int(hp_window)
         self.patch_size = int(patch_size)
+        self.temporal_pool_size = max(1, int(temporal_pool_size))
         self.rising_boost = float(rising_boost)
         self.neighbor_boost = float(neighbor_boost)
+
+    @staticmethod
+    def _spatial_block_pool(x: torch.Tensor, pool: int) -> torch.Tensor:
+        if pool <= 1 or x.shape[-2] < pool or x.shape[-1] < pool:
+            return x
+        return F.avg_pool3d(x, kernel_size=(1, pool, pool), stride=(1, pool, pool))
 
     def forward(
         self,
@@ -232,7 +248,6 @@ class FunctionalFidelityLoss(nn.Module):
         target: torch.Tensor,
         mask: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
-        del mask
         mu = out["mu"]
         log_var = out["log_var"]
 
@@ -241,15 +256,26 @@ class FunctionalFidelityLoss(nn.Module):
         else:
             l_base = F.l1_loss(mu, target)
 
+        if mask is not None and self.w_miss > 0:
+            miss = 1.0 - mask.to(dtype=mu.dtype)
+            miss_sum = miss.sum().clamp_min(1.0)
+            l_miss = ((mu - target).abs() * miss).sum() / miss_sum
+        else:
+            l_miss = mu.new_tensor(0.0)
+
+        # Spatially block-pool (4x4 / 8x8) before temporal high-pass & derivative losses (R1-11)
+        mu_p = self._spatial_block_pool(mu, self.temporal_pool_size)
+        tgt_p = self._spatial_block_pool(target, self.temporal_pool_size)
+
         if self.w_hp > 0:
-            hp_p = temporal_highpass(mu, window=self.hp_window)
-            hp_t = temporal_highpass(target, window=self.hp_window)
+            hp_p = temporal_highpass(mu_p, window=self.hp_window)
+            hp_t = temporal_highpass(tgt_p, window=self.hp_window)
             l_hp = F.l1_loss(hp_p, hp_t)
         else:
             l_hp = mu.new_tensor(0.0)
 
         l_dt = (
-            temporal_derivative_loss(mu, target, rising_boost=self.rising_boost)
+            temporal_derivative_loss(mu_p, tgt_p, rising_boost=self.rising_boost)
             if self.w_dt > 0
             else mu.new_tensor(0.0)
         )
@@ -271,6 +297,7 @@ class FunctionalFidelityLoss(nn.Module):
 
         total = (
             l_base
+            + self.w_miss * l_miss
             + self.w_hp * l_hp
             + self.w_dt * l_dt
             + self.w_corr * l_corr
@@ -279,6 +306,7 @@ class FunctionalFidelityLoss(nn.Module):
         return {
             "loss": total,
             "base": l_base.detach(),
+            "miss": l_miss.detach(),
             "hp": l_hp.detach(),
             "dt": l_dt.detach(),
             "corr": l_corr.detach(),

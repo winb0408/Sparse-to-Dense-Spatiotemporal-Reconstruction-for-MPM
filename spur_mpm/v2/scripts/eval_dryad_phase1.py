@@ -67,6 +67,8 @@ def _load_model_from_ckpt(ckpt_path: Path, device: torch.device) -> tuple[torch.
     cfg = ck["config"]
     model = build_v2_model(cfg).to(device)
     model.load_state_dict(ck["model"])
+    if device.type == "cuda":
+        model = model.half()
     model.eval()
     return model, ck
 
@@ -168,7 +170,14 @@ def _eval_pred_fast(
         miss = ~np.asarray(obs_mask, dtype=bool)
         if miss.any():
             out["uncertainty_missing"] = evaluate_uncertainty_calibration(
-                pred_mu, pred_var, ref_vol, calib=calib, mask=miss
+                pred_mu,
+                pred_var,
+                ref_vol,
+                calib=calib,
+                mask=miss,
+                fg_mask=ref_cache["gm"],
+                fg_dilate_px=2,
+                patch_size=8,
             )
     return out
 
@@ -183,6 +192,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out-md", type=Path, default=paths["reports"] / "phase1_dryad_3p_summary.md")
     p.add_argument("--window-z", type=int, default=32)
     p.add_argument("--overlap-z", type=int, default=8)
+    p.add_argument(
+        "--update-unc-only",
+        action="store_true",
+        help="Reuse existing pixel/Sato metrics in --out-json and recompute ONLY R1-02 Gate 3 uncertainty metrics.",
+    )
     args = p.parse_args(argv)
 
     device = resolve_v2_device({"run": {"device": "cuda"}}, purpose="eval_dryad_phase1")
@@ -210,7 +224,39 @@ def main(argv: list[str] | None = None) -> int:
         "delta_beta1",
         "radius_abs_err_um",
     ]
-    unc_keys = ["picp", "ece", "nll", "spearman_rho", "aurc", "e_aurc", "risk_at_100", "risk_at_90", "risk_at_80"]
+    unc_keys = [
+        "tau",
+        "picp",
+        "fg_picp",
+        "bg_picp",
+        "ece",
+        "fg_ece",
+        "bg_ece",
+        "nll",
+        "spearman_rho",
+        "patch_spearman_rho",
+        "fg_spearman_rho",
+        "fg_patch_spearman_rho",
+        "aurc",
+        "e_aurc",
+        "risk_at_100",
+        "risk_at_90",
+        "risk_at_80",
+        "trivial_aurc",
+        "trivial_risk_at_80",
+        "aurc_vs_random_pct",
+        "aurc_vs_trivial_pct",
+        "fg_aurc",
+        "fg_e_aurc",
+        "fg_risk_at_100",
+        "fg_risk_at_90",
+        "fg_risk_at_80",
+        "fg_trivial_aurc",
+        "fg_trivial_risk_at_80",
+        "fg_aurc_vs_random_pct",
+        "fg_aurc_vs_trivial_pct",
+        "bg_aurc",
+    ]
 
     # Cache normalized fold data & fitted Gaussian null sigmas per (fold, pattern)
     fold_cache: dict[tuple[int, str], dict[str, Any]] = {}
@@ -263,6 +309,112 @@ def main(argv: list[str] | None = None) -> int:
         }
         fold_cache[key] = bundle
         return bundle
+
+    # Fast path: reuse existing pixel/Sato metrics in out_json and recompute ONLY R1-02 uncertainty metrics
+    if args.update_unc_only and out_json.exists():
+        print("[eval] --update-unc-only: reusing existing pixel/Sato metrics and recomputing R1-02 Gate 3 uncertainty...", flush=True)
+        existing = json.loads(out_json.read_text(encoding="utf-8"))
+        arms_ex = existing["arms"]
+
+        # Load test items & ref_cache["gm"] per fold (fast Sato mask only, no Betti/skel)
+        fg_cache: dict[tuple[int, str], np.ndarray] = {}
+        fold_items: dict[int, tuple[list[dict[str, Any]], list[dict[str, Any]]]] = {}
+        for f_idx in (0, 1, 2):
+            fold = {int(f["fold"]): f for f in split["folds"]}[f_idx]
+            _, norm_stats = load_struct_records([by_id[s] for s in fold["train"]], norm_stats=None)
+            val_items, _ = load_struct_records([by_id[s] for s in fold["val"]], norm_stats=norm_stats)
+            test_items, _ = load_struct_records([by_id[s] for s in fold["test"]], norm_stats=norm_stats)
+            fold_items[f_idx] = (val_items, test_items)
+            for it in test_items:
+                rr = _sato_3d(it["image"])
+                gm = np.zeros(it["image"].shape, dtype=bool)
+                for z in range(it["image"].shape[0]):
+                    if np.ptp(rr[z]) > 1e-8:
+                        gm[z] = rr[z] > float(threshold_otsu(rr[z]))
+                fg_cache[(f_idx, str(it["sample_id"]))] = gm
+
+        for arm_name, pattern, _mname in SINGLE_ARMS:
+            if arm_name not in arms_ex:
+                continue
+            spec = SamplingSpecV2(axes="ZYX", pattern=pattern, ky=2, kz=2)
+            u_fold_rows = []
+            for frow in arms_ex[arm_name]["folds"]:
+                f_idx = int(frow["fold"])
+                val_items, test_items = fold_items[f_idx]
+                ckpt = Path(frow["ckpt"])
+                model, ck = _load_model_from_ckpt(ckpt, device)
+                calib = None
+                if ck["config"]["model"]["name"] == "ad_recon_struct":
+                    vm, vv, vr, vmiss = [], [], [], []
+                    for it in val_items:
+                        r = infer_tiled_axis0(model, it["image"], spec, device, window_d=args.window_z, overlap_d=args.overlap_z, voxel_um=it["voxel_um"])
+                        vm.append(r["mu"].ravel()[::16]); vv.append(r["var"].ravel()[::16])
+                        vr.append(it["image"].ravel()[::16]); vmiss.append((~r["mask"]).ravel()[::16])
+                    calib = fit_split_conformal(np.concatenate(vm), np.concatenate(vv), np.concatenate(vr), alpha=0.10, mask=np.concatenate(vmiss), fit_tau=True)
+                    frow["conformal_calib"] = calib.to_dict()
+                v_uncs = []
+                for it in test_items:
+                    r = infer_tiled_axis0(model, it["image"], spec, device, window_d=args.window_z, overlap_d=args.overlap_z, voxel_um=it["voxel_um"])
+                    v_uncs.append(
+                        evaluate_uncertainty_calibration(
+                            r["mu"], r["var"], it["image"], calib=calib, mask=(~r["mask"]),
+                            fg_mask=fg_cache[(f_idx, str(it["sample_id"]))], fg_dilate_px=2, patch_size=8,
+                        )
+                    )
+                del model; torch.cuda.empty_cache()
+                frow["uncertainty_missing"] = _mean_metrics(v_uncs, unc_keys)
+                u_fold_rows.append(frow["uncertainty_missing"])
+            arms_ex[arm_name]["uncertainty_missing_3fold"] = _mean_metrics(u_fold_rows, unc_keys)
+            u3 = arms_ex[arm_name]["uncertainty_missing_3fold"]
+            print(f"  [unc {arm_name}] PICP={u3['picp']:.3f} (FG={u3['fg_picp']:.3f}, BG={u3['bg_picp']:.3f}) | Patchρ={u3['patch_spearman_rho']:.3f} | FG AURC vs triv={u3['fg_aurc_vs_trivial_pct']:+.1f}%", flush=True)
+
+        # Ensemble arm
+        if "ad_recon_staggered_pg_ens3" in arms_ex:
+            spec = SamplingSpecV2(axes="ZYX", pattern="staggered_yz", ky=2, kz=2)
+            u_ens = []
+            for frow in arms_ex["ad_recon_staggered_pg_ens3"]["folds"]:
+                f_idx = int(frow["fold"])
+                val_items, test_items = fold_items[f_idx]
+                ckpts = [
+                    (args.runs_dir / f"ad_recon_staggered_pg__f{f_idx}__s{s}" / "best.pt")
+                    for s in (0, 1, 2)
+                ]
+                def _infer_ens_seq(items):
+                    pm = [[] for _ in items]; pv = [[] for _ in items]; msks = [None] * len(items)
+                    for c in ckpts:
+                        m, _ = _load_model_from_ckpt(c, device)
+                        for ii, it in enumerate(items):
+                            r = infer_tiled_axis0(m, it["image"], spec, device, window_d=args.window_z, overlap_d=args.overlap_z, voxel_um=it["voxel_um"])
+                            pm[ii].append(r["mu"]); pv[ii].append(r["var"]); msks[ii] = r["mask"]
+                        del m; torch.cuda.empty_cache()
+                    from spur_mpm.v2.uncertainty.ensemble import aggregate_deep_ensemble
+                    return [(it, {**aggregate_deep_ensemble(pm[ii], pv[ii]), "mask": msks[ii]}) for ii, it in enumerate(items)]
+                vr_l = _infer_ens_seq(val_items)
+                calib = fit_split_conformal(
+                    np.concatenate([r["mean"].ravel()[::16] for _, r in vr_l]),
+                    np.concatenate([r["var_total"].ravel()[::16] for _, r in vr_l]),
+                    np.concatenate([it["image"].ravel()[::16] for it, _ in vr_l]),
+                    alpha=0.10, mask=np.concatenate([(~r["mask"]).ravel()[::16] for _, r in vr_l]), fit_tau=True,
+                )
+                frow["conformal_calib"] = calib.to_dict()
+                tr_l = _infer_ens_seq(test_items)
+                v_uncs = [
+                    evaluate_uncertainty_calibration(
+                        r["mean"], r["var_total"], it["image"], calib=calib, mask=(~r["mask"]),
+                        fg_mask=fg_cache[(f_idx, str(it["sample_id"]))], fg_dilate_px=2, patch_size=8,
+                    )
+                    for it, r in tr_l
+                ]
+                frow["uncertainty_missing"] = _mean_metrics(v_uncs, unc_keys)
+                u_ens.append(frow["uncertainty_missing"])
+            arms_ex["ad_recon_staggered_pg_ens3"]["uncertainty_missing_3fold"] = _mean_metrics(u_ens, unc_keys)
+            u3 = arms_ex["ad_recon_staggered_pg_ens3"]["uncertainty_missing_3fold"]
+            print(f"  [unc ens3] PICP={u3['picp']:.3f} (FG={u3['fg_picp']:.3f}, BG={u3['bg_picp']:.3f}) | Patchρ={u3['patch_spearman_rho']:.3f} | FG AURC vs triv={u3['fg_aurc_vs_trivial_pct']:+.1f}%", flush=True)
+
+        existing["generated_utc"] = datetime.now(timezone.utc).isoformat()
+        save_json(out_json, existing)
+        print(f"Updated R1-02 uncertainty metrics in {out_json}")
+        return 0
 
     # 1. Analytic null baselines (I0 and I0 + opt Gaussian) for both static and staggered_yz across all 3 folds
     all_arms_results: dict[str, Any] = {}

@@ -67,7 +67,7 @@ class UNet3DBaseline(nn.Module):
     def _up_xy(x: torch.Tensor, hw: tuple[int, int]) -> torch.Tensor:
         b, c, d, h, w = x.shape
         y = F.interpolate(x.permute(0, 2, 1, 3, 4).reshape(b * d, c, h, w), size=hw, mode="bilinear", align_corners=False)
-        return y.reshape(b, d, c, hw[0], hw[1]).permute(0, 2, 1, 3, 4)
+        return y.reshape(b, d, c, hw[0], hw[1]).permute(0, 2, 1, 3, 4).to(dtype=x.dtype)
 
     def forward(
         self,
@@ -87,7 +87,9 @@ class UNet3DBaseline(nn.Module):
         e2 = self.enc2(self.down1(e1))
         bn = self.bot(self.down2(e2))
         d2 = self.dec2(torch.cat([self._up_xy(bn, e2.shape[-2:]), e2], dim=1))
+        del bn, e2
         d1 = self.dec1(torch.cat([self._up_xy(d2, e1.shape[-2:]), e1], dim=1))
+        del d2, e1
         d1 = unpad_xy(d1, pads)
         delta = self.head(d1)
         mu = i0 + delta
