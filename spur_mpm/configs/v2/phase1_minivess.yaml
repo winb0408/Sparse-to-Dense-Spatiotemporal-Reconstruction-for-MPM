@@ -1,4 +1,4 @@
-# Phase 1: MiniVess 2P mouse brain vasculature with expert manual 3D GT
+# Phase 1: MiniVess 2P rodent brain vasculature with expert manual 3D GT (70 volumes, 5-fold)
 experiment: phase1_minivess
 
 sampling:
@@ -6,6 +6,9 @@ sampling:
   pattern: staggered_yz
   ky: 2
   kz: 2
+
+model:
+  pg_auto_calibrate: true # Fit (alpha, read_var) strictly on each fold's 42 train volumes
 
 loss:
   w_topo: 0.25            # Expert 3D GT enables differentiable soft-clDice supervision
@@ -17,3 +20,10 @@ data:
   fold: 0
   crop_zyx: [16, 128, 128]
   val_stride: 16
+
+train:
+  optimizer_updates: 3000
+  warmup_updates: 150
+  batch_size: 2           # ~3.1 GiB VRAM; grad_accum=4 keeps effective batch = 8
+  grad_accum: 4
+  num_workers: 2

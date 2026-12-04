@@ -89,7 +89,14 @@
 
 - **U-Calib 诚实诊断**：相对确定性 `UNet3D-L1`（常数方差，Spearman ρ=0、ECE 0.34、AURC 0.00334），`AD-Recon-Struct` + Split Conformal 将 90% 实测覆盖率均值拉入目标区（**PICP = 0.884–0.890**，ECE 降至 **0.055–0.063**，AURC 降低 **2.6×** 至 `0.00127`，过滤高不确定性 20% 体素后 MSE 风险下降 **33.5%**）。但存在两项未达 Gate 3 阈值的诚实差距：（1）单像素 `Spearman ρ ≈ 0.247` 远低于 `0.65`（主因：Dryad 3P 靶标 $R$ 含单像素独立散粒噪声，88% 背景区误差被不可约随机噪声主导）；（2）跨单鼠校准存在个体偏移（`ens3` 分折 PICP 为 `f0=0.822 / f1=0.873 / f2=0.967`），且 `M=3` 集成相对单模型在 Dryad 3P 上的 AURC/PSNR 提升极微（`0.00128 → 0.00127`, `+0.024 dB`）。
 
-## 五、Dryad 3P 分深度性能曲线（`ad_recon_staggered_pg_ens3`，全 3-Fold 均值）
+## 五、Dryad 3P 伪彩定性可视化对比（未见测试鼠 `M1_FOVII_S1_vessels`）
+
+- 多深度 XY 伪彩重建对比与 96×96 血管分叉放大（`inferno`）：[fig1_dryad_3p_xy_multidepth_comparison.png](../../figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png)
+- 绝对残差热图 `|Pred - Ref|`（`turbo`，奇数 Z 层 Staggered 降 MAE 约 27%）：[fig1b_dryad_3p_residual_error_maps.png](../../figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png)
+- 正交 Y–Z 稀疏扫描剖面（`Static` 空层 vs `Staggered-YZ` 零空层连续性）：[fig2_dryad_3p_yz_staggered_vs_static.png](../../figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png)
+- U-Calib 校准不确定性伪彩图（`plasma`）与 3-fold 深度衰减 / Risk–Coverage 审计：[fig3_dryad_3p_ucalib_and_depth_profile.png](../../figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png)
+
+## 六、Dryad 3P 分深度性能曲线（`ad_recon_staggered_pg_ens3`，全 3-Fold 均值）
 
 | 深度区间 (µm) | Missing PSNR (dB) | Full PSNR (dB) | SSIM | HF-GC | 3D Dice | 3D clDice | Skel Prec | Skel Recall |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

@@ -144,12 +144,15 @@ def _strip_nifti_stem(path: Path) -> str:
 
 def _is_mask_file(path: Path) -> bool:
     s = path.as_posix().lower()
+    stem = _strip_nifti_stem(path).lower()
+    if stem.endswith(("_y", "-y")):
+        return True
     return any(tok in s for tok in ("_seg", "-seg", "/seg/", "mask", "_gt", "-gt", "label", "annot"))
 
 
 def _canonical_stem(stem: str) -> str:
     s = stem.lower()
-    for suf in ("_seg", "-seg", "_mask", "-mask", "_gt", "-gt", "_label", "-label", "_img", "-img", "_raw", "-raw"):
+    for suf in ("_y", "-y", "_seg", "-seg", "_mask", "-mask", "_gt", "-gt", "_label", "-label", "_img", "-img", "_raw", "-raw"):
         if s.endswith(suf):
             s = s[: -len(suf)]
     return s
@@ -160,13 +163,22 @@ def audit_minivess(slot_dir: Path) -> dict[str, Any]:
     if not slot_dir.exists():
         return {"status": "pending_upload", "n_files": 0, "pairs": [], "warnings": []}
 
+    # Prefer canonical MiniVess/ subdir when present (avoids duplicate example files in minivess-main/)
+    search_root = (slot_dir / "MiniVess") if (slot_dir / "MiniVess").is_dir() else slot_dir
+
     vol_files = sorted(
-        p for p in slot_dir.rglob("*")
-        if p.is_file() and (
+        p for p in search_root.rglob("*")
+        if p.is_file()
+        and "minivess-main" not in p.parts
+        and (
             p.name.lower().endswith(".nii.gz")
             or p.suffix.lower() in (".nii", ".tif", ".tiff")
         )
     )
+    json_by_key: dict[str, Path] = {}
+    for jp in sorted(search_root.rglob("*.json")):
+        if "minivess-main" not in jp.parts:
+            json_by_key[jp.stem.lower()] = jp
     archives = sorted(p.name for p in slot_dir.rglob("*") if p.is_file() and p.suffix.lower() in (".zip", ".tar", ".gz") and not p.name.lower().endswith(".nii.gz"))
 
     if not vol_files:
@@ -218,6 +230,26 @@ def audit_minivess(slot_dir: Path) -> dict[str, Any]:
         gm = re.match(r"([a-zA-Z]+_?\d+)", key)
         group_id = gm.group(1) if gm else key
 
+        # Extract physical voxel spacing from MiniVess JSON or NIfTI header, guarding dz <= 0
+        vox = list(meta_i["voxel_um"]) if meta_i.get("voxel_um") else [1.0, 1.0, 1.0]
+        jp = json_by_key.get(key)
+        if jp is not None:
+            try:
+                jm = json.loads(jp.read_text(encoding="utf-8"))
+                dz_j = float(jm.get("z step-size", 0.0))
+                dy_j = float(jm.get("physical size y", 0.0))
+                dx_j = float(jm.get("physical size x", 0.0))
+                if dy_j > 0 and dx_j > 0:
+                    vox = [dz_j if dz_j > 0 else (vox[0] if vox[0] > 0 else 2.0), dy_j, dx_j]
+            except Exception as exc:
+                warnings.append(f"Failed parsing JSON metadata for {key}: {exc}")
+        if vox[0] <= 0:
+            vox[0] = 2.0
+        if vox[1] <= 0:
+            vox[1] = 1.0
+        if vox[2] <= 0:
+            vox[2] = 1.0
+
         pairs.append(
             {
                 "sample_id": key,
@@ -227,7 +259,7 @@ def audit_minivess(slot_dir: Path) -> dict[str, Any]:
                 "gt_mask_path": str(msk_p.resolve()) if msk_p else None,
                 "shape": list(meta_i["shape"]),
                 "dtype": meta_i["dtype"],
-                "voxel_um": list(meta_i["voxel_um"]) if meta_i.get("voxel_um") else [1.0, 1.0, 1.0],
+                "voxel_um": vox,
                 "mask_aligned": aligned,
             }
         )

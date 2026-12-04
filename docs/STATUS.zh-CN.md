@@ -1,6 +1,6 @@
 # SPUR-MPM 项目进度与状态总览（中文）
 
-> **更新时间**：2026-12-03  
+> **更新时间**：2026-12-04  
 > **当前活动分支**：`spur-mpm-v2`（旧版 v1 `PUR-MPM` 冻结在 `3d82545`，只读零改动隔离）
 
 ---
@@ -11,10 +11,10 @@
 |---|---|---|
 | **v1 归档 (`PUR-MPM`, E000–E027)** | FROZEN (只读) | Wiener/DualPrior 证伪闭环完结；所有代码、权重与报告保持只读隔离（见 [LEGACY_ISOLATION_MANIFEST.md](v2_plan/LEGACY_ISOLATION_MANIFEST.md)） |
 | **v2 Phase 0：代码底座与四层隔离** | **VERIFIED (Gate 0 通过)** | `spur_mpm/v2/` 独立命名空间、AST 零 v1 导入、`runs_v2`/`cache_v2`/`data_v2` 全软链至 `/data2`、GPU 2 硬禁用、82/82 单元测试通过 |
-| **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED** | 完成 `MPM-3P-SQH`（3 独立鼠）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md) |
-| **v2 Phase 1（本地）：Dryad 3P 全 3-Fold** | **VERIFIED (24/24 训评完结)** | 完整 3-fold 留一鼠训练与未见测试鼠评测完毕，机器生成报告见 [phase1_dryad_3p_results.md](../reports/v2/phase1_dryad_3p_results.md) |
-| **v2 Phase 1（外部）：MiniVess 专家 3D GT** | **BLOCKED (磁盘空间不足)** | `/data2` 仅剩 90 GiB（99%）、`/ssd1` 仅剩 12 GiB（100%），已暂停下载待用户决定空间腾挪 |
-| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **BLOCKED (磁盘空间不足)** | 同上，下载与解压约需 30–35 GiB（含训练缓存总建议先释放 ≥ 60–80 GiB） |
+| **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED (标定 + 2 张图完结)** | 完成 `MPM-3P-SQH`（3 独立鼠）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md)，伪彩去条纹与 6 联物理标定图见 `figures/v2/phase3_shot_noise/` |
+| **v2 Phase 1（本地）：Dryad 3P 全 3-Fold** | **VERIFIED (24/24 + 4 张伪彩图完结)** | 完整 3-fold 留一鼠定量评估见 [phase1_dryad_3p_results.md](../reports/v2/phase1_dryad_3p_results.md)，4 张伪彩定性/不确定性对比图已生成至 `figures/v2/phase1_dryad_3p/` |
+| **v2 Phase 1（外部）：MiniVess 专家 3D GT** | **VERIFIED Wave 1 (20/20 + 3 张伪彩图完结)** | 70 例全 5-fold 专家 3D GT 评估见 [phase1_minivess_results.md](../reports/v2/phase1_minivess_results.md)，3 张伪彩与不确定性图见 `figures/v2/phase1_minivess/`：Staggered-YZ 20/20 全胜（+0.80 dB / clDice +0.038 / SkelRec +0.061），U-Calib PICP **0.900 ± 0.013**；同时定位 `w_topo=0.25` 过重致 PSNR 降 −1.73 dB 负结果，待 Wave 2 解耦消融 |
+| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **PENDING (用户上传整理中)** | 等待用户上传并整理完毕后再做核验与启动 |
 
 ---
 

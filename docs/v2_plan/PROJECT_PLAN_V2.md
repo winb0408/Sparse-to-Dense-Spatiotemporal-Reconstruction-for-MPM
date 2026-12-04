@@ -259,5 +259,11 @@
 - **U-Calib 进展与诚实差距**：`AD-Recon-Struct` + Split Conformal 相对常数方差 `UNet3D-L1` 将 ECE 由 `0.34 → 0.055–0.063`、AURC 降 **2.6×**（`0.00334 → 0.00127`），PICP@90% 均值 **0.884–0.890**；但受 Dryad 3P 单像素散粒噪声主导影响，缺失区单像素 `Spearman ρ = 0.246–0.254`（**未达 Gate 3 `≥ 0.65`**），且单鼠折间 PICP 波动较大（`0.822 / 0.873 / 0.967`）。
 - **Sato 自动分割局限再证伪**：Dryad 3P 无手工 GT，参考锚定 Sato 在 600–900 µm 深层受噪声干扰严重（`I0+Gauss` 召回率暴跌至 `0.04`，且去噪更强的 `staggered_yz` 神经网络反获更低 Sato clDice），Gate 1 拓扑门控必须在 MiniVess 专家手工 3D GT 上裁定。
 
-### 6.4 当前阻塞项（BLOCKED）
-- **MiniVess 与 Neurofinder 11 包下载已暂停（BLOCKED）**：2026-12-03 实测 `/data2` 仅剩 **90 GiB**（99% 满）、`/ssd1` 仅剩 **12 GiB**（100% 满），低于原 98 GiB 预留线；建议清理或归档 `/data2/wjb/` 旧项目目录先释放 ≥ 60–80 GiB（使 `/data2` 空闲 ≥ 150 GiB），待用户确认空间方案后再行下载。
+### 6.4 Phase 1 MiniVess 完整 5-Fold（70 例专家手工 3D GT，VERIFIED Wave 1，见 `reports/v2/phase1_minivess_results.md`）
+- **正结果 1（`Staggered-YZ` 全面大胜，4/4 臂 × 5/5 折 = 20/20 全胜，Gate 1 采样项通过）**：在 70 例无 Sato 偏置的专家手工 3D GT 上，`Staggered-YZ` 相对 `Static` 同步大幅提升 PSNR 与拓扑指标：`UNet3D-L1` Missing PSNR **+0.795 dB**（`27.960 → 28.755 dB`）、3D clDice **+0.0382**（`0.6728 → 0.7110`）、**Skeleton Recall +0.0613（`0.6788 → 0.7401`）**且 Precision 同步升 `+0.0128`；`AD-Recon-Struct` Missing PSNR **+0.753 dB**、3D clDice **+0.0544**、Skeleton Recall **+0.0659**；同时 `unet3d_l1_staggered` 在 Missing PSNR（+0.921 dB）、HF-GC（+0.167）与 Skeleton Recall（`0.7401` vs `0.5872`, **+0.153**）上彻底击穿 `I0 + opt Gauss` 去噪零假设。
+- **正结果 2（U-Calib 覆盖率精准命中 0.900）**：`ad_recon_staggered_topo` 5 折未见测试集 **PICP@90% = `0.900 ± 0.013`**（5/5 折全落 `[0.86, 0.94]`）、AURC 降 **3.9×**（`0.00191 → 0.00049`）、拒识前 20% 高不确定性体素后 MSE 风险降 **76.2%**、Spearman ρ 升至 **0.485**（仍低于 Gate 3 `0.65` 目标）。
+- **负结果与止损诊断（`w_topo=0.25` 过重拉偏强度头，如实保留）**：`ad_recon_staggered_topo` 虽使 3D clDice 相对 `unet3d_l1_staggered` 升 **+0.0386**（`0.7110 → 0.7496`）、Skel Precision 升 `+0.0290`，但因 `w_topo=0.25` 梯度量级达强度损失 4 倍、直接通过锐利 sigmoid 扭曲了强度输出 `μ`，导致 Missing PSNR 降 **−1.730 dB**、Skeleton Recall 降 **−0.0430**（触发 §5 第 1 条止损线）。下一步 Wave 2 须做 `w_topo=0.0`（纯 `AD-Recon`）与 `w_topo=0.02` / 冻结分割头解耦消融，消除强度畸变后再判定 Gate 1 拓扑项。
+
+### 6.5 当前外部数据进展（截至 2026-12-04）
+- **MiniVess**：70/70 已上传核验并完成 Wave 1 全 5-fold 训评与伪彩可视化；注：EBRAINS 官方 `mv01..mv70.json` 未标注单卷物种归属，故统一按 70 独立个体严格 5-fold 零泄漏评测。
+- **Neurofinder 11 包**：用户正在上传整理中，待整理完毕并确认 `/data2` 空间余量后启动 Phase 2 核验与训练。

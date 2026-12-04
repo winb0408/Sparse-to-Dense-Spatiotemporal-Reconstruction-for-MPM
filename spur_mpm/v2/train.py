@@ -465,7 +465,13 @@ def run_v2_training(
         if bool(cfg.get("model", {}).get("pg_auto_calibrate", False)) and str(
             cfg.get("model", {}).get("dc_mode", "pg_soft")
         ) == "pg_soft":
-            sub_vols = [it["image"][:: max(1, it["image"].shape[0] // 48)] for it in train_items]
+            # Cap calibration stack to <= 128 Z-planes (~33M voxels) so quantile binning runs in <1s
+            per_vol = max(1, 128 // max(1, len(train_items)))
+            sub_vols = []
+            for it in train_items:
+                img = it["image"]
+                step = max(1, img.shape[0] // per_vol)
+                sub_vols.append(img[::step][:per_vol])
             stacked = np.concatenate(sub_vols, axis=0)
             est = estimate_poisson_gaussian_params(stacked, axes="ZYX")
             cfg.setdefault("model", {})["pg_alpha"] = float(max(est.alpha, 1e-6))

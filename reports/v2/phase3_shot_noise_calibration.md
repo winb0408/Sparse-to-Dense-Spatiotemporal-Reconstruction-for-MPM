@@ -26,3 +26,8 @@ Generated UTC: `2026-12-02T09:23:28.511422+00:00`
 | M1 | 4 | 0.00784 / 1.07e-04 (**0.8267**) | 0.00781 / 1.10e-04 (**0.8257**) | 21.3 / 13.0 / 5.5 |
 | M2 | 4 | 0.01561 / 7.10e-05 (**0.9901**) | 0.01559 / 7.20e-05 (**0.9901**) | 20.1 / 10.8 / 6.0 |
 | M3 | 2 | 0.01856 / 0.00e+00 (**0.9597**) | 0.01858 / 0.00e+00 (**0.9592**) | 20.6 / 5.0 / 3.4 |
+
+## 4. Phase 3 Pseudocolor & Physics Calibration Figures
+
+- Real ultra-low-photon 3P (`MPM-3P-SQH`, 3 mice, PSIS $k_y=4$) Hard-DC striping vs PG-DC de-striping & posterior $\tilde{\sigma}$ (`inferno` / `plasma`): [fig1_phase3_sqh_pgdc_destriping_pseudocolor.png](../../figures/v2/phase3_shot_noise/fig1_phase3_sqh_pgdc_destriping_pseudocolor.png)
+- 6-panel detector physics verification (PTC linearity, FMD $1/N$ scaling, blind 25%-sparse fast-X $\alpha$ parity, SQH PSNR & striping suppression, Dryad depth SNR decay): [fig2_phase3_ptc_and_scaling_laws.png](../../figures/v2/phase3_shot_noise/fig2_phase3_ptc_and_scaling_laws.png)

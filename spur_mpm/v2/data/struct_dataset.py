@@ -106,6 +106,27 @@ def _build_zyx_item(
     return item
 
 
+def _pad_to_crop_zyx(
+    patch: np.ndarray,
+    gm_patch: np.ndarray | None,
+    crop_zyx: tuple[int, int, int],
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """Reflect/edge pad a 3D crop if a volume is shallower than ``crop_zyx`` (e.g. MiniVess z<16)."""
+    cz, cy, cx = crop_zyx
+    d, h, w = patch.shape
+    pz, py, px = max(0, cz - d), max(0, cy - h), max(0, cx - w)
+    if pz == 0 and py == 0 and px == 0:
+        return patch, gm_patch
+    mode = "reflect" if (d > 1 and h > 1 and w > 1) else "edge"
+    # Reflect requires pad < dim; fall back to edge when very shallow (e.g. z=5 padded to 16)
+    if pz >= d or py >= h or px >= w:
+        mode = "edge"
+    pad_w = ((0, pz), (0, py), (0, px))
+    p_out = np.pad(patch, pad_w, mode=mode)
+    g_out = np.pad(gm_patch, pad_w, mode=mode) if gm_patch is not None else None
+    return p_out, g_out
+
+
 class StructPatchDataset(Dataset):
     """Random 3D ``(Z, Y, X)`` patch dataset for structural training."""
 
@@ -154,6 +175,7 @@ class StructPatchDataset(Dataset):
 
         patch = vol[z0 : z0 + cz_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff]
         gm_patch = gm[z0 : z0 + cz_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff] if gm is not None else None
+        patch, gm_patch = _pad_to_crop_zyx(patch, gm_patch, self.crop_zyx)
 
         if self.augment:
             if rng.random() < 0.5:
@@ -221,6 +243,7 @@ class StructWindowDataset(Dataset):
 
         patch = vol[z0 : z0 + cz_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff]
         gm_patch = gm[z0 : z0 + cz_eff, y0 : y0 + cy_eff, x0 : x0 + cx_eff] if gm is not None else None
+        patch, gm_patch = _pad_to_crop_zyx(patch, gm_patch, self.crop_zyx)
         return _build_zyx_item(
             patch.copy(),
             gm_patch.copy() if gm_patch is not None else None,
