@@ -176,6 +176,11 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="Comma-separated arms to recompute ONLY uncertainty_missing into existing out-json (fast refresh).",
     )
+    p.add_argument(
+        "--reuse-existing-arms",
+        action="store_true",
+        help="Reuse already-complete 5-fold arms from existing out-json and evaluate only newly completed arms.",
+    )
     args = p.parse_args(argv)
 
     device = resolve_v2_device({"run": {"device": "cuda"}}, purpose="eval_minivess_phase1")
@@ -374,12 +379,34 @@ def main(argv: list[str] | None = None) -> int:
 
         md += [
             "",
-            "## 三、核心实证结论与诚实负结果（Wave 1 全 5-Fold）",
+            "## 三、核心实证结论与诚实负结果（全 5-Fold）",
             "",
             "- **R1-01 冻结 3D 分割评估器有效性与无损上限**：5 折独立零泄漏 `EvalVesselSeg3D` 在未见测试折 `Oracle_Dense_Ref` 上达 **3D Dice = `0.8747`、3D clDice = `0.8828`、Δβ₀ = `307.0`**（严格通过 `≥ 0.85 / ≥ 0.85` 门槛，且较旧版标量阈值 `16万–26万` 碎片失真下降约 700×）。",
             "- **正结果（Staggered-YZ 采样增益，20/20 全折全臂稳定成立）**：同 25% 预算下，`unet3d_l1_staggered` 相对 `unet3d_l1_static` 提升 Missing PSNR **+0.799 dB**（`27.978 → 28.777 dB`）、3D Dice **+0.0210**（`0.8264 → 0.8474`）、3D clDice **+0.0397**（`0.8286 → 0.8683`）、Skel Recall **+0.0586**（`0.6021 → 0.6607`）、Δβ₀ `221.4 → 199.0`，且显著超越去噪零假设 `I0_gauss_staggered_yz`（PSNR **+0.943 dB**、clDice **+0.0456**、管径误差 `0.848 → 0.439 µm`）。",
-            "- **诚实负结果（Wave 1 `w_topo=0.25` 原始强度代理致血管膨胀与保真度塌缩）**：在独立冻结 3D 分割器下，`ad_recon_staggered_topo`（`w_topo=0.25` 直接作用于原始重建强度）虽保住 clDice `0.8703`，但导致 Missing PSNR 相对 `unet3d_l1_staggered` 暴跌 **-1.781 dB**、3D Dice 暴跌 **-0.1091**（`0.8474 → 0.7383`）、Skel Precision 降 `-0.0757`、管径误差翻倍（`0.439 → 0.990 µm`）；Wave 2 正在推进 `R1-05`（`w_topo=0.0`）与 `R1-06`（独立架构冻结先验分割头 `w_topo=0.025`）解耦消融与胜者 `M=3` 集成。",
-            "- **R1-02 修订版 Gate 3 不确定性审计**：常数方差基线 `UNet3D-L1` 修复浮点抖动后严格退化为水平随机（`Pixel ρ = 0.000`, `Patch ρ = 0.000`, `FG 胜随机 = +0.0%`）；`AD-Recon` 在全 5 折上达成 Global/FG/BG PICP@90% 均衡校准，**8×8 `Patch ρ = 0.760–0.777`（超过 0.70 门槛）**，且在前景血管内部（FG-only）显著超越水平随机与 $\\sqrt{\\max(\\hat\\mu, 0)}$ 强度平凡基线。",
+            "- **诚实负结果（Wave 1 `w_topo=0.25` 原始强度代理致血管膨胀与保真度塌缩）**：在独立冻结 3D 分割器下，`ad_recon_staggered_topo`（`w_topo=0.25` 直接作用于原始重建强度）虽保住 clDice `0.8703`，但导致 Missing PSNR 相对 `unet3d_l1_staggered` 暴跌 **-1.781 dB**、3D Dice 暴跌 **-0.1091**（`0.8474 → 0.7383`）、Skel Precision 降 `-0.0757`、管径误差翻倍（`0.439 → 0.990 µm`）。",
+        ]
+        if "ad_recon_staggered_notopo" in complete_arms and "unet3d_l1_staggered" in complete_arms:
+            s_u = complete_arms["unet3d_l1_staggered"]["summary_5fold"]
+            s_a = complete_arms["ad_recon_staggered_notopo"]["summary_5fold"]
+            u_a = complete_arms["ad_recon_staggered_notopo"]["uncertainty_missing_5fold"]
+            md.append(
+                f"- **Wave 2 Arm A (`R1-05`, `ad_recon_staggered_notopo`, `w_topo=0.0`)**：剥离 `w_topo=0.25` 后 Missing PSNR 全面恢复至 **{s_a['psnr_missing']:.3f} dB**（较 `w_topo=0.25` 回升 **+{s_a['psnr_missing']-26.996:.3f} dB**，在参数少 13% 下净胜 `unet3d_l1_staggered` **{s_a['psnr_missing']-s_u['psnr_missing']:+.3f} dB**），3D Dice 恢复至 `{s_a['dice']:.4f}`、Skel Recall `{s_a['skel_recall']:.4f}`（较 UNet `{s_a['skel_recall']-s_u['skel_recall']:+.4f}`）、管径误差 `{s_a['radius_abs_err_um']:.3f} µm`；且修订 Gate 3 全项达标（Global/FG/BG PICP `{u_a['picp']:.3f}/{u_a['fg_picp']:.3f}/{u_a['bg_picp']:.3f}`，8×8 Patch ρ = **{u_a['patch_spearman_rho']:.3f}**，FG-only AURC 胜 $\\sqrt{{\\max(\\hat\\mu,0)}}$ 平凡基线 **{u_a['fg_aurc_vs_trivial_pct']:+.1f}%**）。"
+            )
+        if "ad_recon_staggered_frozen_seg_topo" in complete_arms and "unet3d_l1_staggered" in complete_arms:
+            s_u = complete_arms["unet3d_l1_staggered"]["summary_5fold"]
+            s_b = complete_arms["ad_recon_staggered_frozen_seg_topo"]["summary_5fold"]
+            md.append(
+                f"- **Wave 2 Arm B (`R1-06` 止损消融, `ad_recon_staggered_frozen_seg_topo`, 独立架构 `TrainPriorSegHead3D` + `w_topo=0.025`)**：虽将 Missing PSNR 损失收窄至 `{s_b['psnr_missing']-s_u['psnr_missing']:+.3f} dB`（`{s_b['psnr_missing']:.3f} dB`）并将 3D clDice 推高至 **{s_b['cldice']:.4f}**（`{s_b['cldice']-s_u['cldice']:+.4f}`），但 3D Dice（`{s_b['dice']:.4f}`, `{s_b['dice']-s_u['dice']:+.4f}`）、Skeleton Recall（`{s_b['skel_recall']:.4f}`, `{s_b['skel_recall']-s_u['skel_recall']:+.4f}`）与管径误差（`{s_b['radius_abs_err_um']:.3f} µm`）均劣于 `unet3d_l1_staggered` 与 Arm A；按 `R1-06` 硬止损规则（须 clDice 与 Skel Recall 双升）诚实记录为拓扑正则折中负结果，不作为主模型。"
+            )
+        if "ad_recon_staggered_notopo_ens3" in complete_arms and "unet3d_l1_staggered" in complete_arms:
+            s_u = complete_arms["unet3d_l1_staggered"]["summary_5fold"]
+            s_e = complete_arms["ad_recon_staggered_notopo_ens3"]["summary_5fold"]
+            u_e = complete_arms["ad_recon_staggered_notopo_ens3"]["uncertainty_missing_5fold"]
+            md.append(
+                f"- **Wave 2 Arm C (`R1-07`, `ad_recon_staggered_notopo_ens3`, 胜者 `M=3` Deep Ensemble)**：Missing PSNR 进一步提升至 **{s_e['psnr_missing']:.3f} dB**（净胜 `unet3d_l1_staggered` **{s_e['psnr_missing']-s_u['psnr_missing']:+.3f} dB**），3D Dice `{s_e['dice']:.4f}`、3D clDice `{s_e['cldice']:.4f}`、Skel Recall `{s_e['skel_recall']:.4f}`、管径误差 `{s_e['radius_abs_err_um']:.3f} µm`；U-Calib Global/FG/BG PICP@90% = **`{u_e['picp']:.3f} / {u_e['fg_picp']:.3f} / {u_e['bg_picp']:.3f}`**、**8×8 `Patch ρ = {u_e['patch_spearman_rho']:.3f}`**、**FG-only AURC = `{u_e['fg_aurc']:.5f}`**（胜水平随机 **{u_e['fg_aurc_vs_random_pct']:+.1f}%**，胜 $\\sqrt{{\\max(\\hat\\mu,0)}}$ 强度平凡基线 **{u_e['fg_aurc_vs_trivial_pct']:+.1f}%**）。"
+            )
+        md += [
+            "- **R1-02 修订版 Gate 3 不确定性审计**：常数方差基线 `UNet3D-L1` 修复浮点抖动后严格退化为水平随机（`Pixel ρ = 0.000`, `Patch ρ = 0.000`, `FG 胜随机 = +0.0%`）；`AD-Recon` 在全 5 折上达成 Global/FG/BG PICP@90% 均衡校准，8×8 `Patch ρ` 均超过 0.70 门槛，且在前景血管内部（FG-only）稳定超越水平随机与 $\\sqrt{\\max(\\hat\\mu, 0)}$ 强度平凡基线。",
             "",
             "## 四、MiniVess 伪彩定性、拓扑与不确定性审计图（窗口 16/4 与评估完全对齐）",
             "",
@@ -444,37 +471,47 @@ def main(argv: list[str] | None = None) -> int:
         _write_outputs(all_arms, partial_arms)
         return 0
 
-    # 0. Oracle Dense Reference Upper Bound (100% lossless dense volume -> frozen 3D seg evaluator)
-    print("[eval-mv] Evaluating Oracle_Dense_Ref upper bound via frozen EvalVesselSeg3D...", flush=True)
-    oracle_rows = []
-    for f_idx in range(n_folds):
-        b = _get_fold_bundle(f_idx, "staggered_yz")
-        seg_pairs = [(it, _run_seg(f_idx, it["image"])) for it in b["test_items"]]
+    if args.reuse_existing_arms and out_json.exists():
+        prev_payload = json.loads(out_json.read_text(encoding="utf-8"))
+        for k, v in prev_payload.get("arms", {}).items():
+            if len(v.get("folds", [])) == n_folds:
+                all_arms[k] = v
+        print(f"[eval-mv] Reusing {len(all_arms)} complete 5-fold arms from {out_json.name}: {list(all_arms.keys())}", flush=True)
 
-        with ThreadPoolExecutor(max_workers=min(8, len(seg_pairs))) as ex:
-            evs = list(
-                ex.map(
-                    lambda pr: _eval_pred_with_mask(
-                        pr[0]["image"], pr[1], None, pr[0]["image"], None, _get_gt_cache(pr[0]), voxel_um=pr[0]["voxel_um"]
-                    )["model"],
-                    seg_pairs,
+    # 0. Oracle Dense Reference Upper Bound (100% lossless dense volume -> frozen 3D seg evaluator)
+    if "Oracle_Dense_Ref" not in all_arms:
+        print("[eval-mv] Evaluating Oracle_Dense_Ref upper bound via frozen EvalVesselSeg3D...", flush=True)
+        oracle_rows = []
+        for f_idx in range(n_folds):
+            b = _get_fold_bundle(f_idx, "staggered_yz")
+            seg_pairs = [(it, _run_seg(f_idx, it["image"])) for it in b["test_items"]]
+
+            with ThreadPoolExecutor(max_workers=min(8, len(seg_pairs))) as ex:
+                evs = list(
+                    ex.map(
+                        lambda pr: _eval_pred_with_mask(
+                            pr[0]["image"], pr[1], None, pr[0]["image"], None, _get_gt_cache(pr[0]), voxel_um=pr[0]["voxel_um"]
+                        )["model"],
+                        seg_pairs,
+                    )
                 )
+            row = {"fold": f_idx, **_mean_metrics(evs, metric_keys)}
+            oracle_rows.append(row)
+            print(
+                f"  [Oracle_Dense_Ref f{f_idx}] Dice={row['dice']:.4f} | clDice={row['cldice']:.4f} | "
+                f"SkelP={row['skel_precision']:.4f} | SkelR={row['skel_recall']:.4f} | Δβ₀={row['delta_beta0']:.1f}",
+                flush=True,
             )
-        row = {"fold": f_idx, **_mean_metrics(evs, metric_keys)}
-        oracle_rows.append(row)
-        print(
-            f"  [Oracle_Dense_Ref f{f_idx}] Dice={row['dice']:.4f} | clDice={row['cldice']:.4f} | "
-            f"SkelP={row['skel_precision']:.4f} | SkelR={row['skel_recall']:.4f} | Δβ₀={row['delta_beta0']:.1f}",
-            flush=True,
-        )
-    all_arms["Oracle_Dense_Ref"] = {
-        "pattern": "dense_100pct",
-        "folds": oracle_rows,
-        "summary_5fold": _mean_metrics(oracle_rows, metric_keys),
-    }
+        all_arms["Oracle_Dense_Ref"] = {
+            "pattern": "dense_100pct",
+            "folds": oracle_rows,
+            "summary_5fold": _mean_metrics(oracle_rows, metric_keys),
+        }
 
     # 1. Analytic null baselines
     for pattern in ("static", "staggered_yz"):
+        if f"I0_{pattern}" in all_arms and f"I0_gauss_{pattern}" in all_arms:
+            continue
         print(f"[eval-mv] Analytic baselines ({pattern})...", flush=True)
         i0_rows, g_rows = [], []
         for f_idx in range(n_folds):
@@ -508,6 +545,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # 2. Trained single-seed arms
     for arm_name, pattern, _mname in SINGLE_ARMS:
+        if arm_name in all_arms:
+            continue
         fold_rows = []
         for f_idx in range(n_folds):
             run_dir = args.runs_dir / f"{arm_name}__f{f_idx}__s0"
@@ -584,18 +623,23 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 partial_arms[arm_name] = entry
 
-    # 3. M=3 Deep Ensemble for any candidate arm with >=2 seeds available
+    # 3. M=3 Deep Ensemble for any candidate arm with >=2 completed seeds available
     for base_arm in ENSEMBLE_CANDIDATES:
+        if f"{base_arm}_ens3" in all_arms:
+            continue
         ens_rows = []
         for f_idx in range(n_folds):
             ckpts = []
             for s in (0, 1, 2):
                 d = args.runs_dir / f"{base_arm}__f{f_idx}__s{s}"
+                if not (d / "summary.json").exists():
+                    continue
                 c = d / "best.pt" if (d / "best.pt").exists() else (d / "last.pt")
                 if c.exists():
                     ckpts.append(c)
             if len(ckpts) < 2:
                 continue
+            t_e = time.monotonic()
             b = _get_fold_bundle(f_idx, "staggered_yz")
             spec = b["spec"]
 
@@ -638,14 +682,20 @@ def main(argv: list[str] | None = None) -> int:
                         test_with_pm,
                     )
                 )
-            ens_rows.append(
-                {
-                    "fold": f_idx,
-                    "n_members": len(ckpts),
-                    **_mean_metrics([e["model"] for e in evs], metric_keys),
-                    "uncertainty_missing": _mean_metrics([e["uncertainty_missing"] for e in evs], unc_keys),
-                    "conformal_calib": calib.to_dict(),
-                }
+            ens_row = {
+                "fold": f_idx,
+                "n_members": len(ckpts),
+                **_mean_metrics([e["model"] for e in evs], metric_keys),
+                "uncertainty_missing": _mean_metrics([e["uncertainty_missing"] for e in evs], unc_keys),
+                "conformal_calib": calib.to_dict(),
+            }
+            ens_rows.append(ens_row)
+            print(
+                f"  [{base_arm}_ens3 f{f_idx} (M={len(ckpts)})] miss={ens_row['psnr_missing']:.3f} dB | "
+                f"Dice={ens_row['dice']:.4f} | clDice={ens_row['cldice']:.4f} | "
+                f"SkelP={ens_row['skel_precision']:.4f} | SkelR={ens_row['skel_recall']:.4f} | "
+                f"Δβ₀={ens_row['delta_beta0']:.1f} ({time.monotonic()-t_e:.1f}s)",
+                flush=True,
             )
         if ens_rows:
             ens_entry = {

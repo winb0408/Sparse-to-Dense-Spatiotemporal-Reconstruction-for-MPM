@@ -362,8 +362,8 @@ def main(argv: list[str] | None = None) -> int:
         ]
         arm_specs = [a for a in arm_specs if a[1] in arms]
 
-        fig, axes = plt.subplots(1, 3, figsize=(17.2, 5.2))
-        plt.subplots_adjust(wspace=0.25, left=0.05, right=0.97, top=0.83, bottom=0.18)
+        fig, axes = plt.subplots(1, 3, figsize=(19.2 if len(arm_specs) > 7 else 17.2, 5.4))
+        plt.subplots_adjust(wspace=0.22, left=0.045, right=0.98, top=0.83, bottom=0.21)
         fig.suptitle(
             "SPUR-MPM v2 Phase 1 MiniVess (70 Unseen Volumes, 5-Fold Frozen EvalVesselSeg3D) — Gate 1 Summary (Mean ± SD)",
             fontsize=11.8,
@@ -374,19 +374,22 @@ def main(argv: list[str] | None = None) -> int:
         xs = np.arange(len(arm_specs))
         labels = [a[0] for a in arm_specs]
         colors = [a[2] for a in arm_specs]
+        xt_fs = 6.7 if len(arm_specs) > 7 else 7.4
+        xt_rot = 18 if len(arm_specs) > 7 else 0
+        xt_ha = "right" if xt_rot else "center"
 
         # Panel A: Missing PSNR
         v_psnr = [arms[k]["summary_5fold"]["psnr_missing"] for _, k, _ in arm_specs]
         e_psnr = [arms[k]["summary_5fold"]["psnr_missing_std"] for _, k, _ in arm_specs]
-        axes[0].bar(xs, v_psnr, yerr=e_psnr, capsize=2.8, color=colors, edgecolor="black", linewidth=0.6)
-        axes[0].set_xticks(xs); axes[0].set_xticklabels(labels, fontsize=7.4)
+        axes[0].bar(xs, v_psnr, yerr=e_psnr, capsize=2.6, color=colors, edgecolor="black", linewidth=0.6)
+        axes[0].set_xticks(xs); axes[0].set_xticklabels(labels, fontsize=xt_fs, rotation=xt_rot, ha=xt_ha)
         axes[0].set_ylabel("Missing-Only PSNR (dB)")
         axes[0].set_title("A. Reconstruction Fidelity (PSNR)", fontweight="bold")
         axes[0].grid(axis="y", linestyle="--", alpha=0.35)
         lo_y = max(0.0, min(v_psnr) - 2.0)
         axes[0].set_ylim(lo_y, max(v_psnr) + 2.0)
         for x, v in zip(xs, v_psnr):
-            axes[0].text(x, lo_y + 0.18, f"{v:.2f}", ha="center", va="bottom", color="white", fontsize=7.0, fontweight="bold")
+            axes[0].text(x, lo_y + 0.18, f"{v:.2f}", ha="center", va="bottom", color="white", fontsize=6.5, fontweight="bold")
 
         oracle_s = arms.get("Oracle_Dense_Ref", {}).get("summary_5fold")
 
@@ -396,12 +399,12 @@ def main(argv: list[str] | None = None) -> int:
         e_dice = [arms[k]["summary_5fold"]["dice_std"] for _, k, _ in arm_specs]
         v_cl = [arms[k]["summary_5fold"]["cldice"] for _, k, _ in arm_specs]
         e_cl = [arms[k]["summary_5fold"]["cldice_std"] for _, k, _ in arm_specs]
-        axes[1].bar(xs - w / 2, v_dice, yerr=e_dice, capsize=2.2, width=w, color="#264653", label="3D Dice", edgecolor="black", linewidth=0.5)
-        axes[1].bar(xs + w / 2, v_cl, yerr=e_cl, capsize=2.2, width=w, color="#e76f51", label="3D clDice", edgecolor="black", linewidth=0.5)
+        axes[1].bar(xs - w / 2, v_dice, yerr=e_dice, capsize=2.0, width=w, color="#264653", label="3D Dice", edgecolor="black", linewidth=0.5)
+        axes[1].bar(xs + w / 2, v_cl, yerr=e_cl, capsize=2.0, width=w, color="#e76f51", label="3D clDice", edgecolor="black", linewidth=0.5)
         if oracle_s:
             axes[1].axhline(oracle_s["dice"], color="#264653", linestyle="--", lw=1.2, label=f"Oracle Dice ({oracle_s['dice']:.3f})")
             axes[1].axhline(oracle_s["cldice"], color="#e76f51", linestyle=":", lw=1.4, label=f"Oracle clDice ({oracle_s['cldice']:.3f})")
-        axes[1].set_xticks(xs); axes[1].set_xticklabels(labels, fontsize=7.4)
+        axes[1].set_xticks(xs); axes[1].set_xticklabels(labels, fontsize=xt_fs, rotation=xt_rot, ha=xt_ha)
         axes[1].set_ylabel("Score")
         axes[1].set_ylim(0.0, 1.08)
         axes[1].set_title("B. Frozen-Seg 3D Vessel Topology", fontweight="bold")
@@ -413,12 +416,12 @@ def main(argv: list[str] | None = None) -> int:
         e_sp = [arms[k]["summary_5fold"]["skel_precision_std"] for _, k, _ in arm_specs]
         v_sr = [arms[k]["summary_5fold"]["skel_recall"] for _, k, _ in arm_specs]
         e_sr = [arms[k]["summary_5fold"]["skel_recall_std"] for _, k, _ in arm_specs]
-        axes[2].bar(xs - w / 2, v_sp, yerr=e_sp, capsize=2.2, width=w, color="#2a9d8f", label="Skeleton Precision", edgecolor="black", linewidth=0.5)
-        axes[2].bar(xs + w / 2, v_sr, yerr=e_sr, capsize=2.2, width=w, color="#d62828", label="Skeleton Recall", edgecolor="black", linewidth=0.5)
+        axes[2].bar(xs - w / 2, v_sp, yerr=e_sp, capsize=2.0, width=w, color="#2a9d8f", label="Skeleton Precision", edgecolor="black", linewidth=0.5)
+        axes[2].bar(xs + w / 2, v_sr, yerr=e_sr, capsize=2.0, width=w, color="#d62828", label="Skeleton Recall", edgecolor="black", linewidth=0.5)
         if oracle_s:
             axes[2].axhline(oracle_s["skel_precision"], color="#2a9d8f", linestyle="--", lw=1.2, label=f"Oracle Prec ({oracle_s['skel_precision']:.3f})")
             axes[2].axhline(oracle_s["skel_recall"], color="#d62828", linestyle=":", lw=1.4, label=f"Oracle Rec ({oracle_s['skel_recall']:.3f})")
-        axes[2].set_xticks(xs); axes[2].set_xticklabels(labels, fontsize=7.4)
+        axes[2].set_xticks(xs); axes[2].set_xticklabels(labels, fontsize=xt_fs, rotation=xt_rot, ha=xt_ha)
         axes[2].set_ylabel("Score")
         axes[2].set_ylim(0.0, 1.08)
         axes[2].set_title("C. Skeleton Precision & Recall (Parallel)", fontweight="bold")
