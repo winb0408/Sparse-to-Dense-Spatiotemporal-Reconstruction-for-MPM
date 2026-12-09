@@ -250,10 +250,12 @@ def evaluate_dataset(
                 if calib is None:
                     continue
                 lo, hi, hw = predict_mondrian_interval(pred["mu"], pred["var"], calib)
-                unc = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib, fg_mask=ref_mask)
+                unc_fg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.fg, mask=ref_mask)
+                unc_bg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.bg, mask=~ref_mask)
+                unc = {"fg": unc_fg, "bg": unc_bg, "fg_picp": unc_fg["picp"], "bg_picp": unc_bg["picp"], "fg_ece": unc_fg["ece"], "bg_ece": unc_bg["ece"]}
                 cal_mu, cal_var, cal_target = arm_cal_data[arm]
                 coverage = evaluate_coverage_grid(pred["mu"], pred["var"], ref, calibration_pred_mean=cal_mu, calibration_pred_var=cal_var, calibration_target=cal_target)
-                rows.append({"fold": int(fold["fold"]), "sample_id": item["sample_id"], "arm": arm, "cnr": cnr, "coverage": coverage, "picp90": float(np.mean((ref >= lo) & (ref <= hi))), "fg_ece": float(unc.get("fg_ece", np.nan)), "uncertainty": unc, "calibration": calib.to_dict()})
+                rows.append({"fold": int(fold["fold"]), "sample_id": item["sample_id"], "arm": arm, "cnr": cnr, "coverage": coverage, "picp90": float(np.mean((ref >= lo) & (ref <= hi))), "fg_ece": float(unc["fg_ece"]), "bg_ece": float(unc["bg_ece"]), "fg_picp90": float(unc["fg_picp"]), "bg_picp90": float(unc["bg_picp"]), "uncertainty": unc, "calibration": calib.to_dict()})
         fold_rows.extend(rows)
         if rows:
             for arm in sorted({str(r["arm"]) for r in rows}):
