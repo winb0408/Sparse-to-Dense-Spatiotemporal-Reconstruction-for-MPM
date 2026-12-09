@@ -47,7 +47,11 @@ def _load_model(path: Path, device: torch.device) -> torch.nn.Module:
 
 def _structural_cnr(volume: np.ndarray, mask: np.ndarray, *, voxel_um: tuple[float, float, float]) -> dict[str, Any]:
     rows: list[tuple[int, dict[str, float]]] = []
-    for z in range(volume.shape[0]):
+    # Deterministic depth sampling bounds the expensive 2-D annulus
+    # morphology on 70 MiniVess volumes while retaining all three Dryad
+    # depth strata and a dense-enough estimate per volume.
+    step = max(1, int(np.ceil(volume.shape[0] / 128.0)))
+    for z in range(0, volume.shape[0], step):
         if np.count_nonzero(mask[z]) < 4:
             continue
         rows.append((z, compute_vessel_cnr(volume[z], mask[z], inner_px=2.0, outer_px=8.0)))
