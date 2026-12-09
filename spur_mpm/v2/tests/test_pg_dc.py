@@ -36,6 +36,12 @@ def test_pg_soft_dc_high_snr_preserves_peaks_and_low_snr_denoises():
     assert torch.allclose(var_m, prior_var)
     assert float(w_m.item()) == 0.0
 
+    # R2-01: compute in FP32, then restore the caller's low-precision dtype.
+    mu16 = mu.detach().half().requires_grad_(True)
+    out16 = pg_soft_dc(mu16, prior_var.half(), y_obs.half(), mask.half(), alpha=0.1, read_var=1e-4)
+    assert all(x.dtype == torch.float16 for x in out16)
+    assert all(torch.isfinite(x.float()).all() for x in out16)
+
 
 def test_pg_dc_module_modes_and_gradients():
     for mode in ("pg_soft", "hard", "none"):

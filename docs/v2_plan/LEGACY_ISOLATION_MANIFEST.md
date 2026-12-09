@@ -13,8 +13,8 @@
 | 项目方案与文档 | `Project log/plan.md`、`docs/PHASE1_*`、`docs/STRUCTURE_PAPER_V1_*`、`docs/RESULTS.md` | `docs/v2_plan/` |
 | 核心代码 | `spur_mpm/{physics,models,data,metrics,scripts}/`（保留可复现，零改动） | `spur_mpm/v2/`（AST 验证零引用 v1 模块） |
 | 实验配置 | `spur_mpm/configs/experiments/` | `spur_mpm/configs/v2/` |
-| 训练与测试产物 | `runs/`、`archive/selfsup_v1/` | `runs_v2/` → `/data2/wjb/SPUR_MPM_v2_workspace/runs_v2/`（97 GB 空闲盘，已加入 `.gitignore`） |
-| 预处理缓存与划分 | `data_local/`（v1 Dryad 3PM 稀疏缓存与掩膜） | `cache_v2/` → `/data2/wjb/SPUR_MPM_v2_workspace/cache_v2/`（已加入 `.gitignore`） |
+| 训练与测试产物 | `runs/`、`archive/selfsup_v1/` | `runs_v2/` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`（Phase 2 NVMe 训练权重与日志；已加入 `.gitignore`） |
+| 预处理缓存与划分 | `data_local/`（v1 Dryad 3PM 稀疏缓存与掩膜） | `cache_v2/` → `/data2/wjb/SPUR_MPM_v2_workspace/cache_v2/`；`cache_v2/neurofinder_npy` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy`（11 包 uint16 缓存、噪声统计与盲选 ROI；已加入 `.gitignore`） |
 | 报告与缓存 | `reports/paper_structure_v1/`、`tables/paper_structure_v1/` | `reports/v2/` |
 | 论文图表 | `figures/paper_structure_v1/`、`spur_mpm/figures/` | `figures/v2/` |
 | 数据目录 | `data_local/` | `data_v2/` → `/data2/wjb/SPUR_MPM_v2_data/`（97 GB 空闲盘，已加入 `.gitignore`） |

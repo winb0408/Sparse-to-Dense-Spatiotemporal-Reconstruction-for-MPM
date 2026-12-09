@@ -25,6 +25,7 @@ from spur_mpm.v2.isolation import assert_v2_writable_path, v2_paths
 
 __all__ = [
     "DATASET_SLOTS",
+    "parse_neurofinder_mouse_id",
     "audit_dryad_3p",
     "audit_sqh_3p",
     "audit_fmd_2p",
@@ -34,6 +35,28 @@ __all__ = [
     "audit_generic_slot",
     "audit_v2_data_root",
 ]
+
+
+def parse_neurofinder_mouse_id(info: dict[str, Any]) -> str:
+    """Return the biological mouse identifier from Neurofinder ``info.json``.
+
+    Neurofinder's ``animal`` field is the literal species name ``"Mouse"`` for
+    every package.  The stable animal key is the leading identifier in
+    ``info["id"]``: this deliberately keeps multiple FOVs/runs from one mouse
+    together (for example ``00.00`` and ``00.01`` are both ``an229716``).
+    """
+    raw = str(info.get("id", "")).strip()
+    if not raw:
+        raise ValueError("Neurofinder info.json is missing a non-empty 'id'")
+    match = re.match(r"([A-Za-z]+_?\d+)", raw)
+    if match is None:
+        # External packages such as UCL use IDs like 20141213_L83_007.  The
+        # first date+animal token is still the recording-level animal key.
+        tokens = [tok for tok in re.split(r"[_-]+", raw) if tok]
+        if len(tokens) >= 2 and re.fullmatch(r"\d{8}", tokens[0]):
+            return f"{tokens[0]}_{tokens[1]}"
+        return raw
+    return match.group(1)
 
 DATASET_SLOTS: tuple[dict[str, str], ...] = (
     {"slot": "01_struct_minivess", "name": "MiniVess", "phase": "Phase 1", "priority": "P0", "axes": "ZYX"},
@@ -368,18 +391,28 @@ def audit_neurofinder(slot_dir: Path) -> dict[str, Any]:
         n_frames = len(list(img_dir.glob("*.tif*"))) if img_dir.exists() else 0
         n_rois = len(json.loads(reg_p.read_text(encoding="utf-8"))) if reg_p.exists() else 0
         seen_ids.add(ds_id)
+        try:
+            mouse_id = parse_neurofinder_mouse_id(info)
+        except ValueError as exc:
+            warnings.append(f"{info_p}: {exc}")
+            mouse_id = ds_id
         records.append(
             {
                 "sample_id": ds_id,
-                "group_id": str(info.get("animal", info.get("id", ds_id))),
+                "group_id": mouse_id,
+                "mouse_id": mouse_id,
                 "animal_id": str(info.get("animal", "")),
                 "lab": str(info.get("lab", "")),
                 "region": str(info.get("region", "")),
                 "indicator": str(info.get("indicator", "")),
                 "rate_hz": info.get("rate-hz"),
+                "fps_hz": info.get("rate-hz"),
+                "pixel_um": (1.0 / float(info["pixels-per-micron"]) if float(info.get("pixels-per-micron", 0.0)) > 0 else None),
                 "axes": "TYX",
                 "extracted": True,
                 "path": str(ds_dir.resolve()),
+                "info_path": str(info_p.resolve()),
+                "image_dir": str(img_dir.resolve()),
                 "regions_path": str(reg_p.resolve()) if reg_p.exists() else None,
                 "n_frames": n_frames,
                 "n_rois": n_rois,
@@ -401,15 +434,18 @@ def audit_neurofinder(slot_dir: Path) -> dict[str, Any]:
                 info = json.loads(zf.read(info_members[0]).decode("utf-8")) if info_members else {}
                 n_rois = len(json.loads(zf.read(reg_members[0]).decode("utf-8"))) if reg_members else 0
                 n_tifs = sum(1 for n in names if "/images/" in n and n.lower().endswith((".tif", ".tiff")))
+            mouse_id = parse_neurofinder_mouse_id(info)
             records.append(
                 {
                     "sample_id": ds_id,
-                    "group_id": str(info.get("animal", info.get("id", ds_id))),
+                    "group_id": mouse_id,
+                    "mouse_id": mouse_id,
                     "animal_id": str(info.get("animal", "")),
                     "lab": str(info.get("lab", "")),
                     "region": str(info.get("region", "")),
                     "indicator": str(info.get("indicator", "")),
                     "rate_hz": info.get("rate-hz"),
+                    "fps_hz": info.get("rate-hz"),
                     "axes": "TYX",
                     "extracted": False,
                     "archive_path": str(zp.resolve()),

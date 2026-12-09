@@ -1,5 +1,15 @@
 """Image, 3D structural topology, and functional calcium imaging metrics for SPUR-MPM v2."""
 
+from spur_mpm.v2.metrics.cnr import (
+    cnr_gt_err,
+    cnr_spat_bg,
+    cnr_spat_pool,
+    cnr_temp,
+    cnr_vessel_bg,
+    cnr_vessel_pool,
+    compute_neurofinder_cnr,
+    compute_vessel_cnr,
+)
 from spur_mpm.v2.metrics.functional import (
     compute_dff,
     detect_calcium_transients,
@@ -48,4 +58,12 @@ __all__ = [
     "evaluate_single_neuron_traces",
     "evaluate_population_correlations",
     "evaluate_functional_movie",
+    "cnr_spat_bg",
+    "cnr_spat_pool",
+    "cnr_temp",
+    "cnr_gt_err",
+    "cnr_vessel_bg",
+    "cnr_vessel_pool",
+    "compute_neurofinder_cnr",
+    "compute_vessel_cnr",
 ]

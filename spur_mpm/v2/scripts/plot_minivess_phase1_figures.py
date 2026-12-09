@@ -50,9 +50,8 @@ def _load_model(ckpt_path: Path, device: torch.device) -> torch.nn.Module:
     ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     m = build_v2_model(ck["config"]).to(device)
     m.load_state_dict(ck["model"])
-    if device.type == "cuda":
-        m = m.half()
-    m.eval()
+    # Keep weights in FP32; infer_tiled_axis0 controls autocast around model calls.
+    m.float().eval()
     return m
 
 
@@ -540,11 +539,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # Panel A: FG-only Risk-Coverage (defeats foreground-discard illusion!)
     ax20 = fig.add_subplot(gs[2, 0:2])
-    covs = np.array([100, 90, 80])
-    fg_ad = np.array([u_ad["fg_risk_at_100"], u_ad["fg_risk_at_90"], u_ad["fg_risk_at_80"]]) * 1e3
-    fg_ad_sd = np.array([u_ad["fg_risk_at_100_std"], u_ad["fg_risk_at_90_std"], u_ad["fg_risk_at_80_std"]]) * 1e3
-    fg_rand = np.array([u_ad["fg_risk_at_100"]] * 3) * 1e3
-    fg_unet = np.array([u_unet["fg_risk_at_100"]] * 3) * 1e3
+    covs = np.array([100, 95, 90, 85, 80])
+    fg_ad = np.array([u_ad.get(f"fg_risk_at_{int(c)}", np.nan) for c in covs]) * 1e3
+    fg_ad_sd = np.array([u_ad.get(f"fg_risk_at_{int(c)}_std", np.nan) for c in covs]) * 1e3
+    fg_rand = np.array([u_ad["fg_risk_at_100"]] * len(covs)) * 1e3
+    fg_unet = np.array([u_unet["fg_risk_at_100"]] * len(covs)) * 1e3
 
     ax20.plot(covs, fg_unet, "--o", color="#457b9d", lw=1.9, label=f"UNet3D-L1 FG Flat (AURC={u_unet['fg_aurc']*1e3:.2f}×10⁻³)")
     ax20.plot(covs, fg_rand, ":^", color="#6c757d", lw=1.8, label=f"AD-Recon FG Random (AURC={u_ad['fg_risk_at_100']*1e3:.2f}×10⁻³)")
@@ -552,7 +551,7 @@ def main(argv: list[str] | None = None) -> int:
     ax20.plot(covs, fg_ad, "-s", color="#d62828", lw=2.3, label=f"FG {primary_ad} (AURC={u_ad['fg_aurc']*1e3:.2f}×10⁻³, vs √μ: {u_ad['fg_aurc_vs_trivial_pct']:+.1f}%)")
     ax20.fill_between(covs, np.maximum(fg_ad - fg_ad_sd, 0.0), fg_ad + fg_ad_sd, color="#d62828", alpha=0.14)
     ax20.invert_xaxis()
-    ax20.set_xticks([100, 90, 80])
+    ax20.set_xticks(covs)
     ax20.set_xlabel("Foreground Vessel Voxel Coverage Retained (%)")
     ax20.set_ylabel("FG-only Selective MSE (×10⁻³)")
     ax20.set_title("5-Fold FG-Only Vessel Risk–Coverage (R1-02 Audit, Mean ± SD)", fontweight="bold")

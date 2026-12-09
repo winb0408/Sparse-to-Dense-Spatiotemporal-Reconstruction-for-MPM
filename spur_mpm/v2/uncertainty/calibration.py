@@ -17,13 +17,34 @@ from scipy import ndimage, stats
 
 __all__ = [
     "ConformalCalibration",
+    "MondrianConformalCalibration",
     "fit_variance_scale",
     "fit_split_conformal",
+    "fit_mondrian_split_conformal",
     "predict_interval",
+    "predict_mondrian_interval",
+    "evaluate_coverage_grid",
     "risk_coverage_curve",
     "evaluate_uncertainty_calibration",
     "propagate_roi_dff_uncertainty",
 ]
+
+
+@dataclass(frozen=True)
+class MondrianConformalCalibration:
+    """Two conformal calibrators partitioned by reconstructed mean ``mu_hat``."""
+
+    fg: "ConformalCalibration"
+    bg: "ConformalCalibration"
+    fg_threshold: float
+
+    def to_dict(self) -> dict:
+        return {
+            "fg_threshold": float(self.fg_threshold),
+            "fg": self.fg.to_dict(),
+            "bg": self.bg.to_dict(),
+            "partition": "mu_hat >= fg_threshold",
+        }
 
 
 @dataclass(frozen=True)
@@ -108,6 +129,102 @@ def fit_split_conformal(
     level = min(1.0, float(np.ceil((n + 1) * (1.0 - alpha)) / n))
     q = float(np.quantile(scores, level, method="higher"))
     return ConformalCalibration(alpha=float(alpha), tau=tau, q_conformal=q, n_calib=n, eps=eps)
+
+
+def fit_mondrian_split_conformal(
+    pred_mean: np.ndarray,
+    pred_var: np.ndarray,
+    target: np.ndarray,
+    *,
+    alpha: float = 0.10,
+    fg_threshold: float | None = None,
+    fit_tau: bool = True,
+    eps: float = 1e-6,
+) -> MondrianConformalCalibration:
+    """Fit separate Split-Conformal scales for BG/FG defined by ``mu_hat``.
+
+    The partition is computed from reconstructed means only; target/GT masks
+    never influence membership.  With no explicit threshold, the calibration
+    median gives a deterministic non-empty two-group partition.
+    """
+    mu = np.asarray(pred_mean, dtype=np.float64)
+    var = np.asarray(pred_var, dtype=np.float64)
+    y = np.asarray(target, dtype=np.float64)
+    if mu.shape != var.shape or mu.shape != y.shape:
+        raise ValueError("pred_mean, pred_var, and target must have equal shapes")
+    flat_mu, flat_var, flat_y = mu.ravel(), var.ravel(), y.ravel()
+    threshold = float(np.median(flat_mu)) if fg_threshold is None else float(fg_threshold)
+    fg = flat_mu >= threshold
+    bg = ~fg
+    if int(fg.sum()) < 2 or int(bg.sum()) < 2:
+        # A degenerate validation volume cannot support two empirical
+        # quantiles; retain a valid global conformal fallback for both groups.
+        global_cal = fit_split_conformal(flat_mu, flat_var, flat_y, alpha=alpha, fit_tau=fit_tau, eps=eps)
+        return MondrianConformalCalibration(global_cal, global_cal, threshold)
+    return MondrianConformalCalibration(
+        fit_split_conformal(flat_mu[fg], flat_var[fg], flat_y[fg], alpha=alpha, fit_tau=fit_tau, eps=eps),
+        fit_split_conformal(flat_mu[bg], flat_var[bg], flat_y[bg], alpha=alpha, fit_tau=fit_tau, eps=eps),
+        threshold,
+    )
+
+
+def predict_mondrian_interval(
+    pred_mean: np.ndarray,
+    pred_var: np.ndarray,
+    calib: MondrianConformalCalibration,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Apply the FG/BG conformal calibrator selected by reconstructed mean."""
+    mu = np.asarray(pred_mean)
+    var = np.asarray(pred_var)
+    fg = mu >= float(calib.fg_threshold)
+    lo = np.empty(mu.shape, dtype=np.float32)
+    hi = np.empty(mu.shape, dtype=np.float32)
+    hw = np.empty(mu.shape, dtype=np.float32)
+    if np.any(fg):
+        lo[fg], hi[fg], hw[fg] = predict_interval(mu[fg], var[fg], calib.fg)
+    if np.any(~fg):
+        lo[~fg], hi[~fg], hw[~fg] = predict_interval(mu[~fg], var[~fg], calib.bg)
+    return lo, hi, hw
+
+
+def evaluate_coverage_grid(
+    pred_mean: np.ndarray,
+    pred_var: np.ndarray,
+    target: np.ndarray,
+    *,
+    coverages: tuple[float, ...] = (1.00, 0.95, 0.90, 0.85, 0.80),
+    mask: np.ndarray | None = None,
+    calibration_pred_mean: np.ndarray | None = None,
+    calibration_pred_var: np.ndarray | None = None,
+    calibration_target: np.ndarray | None = None,
+) -> dict[str, object]:
+    """Evaluate conformal PICP over the complete requested coverage grid."""
+    mu = np.asarray(pred_mean, dtype=np.float64)
+    var = np.asarray(pred_var, dtype=np.float64)
+    y = np.asarray(target, dtype=np.float64)
+    sel = np.ones(mu.shape, dtype=bool) if mask is None else np.asarray(mask, dtype=bool)
+    cal_mu = mu if calibration_pred_mean is None else np.asarray(calibration_pred_mean, dtype=np.float64).ravel()
+    cal_var = var if calibration_pred_var is None else np.asarray(calibration_pred_var, dtype=np.float64).ravel()
+    cal_y = y if calibration_target is None else np.asarray(calibration_target, dtype=np.float64).ravel()
+    cal_sel = np.ones(cal_mu.shape, dtype=bool)
+    rows: list[dict[str, float]] = []
+    for coverage in coverages:
+        cov = float(coverage)
+        if cov >= 1.0:
+            # The finite-sample 100% entry is a transparent max-residual bound.
+            alpha = min(0.999999, 1.0 / max(int(cal_sel.sum()), 1))
+        else:
+            alpha = 1.0 - cov
+        cal = fit_split_conformal(cal_mu[cal_sel], cal_var[cal_sel], cal_y[cal_sel], alpha=alpha)
+        lo, hi, _ = predict_interval(mu, var, cal)
+        inside = sel & (y >= lo) & (y <= hi)
+        rows.append({"target_coverage": cov, "picp": float(np.mean(inside[sel])) if np.any(sel) else float("nan"), "q_conformal": float(cal.q_conformal), "tau": float(cal.tau), "mean_width": float(np.mean((hi - lo)[sel])) if np.any(sel) else float("nan")})
+    # The requested trivial-risk anchor is the selective squared error of the
+    # intensity uncertainty proxy at the 90% coverage operating point.
+    err = np.abs(mu - y)
+    trivial = np.sqrt(np.maximum(mu, 0.0) + 1e-8)
+    rc = risk_coverage_curve(err[sel], trivial[sel]) if np.any(sel) else {"risk_at_90": float("nan"), "aurc": float("nan")}
+    return {"grid": rows, "trivial_risk_at_90": float(rc["risk_at_90"]), "trivial_aurc": float(rc["aurc"])}
 
 
 def predict_interval(
@@ -294,7 +411,9 @@ def evaluate_uncertainty_calibration(
                 "aurc": float("nan"),
                 "e_aurc": float("nan"),
                 "risk_at_100": float("nan"),
+                "risk_at_95": float("nan"),
                 "risk_at_90": float("nan"),
+                "risk_at_85": float("nan"),
                 "risk_at_80": float("nan"),
                 "trivial_aurc": float("nan"),
                 "trivial_risk_at_80": float("nan"),
@@ -325,6 +444,11 @@ def evaluate_uncertainty_calibration(
         r100 = float(rc_s["risk_at_100"])
         aurc_v = float(rc_s["aurc"])
         triv_aurc_v = float(rc_triv["aurc"])
+        order = np.argsort(sig_r, kind="mergesort")
+        selective_sq = np.cumsum(ae_r[order] ** 2) / np.arange(1, len(ae_r) + 1, dtype=np.float64)
+        def _risk_at(cov: float) -> float:
+            k = max(1, min(len(selective_sq), int(round(cov * len(selective_sq)))))
+            return float(selective_sq[k - 1])
         return {
             "picp": picp_s,
             "ece": ece_s,
@@ -334,7 +458,9 @@ def evaluate_uncertainty_calibration(
             "aurc": aurc_v,
             "e_aurc": float(rc_s["e_aurc"]),
             "risk_at_100": r100,
+            "risk_at_95": float(_risk_at(0.95)),
             "risk_at_90": float(rc_s["risk_at_90"]),
+            "risk_at_85": float(_risk_at(0.85)),
             "risk_at_80": float(rc_s["risk_at_80"]),
             "trivial_aurc": triv_aurc_v,
             "trivial_risk_at_80": float(rc_triv["risk_at_80"]),
@@ -358,7 +484,9 @@ def evaluate_uncertainty_calibration(
         "aurc": g["aurc"],
         "e_aurc": g["e_aurc"],
         "risk_at_100": g["risk_at_100"],
+        "risk_at_95": g["risk_at_95"],
         "risk_at_90": g["risk_at_90"],
+        "risk_at_85": g["risk_at_85"],
         "risk_at_80": g["risk_at_80"],
         "trivial_aurc": g["trivial_aurc"],
         "trivial_risk_at_80": g["trivial_risk_at_80"],

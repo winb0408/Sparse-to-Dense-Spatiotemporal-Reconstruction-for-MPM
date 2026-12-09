@@ -9,6 +9,7 @@ __all__ = [
     "DataLeakageError",
     "make_group_kfold_splits",
     "verify_split_no_leakage",
+    "verify_protocol_no_leakage",
 ]
 
 
@@ -98,6 +99,44 @@ def make_group_kfold_splits(
     }
     verify_split_no_leakage(payload, records, group_key=group_key, id_key=id_key)
     return payload
+
+
+def verify_protocol_no_leakage(
+    protocol: dict[str, Any],
+    records: list[dict[str, Any]],
+    *,
+    partitions: tuple[str, ...] = ("train", "val", "calib", "test"),
+    group_key: str = "group_id",
+    id_key: str = "sample_id",
+) -> None:
+    """Verify explicit train/validation/calibration/test protocol partitions.
+
+    Protocol files may use different roles than a k-fold file, but the same
+    sample- and biological-group disjointness is mandatory.  A partition is
+    allowed to be absent; present partitions must be non-empty and reference
+    only the supplied records.
+    """
+    id_to_group = {str(r[id_key]): str(r[group_key]) for r in records}
+    if len(id_to_group) != len(records):
+        raise DataLeakageError("Duplicate sample_id found in records")
+    parts = {name: set(str(x) for x in protocol.get(name, [])) for name in partitions}
+    known = set(id_to_group)
+    for name, ids in parts.items():
+        # Empty optional roles (for example an S2 fold without a separate
+        # calibration package) are valid and simply skipped below.
+        unknown = ids - known
+        if unknown:
+            raise DataLeakageError(f"Protocol {name!r} references unknown IDs: {sorted(unknown)}")
+    present = [(a, b) for i, a in enumerate(partitions) for b in partitions[i + 1:] if parts[a] and parts[b]]
+    for a, b in present:
+        overlap = parts[a] & parts[b]
+        if overlap:
+            raise DataLeakageError(f"Protocol sample overlap between {a} and {b}: {sorted(overlap)}")
+        groups_a = {id_to_group[s] for s in parts[a]}
+        groups_b = {id_to_group[s] for s in parts[b]}
+        group_overlap = groups_a & groups_b
+        if group_overlap:
+            raise DataLeakageError(f"Protocol GROUP LEAKAGE between {a} and {b}: {sorted(group_overlap)}")
 
 
 def verify_split_no_leakage(

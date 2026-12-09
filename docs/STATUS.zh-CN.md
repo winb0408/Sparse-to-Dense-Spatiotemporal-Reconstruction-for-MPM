@@ -14,7 +14,7 @@
 | **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED (R1-03 整改完结)** | 完成 `MPM-3P-SQH`（3 组多分辨率 3P 录像，补齐 `No-DC (9-Frame Prior)` 对照与 `SQH_M3_512` 非平稳漂移警示）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 独立鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md)，2 张图见 `figures/v2/phase3_shot_noise/` |
 | **v2 Phase 1（本地）：Dryad 3P 全 3-Fold** | **VERIFIED (R1-02/04 整改完结)** | 完整 3-fold 留一鼠定量评估见 [phase1_dryad_3p_results.md](../reports/v2/phase1_dryad_3p_results.md)，4 张窗口对齐（32/8）偶奇成对伪彩与修订 Gate 3 图见 `figures/v2/phase1_dryad_3p/` |
 | **v2 Phase 1（外部）：MiniVess 专家 3D GT** | **VERIFIED (Wave 1 + Wave 2 全 40/40 runs 完结)** | 70 例全 5-fold 独立冻结 3D 分割评估器（`EvalVesselSeg3D`，`Oracle_Dense_Ref` Dice `0.8747` / clDice `0.8828`）终版评估见 [phase1_minivess_results.md](../reports/v2/phase1_minivess_results.md)，3 张窗口对齐（16/4）终版伪彩图见 `figures/v2/phase1_minivess/`：Arm A (`notopo`) 全 5/5 折 PSNR & SkelRec 双胜 `UNet3D-L1`；Arm B (`frozen_seg_topo`) 触发 `R1-06` 硬止损诚实留档；胜者 `M=3` Deep Ensemble (`notopo_ens3`) 达 **`28.908 dB`**、**8×8 Patch ρ `0.783`**、FG-only AURC 胜 $\sqrt{\max(\hat\mu,0)}$ 平凡基线 **`+8.6%`** |
-| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **READY (R1-08~R1-12 代码整改完结，待数据落盘)** | 已修复 `.npy` memmap 零拷贝加载、仅 `M=1` 归一化、`train.py` KeyError、物理正域 `ΔF/F`、`±250 ms` 容差、恢复 `L_miss` 与 `4×4` 空间池化 `L_hp/L_dt`、7–8 Hz 配置与 4×–10× 双轨低光子压测模拟器，待用户上传数据后直接启动 |
+| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **STAGE 0 IN PROGRESS（数据已落盘，待缓存与零泄漏协议验收）** | 原始 11 包只读数据位于 `data_v2/08_func_neurofinder/`；`cache_v2/neurofinder_npy` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy`，`runs_v2/phase2_neurofinder` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`。正在完成按真实小鼠解析、S1/S2 零泄漏划分、uint16 缓存与 R2-01/02 数值/归一化护栏。 |
 
 ---
 
@@ -46,4 +46,4 @@
 ## 三、下一步（R2 复审与 Phase 2 启动）
 
 - **Issue #5 R2 复审就绪**：全部 `R1-01`–`R1-12` 整改（含 Stage 1 `f988987` 与 Stage 2 终版提交）均已落地并推送至 `origin spur-mpm-v2`，可直接交由独立审阅方执行 R2 复审。
-- **Phase 2（Neurofinder 11 包功能钙成像，代码就绪）**：待用户上传整理 11 包数据落盘至 `/data2/wjb/SPUR_MPM_v2/data/02_neurofinder_func/` 后，核验清单并按 `R1-08`–`R1-12` 修订协议启动主实验与 4×–10× 低光子压测。
+- **Phase 2（Neurofinder 11 包功能钙成像）**：原始数据已就位于 `data_v2/08_func_neurofinder/`；缓存与训练产物分别使用 `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy` 与 `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`，按 `R1-08`–`R1-12` 及 Issue #6 S1/S2 协议推进。

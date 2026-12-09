@@ -73,9 +73,8 @@ def _load_model(ckpt_path: Path, device: torch.device) -> tuple[torch.nn.Module,
     ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     m = build_v2_model(ck["config"]).to(device)
     m.load_state_dict(ck["model"])
-    if device.type == "cuda":
-        m = m.half()
-    m.eval()
+    # Keep weights in FP32; infer_tiled_axis0 controls autocast around model calls.
+    m.float().eval()
     return m, ck
 
 

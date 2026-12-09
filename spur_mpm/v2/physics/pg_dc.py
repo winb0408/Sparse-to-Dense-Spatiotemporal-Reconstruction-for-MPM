@@ -188,24 +188,30 @@ def pg_soft_dc(
         Observation trust weight ``sigma_prior^2 / (sigma_prior^2 + sigma_shot^2)``
         masked to observed voxels (0 on missing voxels), useful for diagnostics.
     """
-    dtype = mu.dtype
-    m = mask.to(dtype=dtype)
-    y = y_obs.to(dtype=dtype)
-    pvar = prior_var.to(dtype=dtype).clamp_min(eps)
+    # Always perform the variance/fusion arithmetic in FP32.  Autocast may
+    # supply float16/bfloat16 tensors here; doing the division in those dtypes
+    # can underflow the read variance and produce NaN weights in low-photon
+    # backgrounds.  Restore the caller's dtype at the API boundary.
+    out_dtype = mu.dtype
+    calc_dtype = torch.float32
+    mu32 = mu.to(dtype=calc_dtype)
+    m = mask.to(device=mu.device, dtype=calc_dtype)
+    y = y_obs.to(device=mu.device, dtype=calc_dtype)
+    pvar = prior_var.to(device=mu.device, dtype=calc_dtype).clamp_min(float(eps))
 
-    mu_for_shot = mu.detach() if detach_shot_mean else mu
+    mu_for_shot = mu32.detach() if detach_shot_mean else mu32
     mu_pos = torch.clamp(mu_for_shot, min=0.0)
-    alpha_t = torch.as_tensor(alpha, device=mu.device, dtype=dtype).clamp_min(0.0)
-    rvar_t = torch.as_tensor(read_var, device=mu.device, dtype=dtype).clamp_min(0.0)
+    alpha_t = torch.as_tensor(alpha, device=mu.device, dtype=calc_dtype).clamp_min(0.0)
+    rvar_t = torch.as_tensor(read_var, device=mu.device, dtype=calc_dtype).clamp_min(0.0)
 
     shot_var = alpha_t * mu_pos + rvar_t
-    denom = pvar + shot_var + eps
+    denom = pvar + shot_var + float(eps)
     w = pvar / denom  # in (0, 1)
     w_obs = m * w
 
-    mu_dc = m * (w * y + (1.0 - w) * mu) + (1.0 - m) * mu
-    var_post = m * ((pvar * shot_var) / denom).clamp_min(eps) + (1.0 - m) * pvar
-    return mu_dc, var_post, w_obs
+    mu_dc = m * (w * y + (1.0 - w) * mu32) + (1.0 - m) * mu32
+    var_post = m * ((pvar * shot_var) / denom).clamp_min(float(eps)) + (1.0 - m) * pvar
+    return mu_dc.to(dtype=out_dtype), var_post.to(dtype=out_dtype), w_obs.to(dtype=out_dtype)
 
 
 class PoissonGaussianDC(nn.Module):

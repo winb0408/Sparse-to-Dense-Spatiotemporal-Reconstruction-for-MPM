@@ -27,7 +27,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
+from matplotlib.patches import Patch, Rectangle
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from skimage.filters import sato
@@ -51,9 +51,8 @@ def _load_model(ckpt_path: Path, device: torch.device) -> torch.nn.Module:
     ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     m = build_v2_model(ck["config"]).to(device)
     m.load_state_dict(ck["model"])
-    if device.type == "cuda":
-        m = m.half()
-    m.eval()
+    # Keep weights in FP32; infer_tiled_axis0 controls autocast around model calls.
+    m.float().eval()
     return m
 
 
@@ -395,6 +394,10 @@ def main(argv: list[str] | None = None) -> int:
             ax.set_yticklabels([])
         if idx // 4 == 1:
             ax.set_xlabel("Slow-scan Y (µm)")
+    fig.legend(
+        handles=[Patch(facecolor="#440154", label="0 = unobserved"), Patch(facecolor="#FDE725", label="1 = observed")],
+        loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.50, 0.005), fontsize=8.5,
+    )
     cbar_ax = fig.add_axes([0.955, 0.12, 0.012, 0.72])
     cb = fig.colorbar(im_yz, cax=cbar_ax)
     cb.set_label("3P Intensity (inferno)", fontsize=9)
@@ -490,16 +493,17 @@ def main(argv: list[str] | None = None) -> int:
     ax_b3 = fig.add_subplot(gs[1, 3])
     u_unet = eval_data["arms"]["unet3d_l1_staggered"]["uncertainty_missing_3fold"]
     u_ens = eval_data["arms"]["ad_recon_staggered_pg_ens3"]["uncertainty_missing_3fold"]
-    covs = [100, 90, 80]
+    covs = [100, 95, 90, 85, 80]
     if "fg_risk_at_100" in u_ens:
         # Revised R1-02 FG-only Risk-Coverage vs flat random & intensity-trivial baseline
-        ax_b3.plot(covs, [u_ens["fg_risk_at_100"] * 1e3] * 3, "--o", color="#457b9d", lw=1.8, label=f"FG Random (AURC={u_ens['fg_risk_at_100']*1e3:.2f})")
+        fg_risks = [u_ens.get(f"fg_risk_at_{int(c)}", float("nan")) * 1e3 for c in covs]
+        ax_b3.plot(covs, [u_ens["fg_risk_at_100"] * 1e3] * len(covs), "--o", color="#457b9d", lw=1.8, label=f"FG Random (AURC={u_ens['fg_risk_at_100']*1e3:.2f})")
+        ax_b3.plot(covs, fg_risks, "-s", color="#d62828", lw=2.2, label=f"FG AD-Ens3 (AURC={u_ens['fg_aurc']*1e3:.2f})")
         ax_b3.plot([100, 80], [u_ens["fg_risk_at_100"] * 1e3, u_ens["fg_trivial_risk_at_80"] * 1e3], ":^", color="#2a9d8f", lw=1.8, label=f"FG √μ Trivial (AURC={u_ens['fg_trivial_aurc']*1e3:.2f})")
-        ax_b3.plot(covs, [u_ens["fg_risk_at_100"] * 1e3, u_ens["fg_risk_at_90"] * 1e3, u_ens["fg_risk_at_80"] * 1e3], "-s", color="#d62828", lw=2.2, label=f"FG AD-Ens3 (AURC={u_ens['fg_aurc']*1e3:.2f})")
         ax_b3.set_title(f"FG-only Risk–Coverage (Patch ρ={u_ens['patch_spearman_rho']:.2f})", fontweight="bold")
     else:
-        ax_b3.plot(covs, [u_unet["risk_at_100"] * 1e3] * 3, "--o", color="#457b9d", lw=2, label=f"UNet-L1 Flat (AURC={u_unet['aurc']*1e3:.2f})")
-        ax_b3.plot(covs, [u_ens["risk_at_100"] * 1e3, u_ens["risk_at_90"] * 1e3, u_ens["risk_at_80"] * 1e3], "-s", color="#d62828", lw=2, label=f"AD-Recon Ens3 (AURC={u_ens['aurc']*1e3:.2f})")
+        ax_b3.plot(covs, [u_unet["risk_at_100"] * 1e3] * len(covs), "--o", color="#457b9d", lw=2, label=f"UNet-L1 Flat (AURC={u_unet['aurc']*1e3:.2f})")
+        ax_b3.plot(covs, [u_ens.get(f"risk_at_{int(c)}", float("nan")) * 1e3 for c in covs], "-s", color="#d62828", lw=2, label=f"AD-Recon Ens3 (AURC={u_ens['aurc']*1e3:.2f})")
         ax_b3.set_title("U-Calib Risk–Coverage Audit", fontweight="bold")
     ax_b3.invert_xaxis()
     ax_b3.set_xlabel("Coverage Retained (%)")

@@ -43,6 +43,10 @@ data:
   fold: 0
   crop_tyx: [64, 128, 128]   # R1-10: 64 frames (~8.5s at 7.5 Hz) covers multiple GCaMP6s transients
   val_stride: 64
+  black_border: 16
+  balance_by_group: true     # equal probability per biological mouse, not per frame/movie
+  low_photon_reduction: null # set to 4, 6, or 10 for Track B online stress injection
+  noise_stats_json: cache_v2/noise_stats.json
 
 train:
   optimizer_updates: 4000

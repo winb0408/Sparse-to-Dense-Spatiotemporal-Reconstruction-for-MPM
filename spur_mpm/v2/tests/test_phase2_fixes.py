@@ -41,12 +41,31 @@ def test_r1_08_memmap_lazy_loading_and_single_stream_alias(tmp_path: Path):
     assert isinstance(items[0]["noisy"], np.memmap)
     assert items[0]["clean"] is items[0]["noisy"]  # single-stream zero copy!
     assert "dark_b0" in items[0]["norm_stats"]
+    assert items[0]["norm_stats"]["offset"] != items[0]["norm_stats"]["dark_b0"]
 
     ds = FuncClipDataset(items, spec, crop_tyx=(32, 16, 16), clips_per_epoch=4, seed=1)
     sample = ds[0]
     assert sample["target"].shape == (1, 32, 16, 16)
     assert float(sample["target"].min()) >= -0.21
     assert float(sample["target"].max()) <= 4.01
+
+
+def test_track_b_injects_in_physical_domain_before_normalization(tmp_path: Path):
+    raw = np.full((80, 32, 32), 1200.0, dtype=np.float32)
+    raw[:, 12:20, 12:20] = 2400.0
+    path = tmp_path / "raw.npy"
+    np.save(path, raw.astype(np.uint16))
+    spec = SamplingSpecV2(axes="TYX", pattern="psis", ky=4, kz=1)
+    items, _ = load_func_records(
+        [{"sample_id": "nf", "group_id": "mouse", "noisy_path": str(path)}],
+        spec=spec, per_movie_norm=True,
+        noise_stats_by_movie={"nf": {"alpha_adu": 2.0, "read_var_adu": 4.0, "dark_pedestal_b0": 1000.0}},
+    )
+    ds = FuncClipDataset(items, spec, crop_tyx=(16, 16, 16), clips_per_epoch=1, seed=3, low_photon_reduction=6.0)
+    sample = ds[0]
+    assert torch.isfinite(sample["y_obs"]).all()
+    assert float(sample["target"].mean()) > -0.21
+    assert float(sample["y_obs"].std()) > 1e-4
 
 
 def test_r1_09_per_movie_obs_only_norm_and_physical_positive_dff():
@@ -141,6 +160,7 @@ def test_r1_12_low_photon_stress_simulator_variance_law():
         clean, photon_reduction=8.0, alpha_adu=2.0, read_var_adu=4.0, dark_pedestal_b0=100.0, seed=7
     )
     assert noisy.shape == clean.shape
+    assert np.isfinite(noisy).all() and float(noisy.mean()) > 50.0
     assert np.isclose(meta["alpha_eff_adu"], 16.0)
     assert np.isclose(meta["read_var_eff_adu"], 256.0)
     # Bright ROI must have strictly larger noise variance than dim background (Poisson shot law!)

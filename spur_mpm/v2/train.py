@@ -575,13 +575,36 @@ def run_v2_training(
         )
     else:
         per_movie = bool(dcfg.get("per_movie_norm", True))
-        train_items, norm_stats = load_func_records(train_recs, norm_stats=None, spec=spec, per_movie_norm=per_movie)
+        noise_stats_by_movie: dict[str, dict[str, float]] = {}
+        noise_stats_path = dcfg.get("noise_stats_json")
+        if noise_stats_path and Path(str(noise_stats_path)).exists():
+            noise_stats_by_movie = json.loads(Path(str(noise_stats_path)).read_text(encoding="utf-8"))
+        low_photon_reduction = dcfg.get("low_photon_reduction")
+        train_items, norm_stats = load_func_records(
+            train_recs,
+            norm_stats=None,
+            spec=spec,
+            per_movie_norm=per_movie,
+            black_border=int(dcfg.get("black_border", 16)),
+            noise_stats_by_movie=noise_stats_by_movie,
+        )
         val_items, _ = load_func_records(
             val_recs,
             norm_stats=(None if per_movie else norm_stats),
             spec=spec,
             per_movie_norm=per_movie,
+            black_border=int(dcfg.get("black_border", 16)),
+            frame_range=(0, 1600),
+            noise_stats_by_movie=noise_stats_by_movie,
         )
+        if low_photon_reduction is not None and noise_stats_by_movie:
+            vals = [noise_stats_by_movie[str(item["sample_id"])] for item in train_items if str(item["sample_id"]) in noise_stats_by_movie]
+            if vals:
+                factor = float(low_photon_reduction)
+                scale = max(float(np.mean([item["norm_stats"]["scale"] for item in train_items])), 1e-6)
+                cfg.setdefault("model", {})["pg_alpha"] = float(np.mean([float(v.get("alpha_adu", 0.0)) * factor for v in vals]) / scale)
+                cfg["model"]["pg_read_var"] = float(np.mean([float(v.get("read_var_adu", 0.0)) * factor * factor for v in vals]) / (scale * scale))
+                cfg.setdefault("resolved", {})["pg_low_photon_override"] = {"factor": factor, "alpha_normalized": cfg["model"]["pg_alpha"], "read_var_normalized": cfg["model"]["pg_read_var"]}
         if bool(cfg.get("model", {}).get("pg_auto_calibrate", False)) and str(
             cfg.get("model", {}).get("dc_mode", "pg_soft")
         ) == "pg_soft":
@@ -612,12 +635,17 @@ def run_v2_training(
             crop_tyx=crop,  # type: ignore[arg-type]
             clips_per_epoch=int(cfg["train"].get("samples_per_epoch", 512)),
             seed=seed,
+            balance_by_group=bool(dcfg.get("balance_by_group", True)),
+            low_photon_reduction=(
+                float(dcfg["low_photon_reduction"]) if dcfg.get("low_photon_reduction") is not None else None
+            ),
         )
         val_ds = FuncWindowDataset(
             val_items,
             spec,
             crop_tyx=crop,  # type: ignore[arg-type]
             t_stride=int(dcfg.get("val_stride", crop[0])),
+            low_photon_reduction=(float(low_photon_reduction) if low_photon_reduction is not None else None),
         )
 
     return train_v2_from_datasets(

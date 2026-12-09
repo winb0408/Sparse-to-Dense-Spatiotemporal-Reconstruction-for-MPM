@@ -1,0 +1,60 @@
+# Issue #6 Protocol S1: Svoboda train, unseen Svoboda val/calibration/test.
+experiment: phase2_neurofinder_s1
+run:
+  device: cuda
+  seed: 0
+  min_free_gb: 5.0
+sampling:
+  axes: TYX
+  pattern: psis
+  ky: 4
+  kz: 1
+  phase_y: 0
+model:
+  name: ad_recon_func
+  base_channels: 32
+  baseline_window_radius: 18
+  use_anatomy_gate: true
+  use_baseline_anchor: true
+  dc_mode: pg_soft
+  pg_alpha: 0.01
+  pg_read_var: 0.0001
+  pg_learnable: false
+loss:
+  use_nll: true
+  beta_nll: 0.5
+  w_miss: 1.0
+  w_hp: 0.50
+  w_dt: 0.30
+  w_corr: 0.25
+  w_anti_bleed: 0.25
+  hp_window: 25
+  patch_size: 8
+  temporal_pool_size: 4
+  rising_boost: 1.5
+  neighbor_boost: 2.0
+data:
+  records_json: cache_v2/splits/neurofinder_records.json
+  split_json: cache_v2/splits/neurofinder_s1_crosslab.json
+  fold: 0
+  per_movie_norm: true
+  black_border: 16
+  balance_by_group: true
+  low_photon_reduction: null
+  crop_tyx: [64, 128, 128]
+  val_stride: 64
+train:
+  optimizer_updates: 4000
+  warmup_updates: 200
+  batch_size: 2
+  grad_accum: 4
+  lr: 3.0e-4
+  min_lr_ratio: 0.01
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  amp: true
+  samples_per_epoch: 512
+  num_workers: 2
+  log_every_updates: 20
+  val_every_updates: 400
+  ckpt_every_updates: 1000
