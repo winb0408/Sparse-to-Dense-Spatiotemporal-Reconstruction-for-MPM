@@ -142,7 +142,8 @@ def _plot_cnr(rows: list[dict[str, Any]], out_path: Path, title: str) -> None:
         vals = []
         for key in ("dense", "i0_staggered", "i0_gauss"):
             vals.append(float(np.nanmedian([r["cnr"][key]["cnr_vessel_bg"] for r in unique_rows])))
-        for arm_name in ("unet3d_l1_staggered", "ad_recon_staggered_pg_ens3", "ad_recon_staggered_notopo_ens3"):
+        model_arms = ["unet3d_l1_staggered", "ad_recon_staggered_pg_ens3" if dataset == "dryad_3p" else "ad_recon_staggered_notopo_ens3"]
+        for arm_name in model_arms:
             arm_rows = [r for r in ds_rows if str(r.get("arm")) == arm_name]
             if arm_rows:
                 vals.append(float(np.nanmedian([r["cnr"]["model"]["cnr_vessel_bg"] for r in arm_rows])))
