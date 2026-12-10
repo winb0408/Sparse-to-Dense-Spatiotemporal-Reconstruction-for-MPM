@@ -428,6 +428,10 @@ def train_v2_from_datasets(
         scaler.step(opt)
         scaler.update()
         scale_after = scaler.get_scale() if amp else 1.0
+        # Release the final micro-batch graph before starting the next
+        # optimizer update. Keeping these references alive across updates can
+        # cause allocator growth with batch_size=1.
+        del out, target, mask, res, loss, batch
 
         # Record LR used for this optimizer update, then advance scheduler once
         lr_used = float(opt.param_groups[0]["lr"])
