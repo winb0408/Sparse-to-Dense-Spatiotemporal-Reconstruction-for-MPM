@@ -25,6 +25,7 @@ from spur_mpm.v2.metrics.functional import (
 )
 from spur_mpm.v2.models.vessel_seg3d import EvalVesselSeg3D, TrainPriorSegHead3D
 from spur_mpm.v2.sampling import SamplingSpecV2
+from spur_mpm.v2.scripts.launch_neurofinder_phase2 import build_wave1_jobs
 
 
 def test_r1_08_memmap_lazy_loading_and_single_stream_alias(tmp_path: Path):
@@ -66,6 +67,12 @@ def test_track_b_injects_in_physical_domain_before_normalization(tmp_path: Path)
     assert torch.isfinite(sample["y_obs"]).all()
     assert float(sample["target"].mean()) > -0.21
     assert float(sample["y_obs"].std()) > 1e-4
+    # Noise is injected in raw ADU, then the per-movie scale converts PG-DC
+    # parameters into the normalized units consumed by the model.
+    scale = float(items[0]["norm_stats"]["scale"])
+    assert np.isclose(float(sample["alpha_override"]), 2.0 * 6.0 / scale)
+    assert np.isclose(float(sample["read_var_override"]), 4.0 * 36.0 / (scale * scale))
+    assert float(np.asarray(items[0]["raw_noisy"])[0, 0, 0]) == 1200.0
 
 
 def test_r1_09_per_movie_obs_only_norm_and_physical_positive_dff():
@@ -151,6 +158,14 @@ def test_r1_11_functional_loss_uses_missing_mask_and_block_pooling():
     assert float(res["miss"].item()) > 0.1
     res["loss"].backward()
     assert mu_miss.grad is not None and torch.isfinite(mu_miss.grad).all()
+
+
+def test_wave1_l1_baselines_disable_all_functional_losses_and_keep_effective_batch():
+    jobs = {job.arm: job for job in build_wave1_jobs()}
+    for arm in ("iris_static_ky4", "unet3d_l1_static_ky4", "unet3d_l1_psis_ky4", "lp6x_unet3d_l1_psis"):
+        overrides = set(jobs[arm].overrides)
+        assert {"loss.use_nll=false", "loss.w_hp=0.0", "loss.w_dt=0.0", "loss.w_corr=0.0", "loss.w_anti_bleed=0.0"} <= overrides
+    assert all("train.batch_size=1" in job.overrides and "train.grad_accum=8" in job.overrides for job in jobs.values())
 
 
 def test_r1_12_low_photon_stress_simulator_variance_law():

@@ -203,6 +203,12 @@ def pg_soft_dc(
     mu_pos = torch.clamp(mu_for_shot, min=0.0)
     alpha_t = torch.as_tensor(alpha, device=mu.device, dtype=calc_dtype).clamp_min(0.0)
     rvar_t = torch.as_tensor(read_var, device=mu.device, dtype=calc_dtype).clamp_min(0.0)
+    # DataLoader collates per-record overrides as shape (B,); make them
+    # broadcast across channel/time/space rather than aligning with X.
+    if alpha_t.ndim == 1 and alpha_t.shape[0] == mu.shape[0]:
+        alpha_t = alpha_t.view(-1, *([1] * (mu.ndim - 1)))
+    if rvar_t.ndim == 1 and rvar_t.shape[0] == mu.shape[0]:
+        rvar_t = rvar_t.view(-1, *([1] * (mu.ndim - 1)))
 
     shot_var = alpha_t * mu_pos + rvar_t
     denom = pvar + shot_var + float(eps)

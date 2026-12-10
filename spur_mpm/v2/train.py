@@ -133,9 +133,19 @@ def _forward_batch(
     dist_map = batch["dist_map"].to(device, non_blocking=True)
     target = batch["target"].to(device, non_blocking=True)
     cond = batch["cond"].to(device, non_blocking=True) if "cond" in batch else None
+    alpha_override = batch.get("alpha_override")
+    read_var_override = batch.get("read_var_override")
+    if torch.is_tensor(alpha_override):
+        alpha_override = alpha_override.to(device, non_blocking=True)
+    if torch.is_tensor(read_var_override):
+        read_var_override = read_var_override.to(device, non_blocking=True)
 
     with torch.autocast(device_type=device.type, enabled=amp and device.type == "cuda"):
-        out = model(y_obs, mask, i0, dist_map, cond=cond)
+        out = model(
+            y_obs, mask, i0, dist_map, cond=cond,
+            alpha_override=alpha_override,
+            read_var_override=read_var_override,
+        )
     # Cast outputs to float32 for numerically exact loss & variance evaluation
     out_f32 = {k: v.float() for k, v in out.items()}
     return out_f32, target.float(), mask.float()

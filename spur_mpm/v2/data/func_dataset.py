@@ -246,9 +246,16 @@ def load_func_records(
             item["norm_stats"] = m_stats
             if is_lazy:
                 # Keep read-only memmap; normalize cropped slices lazily in __getitem__
+                item["raw_noisy"] = noisy
+                item["raw_clean"] = clean
                 item["noisy"] = noisy
                 item["clean"] = clean
             else:
+                # Keep an explicit raw reference for Track-B physical-domain
+                # noise injection.  `noisy` remains normalized for legacy users;
+                # the raw arrays alias the same storage and do not duplicate RAM.
+                item["raw_noisy"] = noisy
+                item["raw_clean"] = clean
                 item["noisy"] = apply_robust_norm(np.asarray(noisy, dtype=np.float32), m_stats, clip_min=-0.2, clip_max=4.0)
                 item["clean"] = (
                     item["noisy"]
@@ -274,6 +281,8 @@ def load_func_records(
         item["norm_stats"] = dict(stats)
         rn = item.pop("raw_noisy")
         rc = item.pop("raw_clean")
+        item["raw_noisy"] = rn
+        item["raw_clean"] = rc
         if item["lazy_norm"]:
             item["noisy"] = rn
             item["clean"] = rc
@@ -294,8 +303,8 @@ def _extract_normalized_clip(
     low_photon_reduction: float | None = None,
     noise_seed: int = 0,
 ) -> tuple[np.ndarray, np.ndarray]:
-    noisy = rec["noisy"]
-    clean = rec["clean"]
+    noisy = rec.get("raw_noisy", rec["noisy"])
+    clean = rec.get("raw_clean", rec["clean"])
     n_raw = np.asarray(noisy[sl], dtype=np.float32)
     same = clean is noisy
     c_raw = n_raw.copy() if same else np.asarray(clean[sl], dtype=np.float32)
@@ -313,12 +322,27 @@ def _extract_normalized_clip(
             seed=int(noise_seed),
         )
     st = rec.get("norm_stats", {})
-    if rec.get("lazy_norm", False):
+    # Physical-domain injection always starts from raw ADU.  This matters for
+    # in-memory arrays too: `load_func_records` keeps normalized compatibility
+    # views, but Track B must never inject Poisson noise into [0, 1] data.
+    if "raw_noisy" in rec or rec.get("lazy_norm", False) or low_photon_reduction is not None:
         n_clip = apply_robust_norm(n_raw, st, clip_min=-0.2, clip_max=4.0)
         c_clip = apply_robust_norm(c_raw, st, clip_min=-0.2, clip_max=4.0)
     else:
         n_clip, c_clip = n_raw, c_raw
     return n_clip, c_clip
+
+
+def _normalized_pg_overrides(rec: dict[str, Any], *, photon_factor: float = 1.0) -> tuple[float | None, float | None]:
+    """Return per-record PG-DC parameters in normalized movie units."""
+    params = rec.get("noise_params", {})
+    if not params:
+        return None, None
+    scale = max(float(rec.get("norm_stats", {}).get("scale", 1.0)), 1e-6)
+    factor = float(photon_factor)
+    alpha = float(params.get("alpha_adu", 1.0)) * factor / scale
+    read_var = float(params.get("read_var_adu", 1.0)) * (factor ** 2) / (scale ** 2)
+    return alpha, read_var
 
 
 def _build_tyx_item(
@@ -330,6 +354,8 @@ def _build_tyx_item(
     t0: int,
     sample_id: str,
     temporal_blend_i0: float = 0.0,
+    alpha_override: float | None = None,
+    read_var_override: float | None = None,
 ) -> dict[str, Any]:
     t_len, h, w = noisy_clip.shape
     mask = generate_mask((t_len, h, w), spec, axis0_offset=t0)
@@ -342,7 +368,7 @@ def _build_tyx_item(
         normalize_by=max(float(spec.ky) * pixel_um, 1e-3),
     )
 
-    return {
+    item = {
         "sample_id": sample_id,
         "t0": int(t0),
         "target": torch.from_numpy(clean_clip[None, ...].copy()),
@@ -351,6 +377,11 @@ def _build_tyx_item(
         "i0": torch.from_numpy(i0[None, ...].copy()),
         "dist_map": torch.from_numpy(dist_y[None, ...].copy()),
     }
+    if alpha_override is not None:
+        item["alpha_override"] = float(alpha_override)
+    if read_var_override is not None:
+        item["read_var_override"] = float(read_var_override)
+    return item
 
 
 class FuncClipDataset(Dataset):
@@ -435,6 +466,9 @@ class FuncClipDataset(Dataset):
                 n_clip = n_clip[:, ::-1, :]
                 c_clip = c_clip[:, ::-1, :]
 
+        alpha_override, read_var_override = _normalized_pg_overrides(
+            rec, photon_factor=self.low_photon_reduction or 1.0
+        )
         return _build_tyx_item(
             n_clip.copy(),
             c_clip.copy(),
@@ -443,6 +477,8 @@ class FuncClipDataset(Dataset):
             t0=t0,
             sample_id=rec["sample_id"],
             temporal_blend_i0=self.temporal_blend_i0,
+            alpha_override=alpha_override,
+            read_var_override=read_var_override,
         )
 
 
@@ -496,6 +532,9 @@ class FuncWindowDataset(Dataset):
             rec, sl, low_photon_reduction=self.low_photon_reduction,
             noise_seed=idx + 1_000_003,
         )
+        alpha_override, read_var_override = _normalized_pg_overrides(
+            rec, photon_factor=self.low_photon_reduction or 1.0
+        )
         return _build_tyx_item(
             n_clip.copy(),
             c_clip.copy(),
@@ -504,4 +543,6 @@ class FuncWindowDataset(Dataset):
             t0=t0,
             sample_id=rec["sample_id"],
             temporal_blend_i0=self.temporal_blend_i0,
+            alpha_override=alpha_override,
+            read_var_override=read_var_override,
         )

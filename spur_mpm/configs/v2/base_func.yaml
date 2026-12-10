@@ -51,8 +51,8 @@ data:
 train:
   optimizer_updates: 4000
   warmup_updates: 200
-  batch_size: 2           # ~6.2 GiB VRAM on A6000; grad_accum=4 keeps effective batch = 8
-  grad_accum: 4
+  batch_size: 1           # lower peak VRAM; grad_accum=8 keeps effective batch = 8
+  grad_accum: 8
   lr: 3.0e-4
   min_lr_ratio: 0.01
   weight_decay: 1.0e-4

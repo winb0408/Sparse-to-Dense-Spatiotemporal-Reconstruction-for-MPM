@@ -28,13 +28,14 @@ class NeuroJob:
         return f"{self.arm}__s{self.seed}"
 
 
-def build_wave1_jobs(*, updates: int = 4000, batch_size: int = 2, grad_accum: int = 4) -> list[NeuroJob]:
+def build_wave1_jobs(*, updates: int = 4000, batch_size: int = 1, grad_accum: int = 8) -> list[NeuroJob]:
     common = (f"train.optimizer_updates={updates}", f"train.warmup_updates={max(10, updates // 20)}", f"train.batch_size={batch_size}", f"train.grad_accum={grad_accum}", "train.val_every_updates=400", "train.ckpt_every_updates=1000", "data.balance_by_group=true", "data.black_border=16")
+    pure_l1 = ("loss.use_nll=false", "loss.w_hp=0.0", "loss.w_dt=0.0", "loss.w_corr=0.0", "loss.w_anti_bleed=0.0")
     jobs: list[NeuroJob] = []
     specs: list[tuple[str, list[int], tuple[str, ...]]] = [
-        ("iris_static_ky4", [0], ("sampling.pattern=static", "model.name=iris_static", "model.dc_mode=none", "loss.use_nll=false")),
-        ("unet3d_l1_static_ky4", [0], ("sampling.pattern=static", "model.name=unet3d_l1", "model.base_channels=24", "model.dc_mode=none", "loss.use_nll=false")),
-        ("unet3d_l1_psis_ky4", [0], ("sampling.pattern=psis", "model.name=unet3d_l1", "model.base_channels=24", "model.dc_mode=none", "loss.use_nll=false")),
+        ("iris_static_ky4", [0], ("sampling.pattern=static", "model.name=iris_static", "model.dc_mode=none", *pure_l1)),
+        ("unet3d_l1_static_ky4", [0], ("sampling.pattern=static", "model.name=unet3d_l1", "model.base_channels=24", "model.dc_mode=none", *pure_l1)),
+        ("unet3d_l1_psis_ky4", [0], ("sampling.pattern=psis", "model.name=unet3d_l1", "model.base_channels=24", "model.dc_mode=none", *pure_l1)),
         ("ad_recon_func_static_ky4", [0], ("sampling.pattern=static", "model.name=ad_recon_func", "model.dc_mode=pg_soft")),
         ("ad_recon_func_psis_ky4", [0, 1, 2], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=pg_soft")),
         ("no_funcloss", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=pg_soft", "loss.w_hp=0.0", "loss.w_dt=0.0", "loss.w_corr=0.0", "loss.w_anti_bleed=0.0")),
@@ -42,7 +43,7 @@ def build_wave1_jobs(*, updates: int = 4000, batch_size: int = 2, grad_accum: in
         ("no_anchor", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.use_baseline_anchor=false", "model.dc_mode=pg_soft")),
         ("hard_dc", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=hard")),
         ("no_dc", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=none")),
-        ("lp6x_unet3d_l1_psis", [0], ("sampling.pattern=psis", "model.name=unet3d_l1", "model.base_channels=24", "model.dc_mode=none", "loss.use_nll=false", "data.low_photon_reduction=6.0")),
+        ("lp6x_unet3d_l1_psis", [0], ("sampling.pattern=psis", "model.name=unet3d_l1", "model.base_channels=24", "model.dc_mode=none", *pure_l1, "data.low_photon_reduction=6.0")),
         ("lp6x_ad_recon_pg_dc", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=pg_soft", "data.low_photon_reduction=6.0")),
         ("lp6x_ad_recon_hard_dc", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=hard", "data.low_photon_reduction=6.0")),
         ("lp6x_ad_recon_no_dc", [0], ("sampling.pattern=psis", "model.name=ad_recon_func", "model.dc_mode=none", "data.low_photon_reduction=6.0")),
@@ -60,8 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--worker-idx", type=int, default=0)
     p.add_argument("--num-workers", type=int, default=1)
     p.add_argument("--updates", type=int, default=4000)
-    p.add_argument("--batch-size", type=int, default=2)
-    p.add_argument("--grad-accum", type=int, default=4)
+    p.add_argument("--batch-size", type=int, default=1)
+    p.add_argument("--grad-accum", type=int, default=8)
     p.add_argument("--out-root", type=Path, default=paths["runs"] / "phase2_neurofinder")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--min-free-mb", type=int, default=6000, help="Do not launch a job until this physical GPU headroom is available")
@@ -83,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     env["PYTHONUNBUFFERED"] = "1"
+    env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     failed = 0
     for job in assigned:
         run_dir = out_root / job.run_name
@@ -97,10 +99,21 @@ def main(argv: list[str] | None = None) -> int:
         for override in job.overrides:
             cmd.extend(["--set", override])
         log_path = log_dir / f"{job.run_name}.log"
-        print(f"START GPU{args.gpu} {job.run_name}", flush=True)
-        with log_path.open("a", encoding="utf-8") as log:
-            proc = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, check=False)
-        if proc.returncode != 0 or not (run_dir / "summary.json").exists():
+        proc = None
+        for attempt in range(3):
+            print(f"START GPU{args.gpu} {job.run_name} attempt={attempt + 1}", flush=True)
+            with log_path.open("a", encoding="utf-8") as log:
+                log.write(f"\n=== attempt {attempt + 1} ===\n")
+                proc = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, check=False)
+            if proc.returncode == 0 and (run_dir / "summary.json").exists():
+                break
+            log_text = log_path.read_text(encoding="utf-8", errors="replace")[-16_384:]
+            oom = "out of memory" in log_text.lower() or "cuda error: out of memory" in log_text.lower()
+            if not oom or attempt == 2:
+                break
+            print(f"OOM {job.run_name}; waiting before retry", flush=True)
+            time.sleep(max(30, int(args.poll_sec)))
+        if proc is None or proc.returncode != 0 or not (run_dir / "summary.json").exists():
             failed += 1
             print(f"FAIL {job.run_name}; see {log_path}", flush=True)
         else:

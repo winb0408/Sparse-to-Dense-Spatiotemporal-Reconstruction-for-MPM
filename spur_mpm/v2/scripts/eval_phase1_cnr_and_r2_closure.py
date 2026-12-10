@@ -187,6 +187,7 @@ def evaluate_dataset(
     out_fig_dir: Path,
     arms: list[str],
     max_volumes: int | None,
+    window_d_override: int | None = None,
 ) -> dict[str, Any]:
     records = json.loads(records_path.read_text(encoding="utf-8"))["records"]
     split = json.loads(split_path.read_text(encoding="utf-8"))
@@ -195,6 +196,9 @@ def evaluate_dataset(
     pattern = "staggered_yz" if name == "dryad_3p" else "staggered_yz"
     spec = SamplingSpecV2(axes="ZYX", pattern=pattern, ky=2, kz=2)
     window_d, overlap_d = ((32, 8) if name == "dryad_3p" else (16, 4))
+    if window_d_override is not None:
+        window_d = min(window_d, int(window_d_override))
+        overlap_d = min(overlap_d, max(0, window_d // 4))
     for fold in split["folds"]:
         train_recs = [by_id[x] for x in fold["train"]]
         val_recs = [by_id[x] for x in fold["val"]]
@@ -303,6 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fig-dir", type=Path, default=paths["figures"] / "phase1_cnr_r2")
     p.add_argument("--arms", default="unet3d_l1_staggered,ad_recon_staggered_pg")
     p.add_argument("--max-volumes", type=int, default=None)
+    p.add_argument("--window-d", type=int, default=None, help="Override inference tile depth to reduce peak memory")
     p.add_argument("--dataset", choices=("all", "dryad", "minivess"), default="all")
     args = p.parse_args(argv)
     device = resolve_v2_device({"run": {"device": args.device}}, purpose="phase1_cnr_r2_closure")
@@ -313,9 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
     datasets = []
     if args.dataset in ("all", "dryad") and args.dryad_records.exists() and args.dryad_split.exists():
-        datasets.append(evaluate_dataset(name="dryad_3p", records_path=args.dryad_records, split_path=args.dryad_split, runs_dir=args.dryad_runs, device=device, out_fig_dir=fig_dir, arms=arms, max_volumes=args.max_volumes))
+        datasets.append(evaluate_dataset(name="dryad_3p", records_path=args.dryad_records, split_path=args.dryad_split, runs_dir=args.dryad_runs, device=device, out_fig_dir=fig_dir, arms=arms, max_volumes=args.max_volumes, window_d_override=args.window_d))
     if args.dataset in ("all", "minivess") and args.minivess_records.exists() and args.minivess_split.exists():
-        datasets.append(evaluate_dataset(name="minivess", records_path=args.minivess_records, split_path=args.minivess_split, runs_dir=args.minivess_runs, device=device, out_fig_dir=fig_dir, arms=arms, max_volumes=args.max_volumes))
+        datasets.append(evaluate_dataset(name="minivess", records_path=args.minivess_records, split_path=args.minivess_split, runs_dir=args.minivess_runs, device=device, out_fig_dir=fig_dir, arms=arms, max_volumes=args.max_volumes, window_d_override=args.window_d))
     # Keep CNR/coverage outputs in their own namespace.  The canonical fig3
     # files remain the multi-panel pseudocolor figures and are redrawn by the
     # dedicated Phase 1 plotting scripts after this evaluator completes.

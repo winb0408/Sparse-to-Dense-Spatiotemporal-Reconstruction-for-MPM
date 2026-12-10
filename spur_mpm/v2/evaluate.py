@@ -67,6 +67,8 @@ def infer_tiled_axis0(
     overlap_d: int = 8,
     voxel_um: tuple[float, float, float] = (1.0, 1.0, 1.0),
     amp: bool = True,
+    alpha_override: float | torch.Tensor | None = None,
+    read_var_override: float | torch.Tensor | None = None,
 ) -> dict[str, np.ndarray]:
     """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array."""
     model.eval()
@@ -119,7 +121,11 @@ def infer_tiled_axis0(
 
         use_autocast = amp and device.type == "cuda" and p_dtype == torch.float32
         with torch.autocast(device_type=device.type, enabled=use_autocast):
-            out = model(y_t, m_t, i0_t, dist_t, cond=cond_t)
+            out = model(
+                y_t, m_t, i0_t, dist_t, cond=cond_t,
+                alpha_override=alpha_override,
+                read_var_override=read_var_override,
+            )
 
         mu_tile = out["mu"].float().squeeze(0).squeeze(0).cpu().numpy()
         var_tile = out["var"].float().squeeze(0).squeeze(0).cpu().numpy()
