@@ -122,27 +122,41 @@ def _infer_one(
 
 
 def _plot_cnr(rows: list[dict[str, Any]], out_path: Path, title: str) -> None:
-    labels = ["Dense Ref", "I0 staggered", "I0 + opt Gauss", "Model"]
-    keys = ["dense", "i0_staggered", "i0_gauss", "model"]
-    vals = [float(np.nanmedian([r["cnr"][k]["cnr_vessel_bg"] for r in rows])) for k in keys]
-    fig, (ax, ax_cov) = plt.subplots(1, 2, figsize=(10.2, 3.6), constrained_layout=True)
-    ax.bar(labels, vals, color=["#667085", "#A0AEC0", "#4C78A8", "#D95F02"], width=0.62)
-    ax.set_ylabel("Vessel CNR (background σ)")
-    ax.set_title("Reference-anchored CNR")
-    ax.grid(axis="y", alpha=0.22)
-    ax.spines[["top", "right"]].set_visible(False)
-    grid = rows[0].get("coverage", {}).get("grid", [])
-    if grid:
-        x = [float(r["target_coverage"]) * 100.0 for r in grid]
-        y = [float(r["picp"]) * 100.0 for r in grid]
-        ax_cov.plot(x, y, "o-", color="#0072B2", label="Mondrian PICP")
-        ax_cov.plot([80, 100], [80, 100], "--", color="#667085", label="nominal")
-        ax_cov.legend(frameon=False, fontsize=8)
-        ax_cov.set(xlabel="Nominal coverage (%)", ylabel="Observed PICP (%)", title="FG/BG conformal coverage")
-    else:
-        ax_cov.text(0.5, 0.5, "coverage unavailable", ha="center", va="center", transform=ax_cov.transAxes)
-    ax_cov.grid(alpha=0.22)
-    ax_cov.spines[["top", "right"]].set_visible(False)
+    """Plot reference-anchored CNR with one small multiple per dataset.
+
+    Baseline rows are deduplicated by fold/sample because each sample has one
+    copy per model arm.  Model bars retain their arm identity, so the canonical
+    figure never combines Dryad and MiniVess or silently overwrites one arm.
+    """
+    labels = ["Dense Ref", "I0", "I0+Gauss", "UNet3D-L1", "AD-Recon-Ens3"]
+    colors = ["#667085", "#A0AEC0", "#4C78A8", "#59A14F", "#D95F02"]
+    dataset_order = ["dryad_3p", "minivess"]
+    present = {str(r.get("dataset", "unknown")) for r in rows}
+    datasets = [d for d in dataset_order if d in present] or sorted(present)
+    fig, axes = plt.subplots(1, len(datasets), figsize=(5.2 * len(datasets), 3.8), squeeze=False, constrained_layout=True)
+    for col, dataset in enumerate(datasets):
+        ax = axes[0, col]
+        ds_rows = [r for r in rows if str(r.get("dataset", "unknown")) == dataset]
+        unique = {(int(r.get("fold", -1)), str(r.get("sample_id"))): r for r in ds_rows}
+        unique_rows = list(unique.values())
+        vals = []
+        for key in ("dense", "i0_staggered", "i0_gauss"):
+            vals.append(float(np.nanmedian([r["cnr"][key]["cnr_vessel_bg"] for r in unique_rows])))
+        for arm_name in ("unet3d_l1_staggered", "ad_recon_staggered_pg_ens3", "ad_recon_staggered_notopo_ens3"):
+            arm_rows = [r for r in ds_rows if str(r.get("arm")) == arm_name]
+            if arm_rows:
+                vals.append(float(np.nanmedian([r["cnr"]["model"]["cnr_vessel_bg"] for r in arm_rows])))
+            else:
+                vals.append(float("nan"))
+        x = np.arange(len(labels), dtype=float)
+        valid = np.isfinite(vals)
+        ax.bar(x[valid], np.asarray(vals)[valid], color=np.asarray(colors)[valid], width=0.68, label="Vessel CNR")
+        ax.set_xticks(x, labels, rotation=24, ha="right")
+        ax.set_ylabel("Vessel CNR (background σ)")
+        ax.set_title("Dryad 3P" if dataset == "dryad_3p" else "MiniVess")
+        ax.grid(axis="y", alpha=0.22)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle(title)
     fig.savefig(out_path, dpi=220)
     plt.close(fig)
@@ -243,13 +257,13 @@ def evaluate_dataset(
             sigma = _choose_gauss_sigma(i0, ref, spec_item["mask"])
             i0_gauss = gaussian_smooth_baseline(i0, sigma)
             voxel_um = tuple(item["voxel_um"])
-            cnr = {"dense": _structural_cnr(ref, ref_mask, voxel_um=voxel_um), "i0_staggered": _structural_cnr(i0, ref_mask, voxel_um=voxel_um), "i0_gauss": _structural_cnr(i0_gauss, ref_mask, voxel_um=voxel_um)}
+            cnr_base = {"dense": _structural_cnr(ref, ref_mask, voxel_um=voxel_um), "i0_staggered": _structural_cnr(i0, ref_mask, voxel_um=voxel_um), "i0_gauss": _structural_cnr(i0_gauss, ref_mask, voxel_um=voxel_um)}
             for arm, models in arm_models.items():
                 pred = _infer_ensemble(
                     models, ref, spec, device,
                     voxel_um=tuple(item["voxel_um"]), window_d=window_d, overlap_d=overlap_d,
                 )
-                cnr["model"] = _structural_cnr(pred["mu"], ref_mask, voxel_um=voxel_um)
+                arm_cnr = {**cnr_base, "model": _structural_cnr(pred["mu"], ref_mask, voxel_um=voxel_um)}
                 calib = arm_calib.get(arm)
                 if calib is None:
                     continue
@@ -259,7 +273,7 @@ def evaluate_dataset(
                 unc = {"fg": unc_fg, "bg": unc_bg, "fg_picp": unc_fg["picp"], "bg_picp": unc_bg["picp"], "fg_ece": unc_fg["ece"], "bg_ece": unc_bg["ece"]}
                 cal_mu, cal_var, cal_target = arm_cal_data[arm]
                 coverage = evaluate_coverage_grid(pred["mu"], pred["var"], ref, calibration_pred_mean=cal_mu, calibration_pred_var=cal_var, calibration_target=cal_target)
-                rows.append({"fold": int(fold["fold"]), "sample_id": item["sample_id"], "arm": arm, "cnr": cnr, "coverage": coverage, "picp90": float(np.mean((ref >= lo) & (ref <= hi))), "fg_ece": float(unc["fg_ece"]), "bg_ece": float(unc["bg_ece"]), "fg_picp90": float(unc["fg_picp"]), "bg_picp90": float(unc["bg_picp"]), "uncertainty": unc, "calibration": calib.to_dict()})
+                rows.append({"dataset": name, "fold": int(fold["fold"]), "sample_id": item["sample_id"], "arm": arm, "cnr": arm_cnr, "coverage": coverage, "picp90": float(np.mean((ref >= lo) & (ref <= hi))), "fg_ece": float(unc["fg_ece"]), "bg_ece": float(unc["bg_ece"]), "fg_picp90": float(unc["fg_picp"]), "bg_picp90": float(unc["bg_picp"]), "uncertainty": unc, "calibration": calib.to_dict()})
         fold_rows.extend(rows)
         if rows:
             for arm in sorted({str(r["arm"]) for r in rows}):
@@ -314,11 +328,27 @@ def main(argv: list[str] | None = None) -> int:
     for ds in datasets:
         lines.append(f"## {ds['dataset']}")
         for arm, row in ds["arms"].items():
-            fg_ece_vals = [float(r.get("fg_ece", np.nan)) for r in ds.get("rows", []) if r.get("arm") == arm and np.isfinite(float(r.get("fg_ece", np.nan)))]
-            fg_ece = float(np.mean(fg_ece_vals)) if fg_ece_vals else float("nan")
-            lines.append(f"- `{arm}`: n={row['n']}, PICP@90={row['picp90']:.4f}, FG-ECE={fg_ece:.4f}")
+            arm_rows = [r for r in ds.get("rows", []) if r.get("arm") == arm]
+            mean_metric = lambda key: float(np.nanmean([float(r.get(key, np.nan)) for r in arm_rows])) if arm_rows else float("nan")
+            lines.append(
+                f"- `{arm}`: n={row['n']}, PICP@90={row['picp90']:.4f}, "
+                f"FG-PICP@90={mean_metric('fg_picp90'):.4f}, BG-PICP@90={mean_metric('bg_picp90'):.4f}, "
+                f"FG-ECE={mean_metric('fg_ece'):.4f}, BG-ECE={mean_metric('bg_ece'):.4f}"
+            )
             for k, vals in row["cnr"].items():
                 lines.append(f"  - {k}: vessel-bg={vals['cnr_vessel_bg']:.4f}±{vals['cnr_vessel_bg_std']:.4f}; vessel-pool={vals['cnr_vessel_pool']:.4f}±{vals['cnr_vessel_pool_std']:.4f}")
+            # Preserve the depth-stratified CNR already computed in JSON, rather
+            # than replacing it with a pooled statistic in the human report.
+            strata: dict[str, list[float]] = {}
+            for sample in arm_rows:
+                for stratum, value in sample["cnr"]["model"].get("depth_strata", {}).items():
+                    v = float(value.get("cnr_vessel_bg", np.nan))
+                    if np.isfinite(v):
+                        strata.setdefault(stratum, []).append(v)
+            if strata:
+                lines.append("  - model depth-strata vessel-bg: " + "; ".join(
+                    f"{s}={float(np.mean(vs)):.4f}±{float(np.std(vs)):.4f}" for s, vs in sorted(strata.items())
+                ))
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     # Keep the two canonical Phase 1 reports explicit about the R2 closure
     # semantics instead of silently replacing their R1 metrics.
