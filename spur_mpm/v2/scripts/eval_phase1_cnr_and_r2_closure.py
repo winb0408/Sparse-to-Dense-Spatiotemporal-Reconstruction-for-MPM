@@ -289,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fig-dir", type=Path, default=paths["figures"] / "phase1_cnr_r2")
     p.add_argument("--arms", default="unet3d_l1_staggered,ad_recon_staggered_pg")
     p.add_argument("--max-volumes", type=int, default=None)
+    p.add_argument("--dataset", choices=("all", "dryad", "minivess"), default="all")
     args = p.parse_args(argv)
     device = resolve_v2_device({"run": {"device": args.device}}, purpose="phase1_cnr_r2_closure")
     out_json = assert_v2_writable_path(args.out_json)
@@ -297,9 +298,9 @@ def main(argv: list[str] | None = None) -> int:
     fig_dir.mkdir(parents=True, exist_ok=True)
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
     datasets = []
-    if args.dryad_records.exists() and args.dryad_split.exists():
+    if args.dataset in ("all", "dryad") and args.dryad_records.exists() and args.dryad_split.exists():
         datasets.append(evaluate_dataset(name="dryad_3p", records_path=args.dryad_records, split_path=args.dryad_split, runs_dir=args.dryad_runs, device=device, out_fig_dir=fig_dir, arms=arms, max_volumes=args.max_volumes))
-    if args.minivess_records.exists() and args.minivess_split.exists():
+    if args.dataset in ("all", "minivess") and args.minivess_records.exists() and args.minivess_split.exists():
         datasets.append(evaluate_dataset(name="minivess", records_path=args.minivess_records, split_path=args.minivess_split, runs_dir=args.minivess_runs, device=device, out_fig_dir=fig_dir, arms=arms, max_volumes=args.max_volumes))
     # Keep CNR/coverage outputs in their own namespace.  The canonical fig3
     # files remain the multi-panel pseudocolor figures and are redrawn by the
