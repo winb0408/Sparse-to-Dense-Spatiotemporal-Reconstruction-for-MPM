@@ -47,3 +47,7 @@
 - 相邻偶/奇 Z 层成对 XY 伪彩重建（`inferno`）与冻结 3D 分割评估器 TP/FN/FP 拓扑叠加：[fig1_minivess_xy_pseudocolor_and_gt_topology.png](../../figures/v2/phase1_minivess/fig1_minivess_xy_pseudocolor_and_gt_topology.png)
 - 5-Fold（70 例）Gate 1 定量汇总图（含 `I0_staggered_yz`、`Oracle_Dense_Ref` 上限线与全项误差棒）：[fig2_minivess_gate1_summary.png](../../figures/v2/phase1_minivess/fig2_minivess_gate1_summary.png)
 - U-Calib 校准不确定性伪彩图（`√(τ·var+ε)` + FG-only Risk–Coverage 对比水平随机与强度平凡基线）：[fig3_minivess_ucalib_pseudocolor_and_audit.png](../../figures/v2/phase1_minivess/fig3_minivess_ucalib_pseudocolor_and_audit.png)
+
+## R2-04/R2-05 closure addendum
+
+This addendum is a zero-retraining post-processing evaluation. Vessel CNR is reported for the expert/reference-defined ROI and is always paired with `Dense Ref` and `I0 + opt Gauss`; no predicted output is used for ROI selection. Conformal FG/BG membership is defined by reconstructed mean $\hat\mu$ and is reported separately from GT-stratified diagnostics. Coverage is evaluated on the complete 100/95/90/85/80% grid, including `trivial_risk_at_90`.

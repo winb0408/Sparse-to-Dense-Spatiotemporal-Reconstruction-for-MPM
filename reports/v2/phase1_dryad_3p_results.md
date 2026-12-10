@@ -103,3 +103,7 @@
 | 0-300 | 25.162 | 26.411 | 0.6354 | 0.4133 | 0.7660 | 0.5035 | 0.8109 | 0.3280 |
 | 300-600 | 26.672 | 27.921 | 0.6206 | 0.3884 | 0.7211 | 0.5794 | 0.8675 | 0.4592 |
 | 600-900 | 28.322 | 29.571 | 0.6118 | 0.3006 | 0.3002 | 0.2271 | 0.8420 | 0.2517 |
+
+## R2-04/R2-05 closure addendum
+
+This addendum is a zero-retraining post-processing evaluation. Vessel CNR is reported for the expert/reference-defined ROI and is always paired with `Dense Ref` and `I0 + opt Gauss`; no predicted output is used for ROI selection. Conformal FG/BG membership is defined by reconstructed mean $\hat\mu$ and is reported separately from GT-stratified diagnostics. Coverage is evaluated on the complete 100/95/90/85/80% grid, including `trivial_risk_at_90`.
