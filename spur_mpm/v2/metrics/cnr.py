@@ -16,6 +16,7 @@ from scipy import ndimage
 
 __all__ = [
     "annulus_excluding_rois",
+    "precompute_vessel_annulus",
     "cnr_spat_bg",
     "cnr_spat_pool",
     "cnr_temp",
@@ -108,11 +109,37 @@ def cnr_gt_err(pred_trace: np.ndarray, clean_trace: np.ndarray) -> float:
     return _safe_ratio(float(np.percentile(g, 99.5) - np.percentile(g, 20.0)), err)
 
 
-def cnr_vessel_bg(frame: np.ndarray, vessel_mask: np.ndarray, *, inner_px: float = 2.0, outer_px: float = 8.0, all_vessel_mask: np.ndarray | None = None) -> float:
-    """Structural vessel-vs-local-background CNR."""
+def precompute_vessel_annulus(
+    vessel_mask: np.ndarray,
+    *,
+    inner_px: float = 2.0,
+    outer_px: float = 8.0,
+    all_vessel_mask: np.ndarray | None = None,
+) -> np.ndarray:
+    """Precompute the perivascular annulus mask once so multiple arms reuse it."""
     ring = _disk_annulus(vessel_mask, inner_px, outer_px)
     if all_vessel_mask is not None:
         ring &= ~np.asarray(all_vessel_mask, dtype=bool)
+    return ring
+
+
+def cnr_vessel_bg(
+    frame: np.ndarray,
+    vessel_mask: np.ndarray,
+    *,
+    inner_px: float = 2.0,
+    outer_px: float = 8.0,
+    all_vessel_mask: np.ndarray | None = None,
+    ring_mask: np.ndarray | None = None,
+) -> float:
+    """Structural vessel-vs-local-background CNR."""
+    ring = (
+        np.asarray(ring_mask, dtype=bool)
+        if ring_mask is not None
+        else precompute_vessel_annulus(
+            vessel_mask, inner_px=inner_px, outer_px=outer_px, all_vessel_mask=all_vessel_mask
+        )
+    )
     x = np.asarray(frame, dtype=np.float64)
     fg, bg = x[np.asarray(vessel_mask, dtype=bool)], x[ring]
     if fg.size == 0 or bg.size < 2:
@@ -120,11 +147,23 @@ def cnr_vessel_bg(frame: np.ndarray, vessel_mask: np.ndarray, *, inner_px: float
     return _safe_ratio(float(np.mean(fg) - np.mean(bg)), float(np.std(bg, ddof=1)))
 
 
-def cnr_vessel_pool(frame: np.ndarray, vessel_mask: np.ndarray, *, inner_px: float = 2.0, outer_px: float = 8.0, all_vessel_mask: np.ndarray | None = None) -> float:
+def cnr_vessel_pool(
+    frame: np.ndarray,
+    vessel_mask: np.ndarray,
+    *,
+    inner_px: float = 2.0,
+    outer_px: float = 8.0,
+    all_vessel_mask: np.ndarray | None = None,
+    ring_mask: np.ndarray | None = None,
+) -> float:
     """Structural pooled vessel CNR, including foreground variance penalty."""
-    ring = _disk_annulus(vessel_mask, inner_px, outer_px)
-    if all_vessel_mask is not None:
-        ring &= ~np.asarray(all_vessel_mask, dtype=bool)
+    ring = (
+        np.asarray(ring_mask, dtype=bool)
+        if ring_mask is not None
+        else precompute_vessel_annulus(
+            vessel_mask, inner_px=inner_px, outer_px=outer_px, all_vessel_mask=all_vessel_mask
+        )
+    )
     x = np.asarray(frame, dtype=np.float64)
     fg, bg = x[np.asarray(vessel_mask, dtype=bool)], x[ring]
     if fg.size < 2 or bg.size < 2:
@@ -178,9 +217,25 @@ def compute_neurofinder_cnr(
     return {"all": summarize(rows), "curated": summarize([r for r in rows if int(r["roi_index"]) in selected]), "roi_rows": rows, "curated_indices": sorted(selected)}
 
 
-def compute_vessel_cnr(frame: np.ndarray, vessel_mask: np.ndarray, *, inner_px: float = 2.0, outer_px: float = 8.0) -> dict[str, float]:
+def compute_vessel_cnr(
+    frame: np.ndarray,
+    vessel_mask: np.ndarray,
+    *,
+    inner_px: float = 2.0,
+    outer_px: float = 8.0,
+    ring_mask: np.ndarray | None = None,
+) -> dict[str, float]:
     """Return both structural CNR variants for one GT-defined ROI."""
-    return {"cnr_vessel_bg": cnr_vessel_bg(frame, vessel_mask, inner_px=inner_px, outer_px=outer_px, all_vessel_mask=vessel_mask), "cnr_vessel_pool": cnr_vessel_pool(frame, vessel_mask, inner_px=inner_px, outer_px=outer_px, all_vessel_mask=vessel_mask)}
+    vm = np.asarray(vessel_mask, dtype=bool)
+    ring = (
+        np.asarray(ring_mask, dtype=bool)
+        if ring_mask is not None
+        else precompute_vessel_annulus(vm, inner_px=inner_px, outer_px=outer_px, all_vessel_mask=vm)
+    )
+    return {
+        "cnr_vessel_bg": cnr_vessel_bg(frame, vm, ring_mask=ring),
+        "cnr_vessel_pool": cnr_vessel_pool(frame, vm, ring_mask=ring),
+    }
 
 
 def load_curated_cnr_rois(path: str | Path) -> dict[str, Any]:

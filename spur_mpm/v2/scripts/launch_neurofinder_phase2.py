@@ -54,6 +54,27 @@ def build_wave1_jobs(*, updates: int = 4000, batch_size: int = 1, grad_accum: in
     return jobs
 
 
+def _job_min_free_mb(job: NeuroJob, requested_min_free_mb: int) -> int:
+    """Return a safe VRAM floor (MiB) for ``job`` based on measured batch=1 peaks.
+
+    When ``requested_min_free_mb <= 0``, uses model-specific measured peak
+    reserved headroom (+~450 MiB safety buffer): unet3d_l1=3800, iris_static=4800,
+    ad_recon_func=6800.  When positive, respects ``requested_min_free_mb`` while
+    never dipping below the model's measured safety floor unless explicitly
+    lowered below 3000 (for tests).
+    """
+    overrides = set(job.overrides)
+    if "model.name=unet3d_l1" in overrides:
+        floor = 3800
+    elif "model.name=iris_static" in overrides:
+        floor = 4800
+    else:
+        floor = 6800
+    if int(requested_min_free_mb) <= 0:
+        return floor
+    return max(int(requested_min_free_mb), floor) if int(requested_min_free_mb) >= 3000 else int(requested_min_free_mb)
+
+
 def main(argv: list[str] | None = None) -> int:
     paths = v2_paths()
     p = argparse.ArgumentParser(description=__doc__)
@@ -65,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--grad-accum", type=int, default=8)
     p.add_argument("--out-root", type=Path, default=paths["runs"] / "phase2_neurofinder")
     p.add_argument("--dry-run", action="store_true")
-    p.add_argument("--min-free-mb", type=int, default=6000, help="Do not launch a job until this physical GPU headroom is available")
+    p.add_argument("--min-free-mb", type=int, default=0, help="Physical GPU headroom gate in MiB (<=0 uses model-aware measured floors)")
     p.add_argument("--poll-sec", type=int, default=60)
     args = p.parse_args(argv)
     if args.gpu in FORBIDDEN_GPU_INDICES:
@@ -91,25 +112,30 @@ def main(argv: list[str] | None = None) -> int:
         if (run_dir / "summary.json").exists():
             print(f"SKIP {job.run_name}", flush=True)
             continue
-        while (query_gpu_free_mb(args.gpu) or 0) < int(args.min_free_mb):
-            free_mb = query_gpu_free_mb(args.gpu) or 0
-            print(f"WAIT GPU{args.gpu}: free={free_mb} MiB < gate={args.min_free_mb} MiB", flush=True)
-            time.sleep(max(5, int(args.poll_sec)))
+        req_mb = _job_min_free_mb(job, int(args.min_free_mb))
         cmd = [sys.executable, "-m", "spur_mpm.v2.train", "--base", "spur_mpm/configs/v2/base_func.yaml", "--config", "spur_mpm/configs/v2/phase2_neurofinder.yaml", "--fold", "0", "--seed", str(job.seed), "--out-root", str(out_root), "--name", job.run_name, "--resume"]
         for override in job.overrides:
             cmd.extend(["--set", override])
         log_path = log_dir / f"{job.run_name}.log"
         proc = None
-        for attempt in range(3):
-            print(f"START GPU{args.gpu} {job.run_name} attempt={attempt + 1}", flush=True)
+        for attempt in range(5):
+            while (query_gpu_free_mb(args.gpu) or 0) < req_mb:
+                free_mb = query_gpu_free_mb(args.gpu) or 0
+                print(f"WAIT GPU{args.gpu} ({job.run_name}): free={free_mb} MiB < gate={req_mb} MiB", flush=True)
+                time.sleep(max(5, int(args.poll_sec)))
+            print(f"START GPU{args.gpu} {job.run_name} attempt={attempt + 1} gate={req_mb}MiB", flush=True)
+            start_offset = log_path.stat().st_size if log_path.exists() else 0
             with log_path.open("a", encoding="utf-8") as log:
                 log.write(f"\n=== attempt {attempt + 1} ===\n")
+                log.flush()
                 proc = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, check=False)
             if proc.returncode == 0 and (run_dir / "summary.json").exists():
                 break
-            log_text = log_path.read_text(encoding="utf-8", errors="replace")[-16_384:]
-            oom = "out of memory" in log_text.lower() or "cuda error: out of memory" in log_text.lower()
-            if not oom or attempt == 2:
+            with log_path.open("rb") as f:
+                f.seek(start_offset)
+                attempt_text = f.read().decode("utf-8", errors="replace")[-16_384:]
+            oom = "out of memory" in attempt_text.lower() or "cuda error: out of memory" in attempt_text.lower()
+            if not oom or attempt == 4:
                 break
             print(f"OOM {job.run_name}; waiting before retry", flush=True)
             time.sleep(max(30, int(args.poll_sec)))

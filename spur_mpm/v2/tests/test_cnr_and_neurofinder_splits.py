@@ -11,7 +11,14 @@ import pytest
 from spur_mpm.v2.data.audit import parse_neurofinder_mouse_id
 from spur_mpm.v2.scripts.launch_neurofinder_phase2 import build_wave1_jobs
 from spur_mpm.v2.data.splits import DataLeakageError, verify_protocol_no_leakage
-from spur_mpm.v2.metrics.cnr import cnr_gt_err, cnr_spat_bg, cnr_spat_pool, cnr_temp
+from spur_mpm.v2.metrics.cnr import (
+    cnr_gt_err,
+    cnr_spat_bg,
+    cnr_spat_pool,
+    cnr_temp,
+    compute_vessel_cnr,
+    precompute_vessel_annulus,
+)
 from spur_mpm.v2.uncertainty.calibration import (
     evaluate_coverage_grid,
     fit_mondrian_split_conformal,
@@ -71,3 +78,16 @@ def test_mondrian_conformal_and_coverage_grid():
     grid = evaluate_coverage_grid(mu, var, target)
     assert [r["target_coverage"] for r in grid["grid"]] == [1.0, 0.95, 0.9, 0.85, 0.8]
     assert "trivial_risk_at_90" in grid
+
+
+def test_precomputed_vessel_annulus_matches_direct_cnr():
+    rng = np.random.default_rng(11)
+    frame = rng.normal(0.0, 0.2, size=(64, 64)).astype(np.float32)
+    mask = np.zeros((64, 64), dtype=bool)
+    mask[20:44, 28:34] = True
+    frame[mask] += 1.5
+    direct = compute_vessel_cnr(frame, mask, inner_px=2.0, outer_px=8.0)
+    ring = precompute_vessel_annulus(mask, inner_px=2.0, outer_px=8.0, all_vessel_mask=mask)
+    cached = compute_vessel_cnr(frame, mask, ring_mask=ring)
+    assert np.isclose(direct["cnr_vessel_bg"], cached["cnr_vessel_bg"], rtol=1e-12, atol=1e-12)
+    assert np.isclose(direct["cnr_vessel_pool"], cached["cnr_vessel_pool"], rtol=1e-12, atol=1e-12)

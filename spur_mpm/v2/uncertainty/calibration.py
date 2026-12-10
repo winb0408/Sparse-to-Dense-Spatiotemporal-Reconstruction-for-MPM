@@ -197,33 +197,88 @@ def evaluate_coverage_grid(
     calibration_pred_mean: np.ndarray | None = None,
     calibration_pred_var: np.ndarray | None = None,
     calibration_target: np.ndarray | None = None,
+    max_rank_samples: int = 200_000,
 ) -> dict[str, object]:
     """Evaluate conformal PICP over the complete requested coverage grid."""
-    mu = np.asarray(pred_mean, dtype=np.float64)
-    var = np.asarray(pred_var, dtype=np.float64)
-    y = np.asarray(target, dtype=np.float64)
-    sel = np.ones(mu.shape, dtype=bool) if mask is None else np.asarray(mask, dtype=bool)
-    cal_mu = mu if calibration_pred_mean is None else np.asarray(calibration_pred_mean, dtype=np.float64).ravel()
-    cal_var = var if calibration_pred_var is None else np.asarray(calibration_pred_var, dtype=np.float64).ravel()
-    cal_y = y if calibration_target is None else np.asarray(calibration_target, dtype=np.float64).ravel()
-    cal_sel = np.ones(cal_mu.shape, dtype=bool)
-    rows: list[dict[str, float]] = []
-    for coverage in coverages:
-        cov = float(coverage)
-        if cov >= 1.0:
-            # The finite-sample 100% entry is a transparent max-residual bound.
-            alpha = min(0.999999, 1.0 / max(int(cal_sel.sum()), 1))
-        else:
-            alpha = 1.0 - cov
-        cal = fit_split_conformal(cal_mu[cal_sel], cal_var[cal_sel], cal_y[cal_sel], alpha=alpha)
-        lo, hi, _ = predict_interval(mu, var, cal)
-        inside = sel & (y >= lo) & (y <= hi)
-        rows.append({"target_coverage": cov, "picp": float(np.mean(inside[sel])) if np.any(sel) else float("nan"), "q_conformal": float(cal.q_conformal), "tau": float(cal.tau), "mean_width": float(np.mean((hi - lo)[sel])) if np.any(sel) else float("nan")})
+    mu_raw = np.asarray(pred_mean, dtype=np.float32)
+    var_raw = np.maximum(np.asarray(pred_var, dtype=np.float32), np.float32(0.0))
+    y_raw = np.asarray(target, dtype=np.float32)
+
+    if mask is None:
+        mu_s = mu_raw.ravel()
+        var_s = var_raw.ravel()
+        y_s = y_raw.ravel()
+    else:
+        sel = np.asarray(mask, dtype=bool)
+        mu_s = mu_raw[sel]
+        var_s = var_raw[sel]
+        y_s = y_raw[sel]
+
+    cal_mu = np.asarray(pred_mean if calibration_pred_mean is None else calibration_pred_mean, dtype=np.float64).ravel()
+    cal_var = np.maximum(
+        np.asarray(pred_var if calibration_pred_var is None else calibration_pred_var, dtype=np.float64).ravel(),
+        0.0,
+    )
+    cal_y = np.asarray(target if calibration_target is None else calibration_target, dtype=np.float64).ravel()
+    n_cal = int(cal_mu.size)
+    if n_cal < 2:
+        raise ValueError(f"Need at least 2 calibration samples, got {n_cal}")
+
+    eps = 1e-6
+    tau = fit_variance_scale(cal_mu, cal_var, cal_y, eps=eps)
+    cal_scores = np.abs(cal_mu - cal_y) / np.sqrt(tau * cal_var + eps)
+
+    cov_list = [float(c) for c in coverages]
+    q_list: list[float] = []
+    for cov in cov_list:
+        alpha = min(0.999999, 1.0 / max(n_cal, 1)) if cov >= 1.0 else (1.0 - cov)
+        level = min(1.0, float(np.ceil((n_cal + 1) * (1.0 - alpha)) / n_cal))
+        q_list.append(float(np.quantile(cal_scores, level, method="higher")))
+
+    n_eval = int(mu_s.size)
+    if n_eval == 0:
+        rows = [
+            {"target_coverage": cov, "picp": float("nan"), "q_conformal": q, "tau": float(tau), "mean_width": float("nan")}
+            for cov, q in zip(cov_list, q_list)
+        ]
+        return {"grid": rows, "trivial_risk_at_90": float("nan"), "trivial_aurc": float("nan")}
+
+    sigma_cal = np.sqrt(np.float32(tau) * var_s + np.float32(eps)).astype(np.float32)
+    mean_sigma = float(np.mean(sigma_cal, dtype=np.float64))
+    abs_err = np.abs(y_s - mu_s)
+    ratio = abs_err / np.maximum(sigma_cal, np.float32(1e-30))
+
+    # Single-pass exact empirical CDF for all conformal thresholds simultaneously.
+    order = np.argsort(q_list)
+    qs_sorted = np.asarray([q_list[i] for i in order], dtype=np.float32)
+    counts = np.bincount(np.searchsorted(qs_sorted, ratio, side="left"), minlength=len(qs_sorted) + 1)
+    cum = np.cumsum(counts[:-1], dtype=np.float64) / float(n_eval)
+    picps = [0.0] * len(q_list)
+    for sorted_pos, orig_idx in enumerate(order):
+        picps[int(orig_idx)] = float(cum[sorted_pos])
+
+    rows = [
+        {
+            "target_coverage": cov,
+            "picp": picp,
+            "q_conformal": q,
+            "tau": float(tau),
+            "mean_width": float(2.0 * q * mean_sigma),
+        }
+        for cov, q, picp in zip(cov_list, q_list, picps)
+    ]
+
     # The requested trivial-risk anchor is the selective squared error of the
     # intensity uncertainty proxy at the 90% coverage operating point.
-    err = np.abs(mu - y)
-    trivial = np.sqrt(np.maximum(mu, 0.0) + 1e-8)
-    rc = risk_coverage_curve(err[sel], trivial[sel]) if np.any(sel) else {"risk_at_90": float("nan"), "aurc": float("nan")}
+    if n_eval > max_rank_samples:
+        step = max(1, n_eval // max_rank_samples)
+        ae_r = abs_err[::step].astype(np.float64)
+        mu_r = mu_s[::step].astype(np.float64)
+    else:
+        ae_r = abs_err.astype(np.float64)
+        mu_r = mu_s.astype(np.float64)
+    trivial_r = np.sqrt(np.maximum(mu_r, 0.0) + 1e-8)
+    rc = risk_coverage_curve(ae_r, trivial_r, compute_oracle=False)
     return {"grid": rows, "trivial_risk_at_90": float(rc["risk_at_90"]), "trivial_aurc": float(rc["aurc"])}
 
 
@@ -253,6 +308,7 @@ def risk_coverage_curve(
     uncertainties: np.ndarray,
     *,
     n_points: int = 50,
+    compute_oracle: bool = True,
 ) -> dict[str, object]:
     """Compute Risk-Coverage curve and Area Under Risk-Coverage (AURC).
 
@@ -266,8 +322,11 @@ def risk_coverage_curve(
         raise ValueError("abs_errors and uncertainties must be non-empty with equal size")
 
     # Oracle AURC (if uncertainty sorted errors perfectly)
-    oracle_sq = np.sort(err ** 2)
-    oracle_aurc = float(np.mean(np.cumsum(oracle_sq) / np.arange(1, n + 1, dtype=np.float64)))
+    if compute_oracle:
+        oracle_sq = np.sort(err ** 2)
+        oracle_aurc = float(np.mean(np.cumsum(oracle_sq) / np.arange(1, n + 1, dtype=np.float64)))
+    else:
+        oracle_aurc = float("nan")
 
     # Constant (or FP32 tile-blended constant) uncertainty: exact random-order expectation is flat
     # at mean squared error across all coverages (never truncate by array/Z-slice order or 1e-7 jitter!).
@@ -278,9 +337,11 @@ def risk_coverage_curve(
         return {
             "aurc": mean_sq,
             "oracle_aurc": oracle_aurc,
-            "e_aurc": mean_sq - oracle_aurc,
+            "e_aurc": (mean_sq - oracle_aurc) if compute_oracle else float("nan"),
             "risk_at_100": mean_sq,
+            "risk_at_95": mean_sq,
             "risk_at_90": mean_sq,
+            "risk_at_85": mean_sq,
             "risk_at_80": mean_sq,
             "coverages": cov_grid,
             "risks": risk_grid,
@@ -305,9 +366,11 @@ def risk_coverage_curve(
     return {
         "aurc": aurc,
         "oracle_aurc": oracle_aurc,
-        "e_aurc": aurc - oracle_aurc,
+        "e_aurc": (aurc - oracle_aurc) if compute_oracle else float("nan"),
         "risk_at_100": _risk_at(1.0),
+        "risk_at_95": _risk_at(0.95),
         "risk_at_90": _risk_at(0.9),
+        "risk_at_85": _risk_at(0.85),
         "risk_at_80": _risk_at(0.8),
         "coverages": cov_grid,
         "risks": risk_grid,
@@ -359,6 +422,10 @@ def _dilate_fg_inplane(fg_mask: np.ndarray, radius_px: int = 2) -> np.ndarray:
     return fg
 
 
+_ECE_LEVELS = np.linspace(0.1, 0.9, 9)
+_ECE_Z_THRESHOLDS = np.asarray([float(stats.norm.ppf(0.5 + 0.5 * p)) for p in _ECE_LEVELS], dtype=np.float64)
+
+
 def evaluate_uncertainty_calibration(
     pred_mean: np.ndarray,
     pred_var: np.ndarray,
@@ -373,35 +440,32 @@ def evaluate_uncertainty_calibration(
     max_rank_samples: int = 200_000,
 ) -> dict[str, float]:
     """Evaluate PICP, ECE, NLL, pixel/patch Spearman rho, Risk-Coverage/AURC, and FG/BG stratification."""
-    mu_full = np.asarray(pred_mean, dtype=np.float64)
-    var_full = np.maximum(np.asarray(pred_var, dtype=np.float64), 1e-12)
-    y_full = np.asarray(target, dtype=np.float64)
-    m_full = np.ones(mu_full.shape, dtype=bool) if mask is None else np.asarray(mask, dtype=bool)
+    mu_arr = np.asarray(pred_mean)
+    var_arr = np.asarray(pred_var)
+    y_arr = np.asarray(target)
+    m_full = np.ones(mu_arr.shape, dtype=bool) if mask is None else np.asarray(mask, dtype=bool)
 
     if calib is not None:
-        cal_var_full = calib.tau * var_full + calib.eps
-        sigma_full = np.sqrt(cal_var_full)
-        half_w_full = calib.q_conformal * sigma_full
-        target_cov = calib.target_coverage
         tau_val = float(calib.tau)
+        eps_val = float(calib.eps)
+        q_mult = float(calib.q_conformal)
+        target_cov = float(calib.target_coverage)
     else:
-        cal_var_full = var_full
-        sigma_full = np.sqrt(cal_var_full)
-        z_crit = float(stats.norm.ppf(1.0 - alpha / 2.0))
-        half_w_full = z_crit * sigma_full
-        target_cov = 1.0 - alpha
         tau_val = 1.0
+        eps_val = 0.0
+        q_mult = float(stats.norm.ppf(1.0 - alpha / 2.0))
+        target_cov = 1.0 - alpha
 
-    abs_err_full = np.abs(mu_full - y_full)
-    trivial_sig_full = np.sqrt(np.maximum(mu_full, 0.0) + 1e-8)
-
-    def _subset_stats(sel: np.ndarray) -> dict[str, float]:
-        ae = abs_err_full[sel]
-        sig = sigma_full[sel]
-        cv = cal_var_full[sel]
-        hw = half_w_full[sel]
-        triv = trivial_sig_full[sel]
-        if ae.size == 0:
+    def _subset_stats(sel: np.ndarray | None) -> dict[str, float]:
+        if sel is None:
+            mu_s = mu_arr.astype(np.float64, copy=False).ravel()
+            var_s = np.maximum(var_arr.astype(np.float64, copy=False).ravel(), 1e-12)
+            y_s = y_arr.astype(np.float64, copy=False).ravel()
+        else:
+            mu_s = mu_arr[sel].astype(np.float64, copy=False)
+            var_s = np.maximum(var_arr[sel].astype(np.float64, copy=False), 1e-12)
+            y_s = y_arr[sel].astype(np.float64, copy=False)
+        if mu_s.size == 0:
             return {
                 "picp": float("nan"),
                 "ece": float("nan"),
@@ -420,17 +484,28 @@ def evaluate_uncertainty_calibration(
                 "aurc_vs_random_pct": float("nan"),
                 "aurc_vs_trivial_pct": float("nan"),
             }
+        cv = tau_val * var_s + eps_val
+        sig = np.sqrt(cv)
+        ae = np.abs(mu_s - y_s)
+        hw = q_mult * sig
+
         picp_s = float(np.mean(ae <= hw))
-        mw_s = float(np.mean(2.0 * hw))
-        nll_s = float(np.mean(0.5 * ((ae ** 2) / cv + np.log(2.0 * np.pi * cv))))
-        levels = np.linspace(0.1, 0.9, 9)
-        ece_s = float(np.mean([abs(float(np.mean(ae <= float(stats.norm.ppf(0.5 + 0.5 * p)) * sig)) - p) for p in levels]))
+        mw_s = float(2.0 * np.mean(hw))
+        nll_s = float(np.mean(0.5 * ((ae * ae) / cv + np.log(2.0 * np.pi * cv))))
+
+        # Single-pass exact ECE across all 9 nominal Gaussian probability levels.
+        z_abs = ae / sig
+        counts = np.bincount(np.searchsorted(_ECE_Z_THRESHOLDS, z_abs, side="left"), minlength=len(_ECE_LEVELS) + 1)
+        emp_cov = np.cumsum(counts[:-1], dtype=np.float64) / float(ae.size)
+        ece_s = float(np.mean(np.abs(emp_cov - _ECE_LEVELS)))
 
         if ae.size > max_rank_samples:
             step = max(1, ae.size // max_rank_samples)
-            ae_r, sig_r, triv_r = ae[::step], sig[::step], triv[::step]
+            ae_r, sig_r = ae[::step], sig[::step]
+            triv_r = np.sqrt(np.maximum(mu_s[::step], 0.0) + 1e-8)
         else:
-            ae_r, sig_r, triv_r = ae, sig, triv
+            ae_r, sig_r = ae, sig
+            triv_r = np.sqrt(np.maximum(mu_s, 0.0) + 1e-8)
 
         if _is_near_constant(sig_r) or _is_near_constant(ae_r):
             rho_s = 0.0
@@ -440,15 +515,10 @@ def evaluate_uncertainty_calibration(
                 rho_s = 0.0
 
         rc_s = risk_coverage_curve(ae_r, sig_r)
-        rc_triv = risk_coverage_curve(ae_r, triv_r)
+        rc_triv = risk_coverage_curve(ae_r, triv_r, compute_oracle=False)
         r100 = float(rc_s["risk_at_100"])
         aurc_v = float(rc_s["aurc"])
         triv_aurc_v = float(rc_triv["aurc"])
-        order = np.argsort(sig_r, kind="mergesort")
-        selective_sq = np.cumsum(ae_r[order] ** 2) / np.arange(1, len(ae_r) + 1, dtype=np.float64)
-        def _risk_at(cov: float) -> float:
-            k = max(1, min(len(selective_sq), int(round(cov * len(selective_sq)))))
-            return float(selective_sq[k - 1])
         return {
             "picp": picp_s,
             "ece": ece_s,
@@ -458,9 +528,9 @@ def evaluate_uncertainty_calibration(
             "aurc": aurc_v,
             "e_aurc": float(rc_s["e_aurc"]),
             "risk_at_100": r100,
-            "risk_at_95": float(_risk_at(0.95)),
+            "risk_at_95": float(rc_s["risk_at_95"]),
             "risk_at_90": float(rc_s["risk_at_90"]),
-            "risk_at_85": float(_risk_at(0.85)),
+            "risk_at_85": float(rc_s["risk_at_85"]),
             "risk_at_80": float(rc_s["risk_at_80"]),
             "trivial_aurc": triv_aurc_v,
             "trivial_risk_at_80": float(rc_triv["risk_at_80"]),
@@ -468,8 +538,13 @@ def evaluate_uncertainty_calibration(
             "aurc_vs_trivial_pct": float(100.0 * (triv_aurc_v - aurc_v) / max(triv_aurc_v, 1e-12)),
         }
 
-    g = _subset_stats(m_full)
-    patch_rho = _patch_spearman_rho(abs_err_full ** 2, cal_var_full, m_full, patch_size=patch_size)
+    g = _subset_stats(None if mask is None else m_full)
+    # Compute patch Spearman in float32 (double accumulation inside _patch_spearman_rho)
+    # to avoid multi-GB float64 copies on full 3D stacks.
+    diff_f32 = mu_arr.astype(np.float32, copy=False) - y_arr.astype(np.float32, copy=False)
+    sq_err_f32 = diff_f32 * diff_f32
+    cal_var_f32 = np.float32(tau_val) * np.maximum(var_arr.astype(np.float32, copy=False), np.float32(1e-12)) + np.float32(eps_val)
+    patch_rho = _patch_spearman_rho(sq_err_f32, cal_var_f32, m_full, patch_size=patch_size)
 
     out: dict[str, float] = {
         "target_coverage": float(target_cov),
@@ -500,7 +575,7 @@ def evaluate_uncertainty_calibration(
         bg_sel = (~fg_dil) & m_full
         fgs = _subset_stats(fg_sel)
         bgs = _subset_stats(bg_sel)
-        fg_patch_rho = _patch_spearman_rho(abs_err_full ** 2, cal_var_full, fg_sel, patch_size=patch_size, min_valid=2)
+        fg_patch_rho = _patch_spearman_rho(sq_err_f32, cal_var_f32, fg_sel, patch_size=patch_size, min_valid=2)
         out.update(
             {
                 "fg_picp": fgs["picp"],

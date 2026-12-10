@@ -69,6 +69,7 @@ def infer_tiled_axis0(
     amp: bool = True,
     alpha_override: float | torch.Tensor | None = None,
     read_var_override: float | torch.Tensor | None = None,
+    precomputed_inputs: dict[str, np.ndarray] | None = None,
 ) -> dict[str, np.ndarray]:
     """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array."""
     model.eval()
@@ -76,22 +77,27 @@ def infer_tiled_axis0(
     if vol.ndim != 3:
         raise ValueError(f"Expected 3D (Z/T, Y, X) volume, got {vol.shape}")
     d_tot, h, w = vol.shape
-
-    full_mask = generate_mask((d_tot, h, w), spec, axis0_offset=0)
-    full_y_obs = apply_mask(vol, full_mask)
-    full_i0 = interpolate_sparse(full_y_obs, full_mask, axes=spec.axes)
-
     dz, dy, _ = voxel_um
-    if spec.axes == "ZYX":
-        norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
-        full_dist = distance_to_observed(full_mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
+
+    if precomputed_inputs is not None:
+        full_mask = precomputed_inputs["mask"]
+        full_y_obs = precomputed_inputs["y_obs"]
+        full_i0 = precomputed_inputs["i0"]
+        full_dist = precomputed_inputs["dist"]
     else:
-        full_dist = distance_to_observed(
-            full_mask,
-            axes="TYX",
-            sampling_dy_dz=(1.0, dy),
-            normalize_by=max(float(spec.ky) * dy, 1e-3),
-        )
+        full_mask = generate_mask((d_tot, h, w), spec, axis0_offset=0)
+        full_y_obs = apply_mask(vol, full_mask)
+        full_i0 = interpolate_sparse(full_y_obs, full_mask, axes=spec.axes)
+        if spec.axes == "ZYX":
+            norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
+            full_dist = distance_to_observed(full_mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
+        else:
+            full_dist = distance_to_observed(
+                full_mask,
+                axes="TYX",
+                sampling_dy_dz=(1.0, dy),
+                normalize_by=max(float(spec.ky) * dy, 1e-3),
+            )
 
     win = min(int(window_d), d_tot)
     stride = max(1, win - int(overlap_d))

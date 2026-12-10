@@ -219,7 +219,8 @@ def main(argv: list[str] | None = None) -> int:
                     i0 = interpolate_sparse(apply_mask(stressed, mask), mask, axes="TYX")
                     if arm == "I0_gauss_static":
                         if "static" not in gauss_sigma_cache and val_id is not None:
-                            if val_movie_cache is None: val_movie_cache, _ = _norm_movie(by_id[val_id])
+                            if val_movie_cache is None:
+                                val_raw_cache, val_movie_cache, val_norm_cache, val_params_cache = _raw_norm_movie(by_id[val_id], noise_stats)
                             gauss_sigma_cache["static"] = _fit_gauss_sigma(val_movie_cache[:1600], "static")
                         pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get("static", 0.8),) * 3)
                     else:
@@ -232,7 +233,8 @@ def main(argv: list[str] | None = None) -> int:
                     i0 = interpolate_sparse(apply_mask(stressed, mask), mask, axes="TYX", temporal_blend=(0.5 if arm == "I0_psis_st" else 0.0))
                     if arm == "I0_gauss_psis":
                         if "psis" not in gauss_sigma_cache and val_id is not None:
-                            if val_movie_cache is None: val_movie_cache, _ = _norm_movie(by_id[val_id])
+                            if val_movie_cache is None:
+                                val_raw_cache, val_movie_cache, val_norm_cache, val_params_cache = _raw_norm_movie(by_id[val_id], noise_stats)
                             gauss_sigma_cache["psis"] = _fit_gauss_sigma(val_movie_cache[:1600], "psis")
                         pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get("psis", 0.8),) * 3)
                     else:

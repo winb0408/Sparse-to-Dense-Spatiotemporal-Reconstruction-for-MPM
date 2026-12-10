@@ -330,11 +330,13 @@ def segment_reference_anchored(
             return img2d
         return sato(img2d, sigmas=sigmas, black_ridges=False).astype(np.float32)
 
+    same_input = pred_img is ref_img
     if p.ndim == 2:
         rr = _resp_2d(r)
-        pp = _resp_2d(p)
+        pp = rr if same_input else _resp_2d(p)
         thr = float(threshold_otsu(rr)) if np.ptp(rr) > 1e-8 else float(rr.max() + 1.0)
-        return (pp > thr), (rr > thr)
+        rm = rr > thr
+        return (rm.copy() if same_input else (pp > thr)), rm
 
     pm_out = np.zeros(p.shape, dtype=bool)
     rm_out = np.zeros(r.shape, dtype=bool)
@@ -343,9 +345,10 @@ def segment_reference_anchored(
         rr = _resp_2d(r[z])
         if np.ptp(rr) <= 1e-8:
             return z, None, None
-        pp = _resp_2d(p[z])
         thr = float(threshold_otsu(rr))
-        return z, (pp > thr), (rr > thr)
+        rm_z = rr > thr
+        pm_z = rm_z if same_input else (_resp_2d(p[z]) > thr)
+        return z, pm_z, rm_z
 
     if p.shape[0] >= 16 and method != "intensity_otsu":
         with ThreadPoolExecutor(max_workers=min(16, p.shape[0])) as ex:

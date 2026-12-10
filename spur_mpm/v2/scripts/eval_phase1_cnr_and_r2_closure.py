@@ -9,8 +9,10 @@ outputs are never used to choose ROIs.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import time
 from typing import Any
 
 import matplotlib
@@ -18,16 +20,22 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from scipy.ndimage import gaussian_filter
 
 from spur_mpm.v2.config import save_json
 from spur_mpm.v2.data.struct_dataset import load_struct_records
 from spur_mpm.v2.evaluate import infer_tiled_axis0
 from spur_mpm.v2.isolation import assert_v2_writable_path, resolve_v2_device, v2_paths
-from spur_mpm.v2.metrics.cnr import compute_vessel_cnr
+from spur_mpm.v2.metrics.cnr import compute_vessel_cnr, precompute_vessel_annulus
 from spur_mpm.v2.metrics.topology import segment_reference_anchored
 from spur_mpm.v2.models.registry import build_v2_model
-from spur_mpm.v2.sampling import SamplingSpecV2, gaussian_smooth_baseline
+from spur_mpm.v2.sampling import (
+    SamplingSpecV2,
+    apply_mask,
+    distance_to_observed,
+    gaussian_smooth_baseline,
+    generate_mask,
+    interpolate_sparse,
+)
 from spur_mpm.v2.uncertainty.calibration import (
     evaluate_coverage_grid,
     evaluate_uncertainty_calibration,
@@ -37,24 +45,50 @@ from spur_mpm.v2.uncertainty.calibration import (
 
 
 def _load_model(path: Path, device: torch.device) -> torch.nn.Module:
-    # Keep all checkpoint copies on host RAM; _infer_one moves one member at a
-    # time to the selected GPU so the complete CNR matrix cannot exhaust VRAM.
+    # Keep checkpoints on host RAM until a fold starts; only the active fold's
+    # lightweight weights (~17 MB total) reside on GPU during inference.
     ck = torch.load(path, map_location="cpu", weights_only=False)
     model = build_v2_model(ck["config"]).to("cpu").float().eval()
     model.load_state_dict(ck["model"])
     return model
 
 
-def _structural_cnr(volume: np.ndarray, mask: np.ndarray, *, voxel_um: tuple[float, float, float]) -> dict[str, Any]:
-    rows: list[tuple[int, dict[str, float]]] = []
-    # Deterministic depth sampling bounds the expensive 2-D annulus
-    # morphology on 70 MiniVess volumes while retaining all three Dryad
-    # depth strata and a dense-enough estimate per volume.
-    step = max(1, int(np.ceil(volume.shape[0] / 128.0)))
-    for z in range(0, volume.shape[0], step):
-        if np.count_nonzero(mask[z]) < 4:
-            continue
-        rows.append((z, compute_vessel_cnr(volume[z], mask[z], inner_px=2.0, outer_px=8.0)))
+def _precompute_structural_cnr_geometry(
+    mask: np.ndarray,
+    *,
+    inner_px: float = 2.0,
+    outer_px: float = 8.0,
+) -> list[tuple[int, np.ndarray, np.ndarray]]:
+    """Precompute per-slice vessel and perivascular annulus masks once per volume."""
+    m = np.asarray(mask, dtype=bool)
+    step = max(1, int(np.ceil(m.shape[0] / 128.0)))
+    z_indices = [z for z in range(0, m.shape[0], step) if np.count_nonzero(m[z]) >= 4]
+    if not z_indices:
+        return []
+
+    def _build_slice(z: int) -> tuple[int, np.ndarray, np.ndarray]:
+        mz = m[z]
+        ring = precompute_vessel_annulus(mz, inner_px=inner_px, outer_px=outer_px, all_vessel_mask=mz)
+        return z, mz, ring
+
+    if len(z_indices) >= 16:
+        with ThreadPoolExecutor(max_workers=min(16, len(z_indices))) as ex:
+            return list(ex.map(_build_slice, z_indices))
+    return [_build_slice(z) for z in z_indices]
+
+
+def _structural_cnr(
+    volume: np.ndarray,
+    mask: np.ndarray,
+    *,
+    voxel_um: tuple[float, float, float],
+    precomputed: list[tuple[int, np.ndarray, np.ndarray]] | None = None,
+) -> dict[str, Any]:
+    geom = _precompute_structural_cnr_geometry(mask) if precomputed is None else precomputed
+    rows: list[tuple[int, dict[str, float]]] = [
+        (z, compute_vessel_cnr(volume[z], mz, ring_mask=ring))
+        for z, mz, ring in geom
+    ]
     if not rows:
         return {"cnr_vessel_bg": float("nan"), "cnr_vessel_pool": float("nan"), "n_slices": 0, "depth_strata": {}}
     def summarize(items: list[tuple[int, dict[str, float]]]) -> dict[str, float]:
@@ -67,16 +101,56 @@ def _structural_cnr(volume: np.ndarray, mask: np.ndarray, *, voxel_um: tuple[flo
     return {**summarize(rows), "depth_strata": strata}
 
 
+def _prepare_sparse_inputs(
+    volume: np.ndarray,
+    spec: SamplingSpecV2,
+    voxel_um: tuple[float, float, float],
+) -> dict[str, np.ndarray]:
+    """Compute deterministic sparse mask, I0, and distance map once per volume."""
+    vol = np.asarray(volume, dtype=np.float32)
+    mask = generate_mask(vol.shape, spec, axis0_offset=0)
+    y_obs = apply_mask(vol, mask)
+    i0 = interpolate_sparse(y_obs, mask, axes=spec.axes)
+    dz, dy, _ = voxel_um
+    if spec.axes == "ZYX":
+        norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
+        dist = distance_to_observed(mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
+    else:
+        dist = distance_to_observed(
+            mask,
+            axes="TYX",
+            sampling_dy_dz=(1.0, dy),
+            normalize_by=max(float(spec.ky) * dy, 1e-3),
+        )
+    return {"mask": mask, "y_obs": y_obs, "i0": i0, "dist": dist}
+
+
 def _infer_ensemble(
     models: list[torch.nn.Module], volume: np.ndarray, spec: SamplingSpecV2, device: torch.device,
     *, voxel_um: tuple[float, float, float], window_d: int, overlap_d: int,
+    precomputed_inputs: dict[str, np.ndarray] | None = None,
 ) -> dict[str, np.ndarray]:
-    outputs = [_infer_one(m, volume, spec, device, voxel_um=voxel_um, window_d=window_d, overlap_d=overlap_d) for m in models]
+    inputs = _prepare_sparse_inputs(volume, spec, voxel_um) if precomputed_inputs is None else precomputed_inputs
+    outputs = [
+        _infer_one(
+            m, volume, spec, device,
+            voxel_um=voxel_um, window_d=window_d, overlap_d=overlap_d,
+            precomputed_inputs=inputs,
+        )
+        for m in models
+    ]
+    if len(outputs) == 1:
+        return {
+            "mu": outputs[0]["mu"].astype(np.float32, copy=False),
+            "var": np.maximum(outputs[0]["var"], 1e-8).astype(np.float32, copy=False),
+            "i0": inputs["i0"],
+            "mask": inputs["mask"],
+        }
     means = np.stack([o["mu"] for o in outputs], axis=0)
     vars_ = np.stack([o["var"] for o in outputs], axis=0)
     mu = np.mean(means, axis=0)
     var = np.mean(vars_ + means * means, axis=0) - mu * mu
-    return {"mu": mu.astype(np.float32), "var": np.maximum(var, 1e-8).astype(np.float32), "i0": outputs[0]["i0"], "mask": outputs[0]["mask"]}
+    return {"mu": mu.astype(np.float32), "var": np.maximum(var, 1e-8).astype(np.float32), "i0": inputs["i0"], "mask": inputs["mask"]}
 
 
 def _mean_dict(rows: list[dict[str, Any]], keys: tuple[str, ...]) -> dict[str, float]:
@@ -88,15 +162,34 @@ def _mean_dict(rows: list[dict[str, Any]], keys: tuple[str, ...]) -> dict[str, f
     return out
 
 
-def _choose_gauss_sigma(i0: np.ndarray, ref: np.ndarray, mask: np.ndarray) -> tuple[float, float, float]:
-    best = (float("inf"), (1.0, 1.0, 1.0))
+def _choose_gauss_sigma(
+    i0: np.ndarray,
+    ref: np.ndarray,
+    mask: np.ndarray,
+    *,
+    return_smoothed: bool = False,
+) -> tuple[float, float, float] | tuple[tuple[float, float, float], np.ndarray]:
+    sigmas = (0.5, 0.8, 1.0, 1.4, 2.0)
     miss = ~np.asarray(mask, dtype=bool)
-    for sigma in (0.5, 0.8, 1.0, 1.4, 2.0):
-        pred = gaussian_smooth_baseline(i0, (sigma, sigma, sigma))
-        mse = float(np.mean((pred[miss] - ref[miss]) ** 2)) if miss.any() else float(np.mean((pred - ref) ** 2))
-        if mse < best[0]:
-            best = (mse, (sigma, sigma, sigma))
-    return best[1]
+    has_miss = bool(miss.any())
+
+    def _eval_one(sigma: float) -> tuple[float, tuple[float, float, float], np.ndarray]:
+        sig_t = (sigma, sigma, sigma)
+        pred = gaussian_smooth_baseline(i0, sig_t)
+        if has_miss:
+            diff = pred[miss] - ref[miss]
+            mse = float(np.mean(diff * diff, dtype=np.float64))
+        else:
+            diff = pred - ref
+            mse = float(np.mean(diff * diff, dtype=np.float64))
+        return mse, sig_t, pred
+
+    with ThreadPoolExecutor(max_workers=len(sigmas)) as ex:
+        candidates = list(ex.map(_eval_one, sigmas))
+    _, best_sigma, best_pred = min(candidates, key=lambda item: item[0])
+    if return_smoothed:
+        return best_sigma, best_pred
+    return best_sigma
 
 
 def _infer_one(
@@ -108,17 +201,22 @@ def _infer_one(
     voxel_um: tuple[float, float, float],
     window_d: int,
     overlap_d: int,
+    precomputed_inputs: dict[str, np.ndarray] | None = None,
 ) -> dict[str, np.ndarray]:
-    model = model.to(device).eval()
+    param_dev = next(model.parameters()).device
+    moved = param_dev != device
+    if moved:
+        model = model.to(device).eval()
     try:
         return infer_tiled_axis0(
             model, volume, spec, device, window_d=window_d, overlap_d=overlap_d,
-            voxel_um=voxel_um, amp=True,
+            voxel_um=voxel_um, amp=True, precomputed_inputs=precomputed_inputs,
         )
     finally:
-        model.to("cpu")
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
+        if moved:
+            model.to("cpu")
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
 
 def _plot_cnr(rows: list[dict[str, Any]], out_path: Path, title: str) -> None:
@@ -151,13 +249,25 @@ def _plot_cnr(rows: list[dict[str, Any]], out_path: Path, title: str) -> None:
                 vals.append(float("nan"))
         x = np.arange(len(labels), dtype=float)
         valid = np.isfinite(vals)
-        ax.bar(x[valid], np.asarray(vals)[valid], color=np.asarray(colors)[valid], width=0.68, label="Vessel CNR")
+        vals_arr = np.asarray(vals, dtype=float)
+        bars = ax.bar(x[valid], vals_arr[valid], color=np.asarray(colors)[valid], width=0.66)
+        ymax = float(np.nanmax(vals_arr)) if np.any(valid) else 1.0
+        ax.set_ylim(0.0, ymax * 1.16)
+        for bar, val in zip(bars, vals_arr[valid]):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val + ymax * 0.02,
+                f"{val:.2f}",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+                color="#1F2937",
+            )
         ax.set_xticks(x, labels, rotation=24, ha="right")
         ax.set_ylabel("Vessel CNR (background σ)")
         ax.set_title("Dryad 3P" if dataset == "dryad_3p" else "MiniVess")
         ax.grid(axis="y", alpha=0.22)
         ax.spines[["top", "right"]].set_visible(False)
-        ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle(title)
     fig.savefig(out_path, dpi=220)
     plt.close(fig)
@@ -201,12 +311,20 @@ def evaluate_dataset(
         window_d = min(window_d, int(window_d_override))
         overlap_d = min(overlap_d, max(0, window_d // 4))
     for fold in split["folds"]:
+        t_fold = time.perf_counter()
+        fold_id = int(fold["fold"])
         train_recs = [by_id[x] for x in fold["train"]]
         val_recs = [by_id[x] for x in fold["val"]]
         test_recs = [by_id[x] for x in fold["test"]]
         if max_volumes is not None:
             test_recs = test_recs[:max_volumes]
+        print(
+            f"[{name}] fold {fold_id}: loading {len(train_recs)} train / {len(val_recs)} val / {len(test_recs)} test volumes "
+            f"(window_d={window_d}, overlap_d={overlap_d})",
+            flush=True,
+        )
         train_items, norm = load_struct_records(train_recs)
+        del train_items
         val_items, _ = load_struct_records(val_recs, norm_stats=norm)
         test_items, _ = load_struct_records(test_recs, norm_stats=norm)
         arm_models: dict[str, list[torch.nn.Module]] = {}
@@ -214,8 +332,8 @@ def evaluate_dataset(
             base_arm = requested_arm
             if name == "minivess" and requested_arm == "ad_recon_staggered_pg":
                 base_arm = "ad_recon_staggered_notopo"
-            seed_paths = [runs_dir / f"{base_arm}__f{int(fold['fold'])}__s{s}" / "best.pt" for s in (0, 1, 2)]
-            if requested_arm == "ad_recon_staggered_pg" and name == "dryad_3p" or requested_arm == "ad_recon_staggered_pg" and name == "minivess":
+            seed_paths = [runs_dir / f"{base_arm}__f{fold_id}__s{s}" / "best.pt" for s in (0, 1, 2)]
+            if requested_arm == "ad_recon_staggered_pg" and name in ("dryad_3p", "minivess"):
                 existing = [p for p in seed_paths if p.exists()]
                 if len(existing) == 3:
                     label = f"{base_arm}_ens3"
@@ -224,62 +342,97 @@ def evaluate_dataset(
             ckpt = seed_paths[0]
             if ckpt.exists():
                 arm_models[base_arm] = [_load_model(ckpt, device)]
-        arm_calib: dict[str, Any] = {}
-        arm_cal_data: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
-        for arm, models in arm_models.items():
-            val_mu, val_var, val_target = [], [], []
-            for val_item in val_items:
-                val_out = _infer_ensemble(
-                    models, np.asarray(val_item["image"], dtype=np.float32), spec, device,
-                    voxel_um=tuple(val_item["voxel_um"]), window_d=window_d, overlap_d=overlap_d,
+        # Move the fold's lightweight weights (~17 MB total) onto GPU once for the
+        # duration of this fold to eliminate hundreds of per-volume empty_cache stalls.
+        for models in arm_models.values():
+            for m in models:
+                m.to(device).eval()
+        try:
+            val_inputs = [
+                _prepare_sparse_inputs(
+                    np.asarray(val_item["image"], dtype=np.float32),
+                    spec,
+                    tuple(val_item["voxel_um"]),
                 )
-                stride = max(1, int(np.prod(val_out["mu"].shape) // 100_000))
-                val_mu.append(val_out["mu"].ravel()[::stride])
-                val_var.append(val_out["var"].ravel()[::stride])
-                val_target.append(np.asarray(val_item["image"], dtype=np.float32).ravel()[::stride])
-            if val_mu:
-                cal_mu = np.concatenate(val_mu)
-                cal_var = np.concatenate(val_var)
-                cal_target = np.concatenate(val_target)
-                arm_cal_data[arm] = (cal_mu, cal_var, cal_target)
-                arm_calib[arm] = fit_mondrian_split_conformal(cal_mu, cal_var, cal_target, alpha=0.10)
-        rows: list[dict[str, Any]] = []
-        for item in test_items:
-            ref = np.asarray(item["image"], dtype=np.float32)
-            # Reference-only vessel mask: expert GT when available; deterministic
-            # reference vesselness/threshold otherwise.
-            _, ref_mask = segment_reference_anchored(ref, ref, gt_mask=item.get("gt_mask"))
-            spec_item = (
-                _infer_ensemble(
-                    next(iter(arm_models.values())), ref, spec, device,
-                    voxel_um=tuple(item["voxel_um"]), window_d=window_d, overlap_d=overlap_d,
-                )
-                if arm_models else None
-            )
-            if spec_item is None:
-                continue
-            i0 = spec_item["i0"]
-            sigma = _choose_gauss_sigma(i0, ref, spec_item["mask"])
-            i0_gauss = gaussian_smooth_baseline(i0, sigma)
-            voxel_um = tuple(item["voxel_um"])
-            cnr_base = {"dense": _structural_cnr(ref, ref_mask, voxel_um=voxel_um), "i0_staggered": _structural_cnr(i0, ref_mask, voxel_um=voxel_um), "i0_gauss": _structural_cnr(i0_gauss, ref_mask, voxel_um=voxel_um)}
+                for val_item in val_items
+            ]
+            arm_calib: dict[str, Any] = {}
+            arm_cal_data: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
             for arm, models in arm_models.items():
-                pred = _infer_ensemble(
-                    models, ref, spec, device,
-                    voxel_um=tuple(item["voxel_um"]), window_d=window_d, overlap_d=overlap_d,
+                t_cal = time.perf_counter()
+                val_mu, val_var, val_target = [], [], []
+                for val_item, v_inp in zip(val_items, val_inputs):
+                    v_img = np.asarray(val_item["image"], dtype=np.float32)
+                    val_out = _infer_ensemble(
+                        models, v_img, spec, device,
+                        voxel_um=tuple(val_item["voxel_um"]), window_d=window_d, overlap_d=overlap_d,
+                        precomputed_inputs=v_inp,
+                    )
+                    stride = max(1, int(np.prod(val_out["mu"].shape) // 100_000))
+                    val_mu.append(val_out["mu"].ravel()[::stride])
+                    val_var.append(val_out["var"].ravel()[::stride])
+                    val_target.append(v_img.ravel()[::stride])
+                if val_mu:
+                    cal_mu = np.concatenate(val_mu)
+                    cal_var = np.concatenate(val_var)
+                    cal_target = np.concatenate(val_target)
+                    arm_cal_data[arm] = (cal_mu, cal_var, cal_target)
+                    arm_calib[arm] = fit_mondrian_split_conformal(cal_mu, cal_var, cal_target, alpha=0.10)
+                print(
+                    f"[{name}] fold {fold_id} calib {arm}: {len(val_items)} val vols in {time.perf_counter() - t_cal:.1f}s",
+                    flush=True,
                 )
-                arm_cnr = {**cnr_base, "model": _structural_cnr(pred["mu"], ref_mask, voxel_um=voxel_um)}
-                calib = arm_calib.get(arm)
-                if calib is None:
+            del val_inputs
+            rows: list[dict[str, Any]] = []
+            for idx_item, item in enumerate(test_items, start=1):
+                if not arm_models:
                     continue
-                lo, hi, hw = predict_mondrian_interval(pred["mu"], pred["var"], calib)
-                unc_fg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.fg, mask=ref_mask)
-                unc_bg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.bg, mask=~ref_mask)
-                unc = {"fg": unc_fg, "bg": unc_bg, "fg_picp": unc_fg["picp"], "bg_picp": unc_bg["picp"], "fg_ece": unc_fg["ece"], "bg_ece": unc_bg["ece"]}
-                cal_mu, cal_var, cal_target = arm_cal_data[arm]
-                coverage = evaluate_coverage_grid(pred["mu"], pred["var"], ref, calibration_pred_mean=cal_mu, calibration_pred_var=cal_var, calibration_target=cal_target)
-                rows.append({"dataset": name, "fold": int(fold["fold"]), "sample_id": item["sample_id"], "arm": arm, "cnr": arm_cnr, "coverage": coverage, "picp90": float(np.mean((ref >= lo) & (ref <= hi))), "fg_ece": float(unc["fg_ece"]), "bg_ece": float(unc["bg_ece"]), "fg_picp90": float(unc["fg_picp"]), "bg_picp90": float(unc["bg_picp"]), "uncertainty": unc, "calibration": calib.to_dict()})
+                t_vol = time.perf_counter()
+                ref = np.asarray(item["image"], dtype=np.float32)
+                voxel_um = tuple(item["voxel_um"])
+                # Reference-only vessel mask: expert GT when available; deterministic
+                # reference vesselness/threshold otherwise.
+                _, ref_mask = segment_reference_anchored(ref, ref, gt_mask=item.get("gt_mask"))
+                test_inputs = _prepare_sparse_inputs(ref, spec, voxel_um)
+                i0 = test_inputs["i0"]
+                _, i0_gauss = _choose_gauss_sigma(i0, ref, test_inputs["mask"], return_smoothed=True)
+                cnr_geom = _precompute_structural_cnr_geometry(ref_mask)
+                cnr_base = {
+                    "dense": _structural_cnr(ref, ref_mask, voxel_um=voxel_um, precomputed=cnr_geom),
+                    "i0_staggered": _structural_cnr(i0, ref_mask, voxel_um=voxel_um, precomputed=cnr_geom),
+                    "i0_gauss": _structural_cnr(i0_gauss, ref_mask, voxel_um=voxel_um, precomputed=cnr_geom),
+                }
+                for arm, models in arm_models.items():
+                    pred = _infer_ensemble(
+                        models, ref, spec, device,
+                        voxel_um=voxel_um, window_d=window_d, overlap_d=overlap_d,
+                        precomputed_inputs=test_inputs,
+                    )
+                    arm_cnr = {**cnr_base, "model": _structural_cnr(pred["mu"], ref_mask, voxel_um=voxel_um, precomputed=cnr_geom)}
+                    calib = arm_calib.get(arm)
+                    if calib is None:
+                        continue
+                    lo, hi, _ = predict_mondrian_interval(pred["mu"], pred["var"], calib)
+                    picp90 = float(np.mean((ref >= lo) & (ref <= hi)))
+                    del lo, hi
+                    unc_fg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.fg, mask=ref_mask)
+                    unc_bg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.bg, mask=~ref_mask)
+                    unc = {"fg": unc_fg, "bg": unc_bg, "fg_picp": unc_fg["picp"], "bg_picp": unc_bg["picp"], "fg_ece": unc_fg["ece"], "bg_ece": unc_bg["ece"]}
+                    cal_mu, cal_var, cal_target = arm_cal_data[arm]
+                    coverage = evaluate_coverage_grid(pred["mu"], pred["var"], ref, calibration_pred_mean=cal_mu, calibration_pred_var=cal_var, calibration_target=cal_target)
+                    rows.append({"dataset": name, "fold": fold_id, "sample_id": item["sample_id"], "arm": arm, "cnr": arm_cnr, "coverage": coverage, "picp90": picp90, "fg_ece": float(unc["fg_ece"]), "bg_ece": float(unc["bg_ece"]), "fg_picp90": float(unc["fg_picp"]), "bg_picp90": float(unc["bg_picp"]), "uncertainty": unc, "calibration": calib.to_dict()})
+                print(
+                    f"[{name}] fold {fold_id} test {idx_item}/{len(test_items)} ({item['sample_id']}, shape={tuple(ref.shape)}): {time.perf_counter() - t_vol:.1f}s",
+                    flush=True,
+                )
+        finally:
+            for models in arm_models.values():
+                for m in models:
+                    m.to("cpu")
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
         fold_rows.extend(rows)
+        print(f"[{name}] fold {fold_id} complete in {time.perf_counter() - t_fold:.1f}s", flush=True)
         if rows:
             for arm in sorted({str(r["arm"]) for r in rows}):
                 arm_rows = [r for r in rows if r["arm"] == arm]
