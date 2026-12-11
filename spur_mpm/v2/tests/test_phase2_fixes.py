@@ -25,7 +25,11 @@ from spur_mpm.v2.metrics.functional import (
 )
 from spur_mpm.v2.models.vessel_seg3d import EvalVesselSeg3D, TrainPriorSegHead3D
 from spur_mpm.v2.sampling import SamplingSpecV2
-from spur_mpm.v2.scripts.launch_neurofinder_phase2 import build_wave1_jobs
+from spur_mpm.v2.scripts.launch_neurofinder_phase2 import (
+    _release_claim,
+    _select_fitting_dynamic_job,
+    build_wave1_jobs,
+)
 
 
 def test_r1_08_memmap_lazy_loading_and_single_stream_alias(tmp_path: Path):
@@ -166,6 +170,36 @@ def test_wave1_l1_baselines_disable_all_functional_losses_and_keep_effective_bat
         overrides = set(jobs[arm].overrides)
         assert {"loss.use_nll=false", "loss.w_hp=0.0", "loss.w_dt=0.0", "loss.w_corr=0.0", "loss.w_anti_bleed=0.0"} <= overrides
     assert all("train.batch_size=1" in job.overrides and "train.grad_accum=8" in job.overrides for job in jobs.values())
+
+
+def test_wave1_dynamic_queue_flock_and_vram_fit_selection(tmp_path: Path):
+    jobs = build_wave1_jobs()
+    out_root = tmp_path / "runs"
+    lock_dir = out_root / "_locks"
+    out_root.mkdir(parents=True)
+    lock_dir.mkdir(parents=True)
+    # Mark early iris & unet3d jobs complete so only ad_recon_func (6800 MiB) and lp6x_unet3d_l1_psis (3800 MiB) remain.
+    for done_name in ("iris_static_ky4__s0", "unet3d_l1_static_ky4__s0", "unet3d_l1_psis_ky4__s0"):
+        d = out_root / done_name
+        d.mkdir()
+        (d / "summary.json").write_text("{}", encoding="utf-8")
+    # At 4050 MiB free (like GPU 3), worker must skip 6800 MiB ad_recon jobs and claim lp6x_unet3d_l1_psis__s0!
+    job1, claim1, gate1 = _select_fitting_dynamic_job(
+        jobs, out_root=out_root, lock_dir=lock_dir, gpu=3, free_mb=4050, requested_min_free_mb=0, skip_names=set()
+    )
+    assert job1 is not None and job1.run_name == "lp6x_unet3d_l1_psis__s0" and gate1 == 3800
+    # Second worker at 4050 MiB cannot claim the already-locked job and reports min_gate=6800 for remaining ad_recon jobs.
+    job2, claim2, gate2 = _select_fitting_dynamic_job(
+        jobs, out_root=out_root, lock_dir=lock_dir, gpu=3, free_mb=4050, requested_min_free_mb=0, skip_names=set()
+    )
+    assert job2 is None and claim2 is None and gate2 == 6800
+    # A high-VRAM worker (17000 MiB free) claims an ad_recon_func job without colliding with claim1.
+    job3, claim3, gate3 = _select_fitting_dynamic_job(
+        jobs, out_root=out_root, lock_dir=lock_dir, gpu=0, free_mb=17000, requested_min_free_mb=0, skip_names=set()
+    )
+    assert job3 is not None and job3.run_name != job1.run_name and gate3 == 6800
+    _release_claim(claim1)
+    _release_claim(claim3)
 
 
 def test_r1_12_low_photon_stress_simulator_variance_law():
