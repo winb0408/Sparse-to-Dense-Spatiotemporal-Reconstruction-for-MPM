@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6b6e'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-weight='700' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E" />
+  <title>SPUR-MPM v2 项目审阅全景手册 · 背景、架构、全量图表通俗解析与阶段结论</title>
+  <style>
+    :root {
+      --bg: #faf8f4;
+      --surface: #ffffff;
+      --surface-muted: #f3efe6;
+      --surface-code: #f0ece2;
+      --ink: #17202a;
+      --ink-secondary: #3e4c59;
+      --ink-muted: #61707d;
+      --border: #e3ddd1;
+      --border-strong: #cfc6b4;
+      --accent: #0f6b6e;
+      --accent-soft: #e6f3f3;
+      --accent-border: #9bd0d1;
+      --warn: #a65208;
+      --warn-soft: #fdf3e7;
+      --warn-border: #ecc89b;
+      --neg: #a62626;
+      --neg-soft: #fbecec;
+      --neg-border: #ebb9b9;
+      --indigo: #3949ab;
+      --indigo-soft: #eef0fb;
+      --shadow-sm: 0 1px 2px rgba(23, 32, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(23, 32, 42, 0.08);
+      --radius: 12px;
+      --sidebar-w: 272px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout shell */
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #f5f2ea;
+      border-right: 1px solid var(--border);
+      padding: 28px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .toc-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 8px 8px;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc-list a {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .toc-list a:hover {
+      background: rgba(15, 107, 110, 0.08);
+      color: var(--ink);
+    }
+
+    .toc-list a.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    .sidebar-foot button {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sidebar-foot button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main Content */
+    .main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 44px 88px;
+    }
+
+    /* Hero header */
+    .hero {
+      padding-bottom: 28px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 36px;
+    }
+
+    .hero-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .pill-teal { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .pill-neg  { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .pill-neutral { background: var(--surface-muted); color: var(--ink-secondary); border-color: var(--border); }
+
+    .hero h2 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3vw, 36px);
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      font-size: 16.5px;
+      color: var(--ink-secondary);
+      max-width: 78ch;
+      margin: 0 0 22px;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    /* Sections */
+    section.chapter {
+      margin-bottom: 56px;
+      scroll-margin-top: 24px;
+    }
+
+    .chapter-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chapter-idx {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .chapter-head h3 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: -0.015em;
+    }
+
+    h4 {
+      margin: 24px 0 10px;
+      font-size: 17px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--ink-secondary);
+    }
+
+    strong { color: var(--ink); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface-code);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .callout-warn { border-left-color: var(--warn); background: #fffbf5; }
+    .callout-neg  { border-left-color: var(--neg); background: #fff9f9; }
+    .callout-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card h5 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--ink-secondary);
+      font-size: 14.2px;
+    }
+
+    .card li { margin-bottom: 6px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-weight: 700;
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-secondary);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fbfaf6; }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    .hi { color: var(--accent); font-weight: 700; }
+    .lo { color: var(--neg); font-weight: 700; }
+
+    /* SVG Diagram container */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin: 18px 0;
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .diagram-caption {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    /* Glossary */
+    .glossary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .gloss-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+    }
+
+    .gloss-term {
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    /* Filter tabs for figures */
+    .filter-bar {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: rgba(250, 248, 244, 0.94);
+      backdrop-filter: blur(8px);
+      padding: 12px 0;
+      margin: 0 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .filter-hint {
+      margin-left: auto;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Figure cards */
+    .fig-group-banner {
+      margin: 28px 0 14px;
+      padding: 10px 14px;
+      background: var(--surface-muted);
+      border-left: 4px solid var(--ink);
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fig-group-banner span.sub {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .fig-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      page-break-inside: avoid;
+    }
+
+    .fig-card.hidden, .fig-group-banner.hidden {
+      display: none;
+    }
+
+    .fig-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .fig-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fig-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .fig-header h4 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .fig-media {
+      background: #fdfcf9;
+      padding: 16px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      cursor: zoom-in;
+      position: relative;
+    }
+
+    .fig-media img {
+      max-width: 100%;
+      max-height: 540px;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid #ebe6dc;
+      transition: transform 0.18s ease;
+    }
+
+    .fig-media:hover img {
+      transform: scale(1.006);
+    }
+
+    .zoom-badge {
+      position: absolute;
+      right: 24px;
+      bottom: 24px;
+      background: rgba(23, 32, 42, 0.78);
+      color: #fff;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .fig-body {
+      padding: 18px 22px 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 22px;
+    }
+
+    .fig-block {
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .fig-block-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .fig-block.warn-block {
+      grid-column: 1 / -1;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .fig-block.warn-block .fig-block-label {
+      color: var(--warn);
+    }
+
+    .fig-meta {
+      padding: 10px 22px;
+      background: var(--surface-muted);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fig-meta a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .fig-meta a:hover { text-decoration: underline; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(16, 22, 28, 0.92);
+      display: none;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lb-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f4f1ea;
+      padding-bottom: 12px;
+      gap: 12px;
+    }
+
+    .lb-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .lb-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lb-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .lb-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .lb-stage {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lb-stage img {
+      max-width: 96vw;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .lb-caption {
+      color: #d6dde3;
+      font-size: 13.5px;
+      max-width: 1000px;
+      margin: 12px auto 0;
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .main { padding: 28px 20px 64px; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-4, .glossary, .fig-body { grid-template-columns: 1fr; }
+    }
+
+    /* Print */
+    @media print {
+      .sidebar, .filter-bar, .zoom-badge, .lightbox { display: none !important; }
+      .shell { display: block; }
+      .main { max-width: 100%; padding: 0; }
+      .fig-card { break-inside: avoid; box-shadow: none; }
+      .fig-media img { max-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- Sticky Navigation -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-tag">SPUR-MPM v2 · 审阅手册</span>
+      <h1>多光子稀疏重建全景审阅</h1>
+      <p>面向结构与功能协同保真 · 截至 2026-12-17（分支 <code>spur-mpm-v2</code>）</p>
+    </div>
+
+    <div>
+      <div class="toc-group-title">目录导航</div>
+      <ul class="toc-list" id="tocList">
+        <li><a href="#overview"><span class="toc-num">00</span>一页速览与进度边界</a></li>
+        <li><a href="#background"><span class="toc-num">01</span>研究背景与科学动机</a></li>
+        <li><a href="#goals"><span class="toc-num">02</span>核心目标与路线图</a></li>
+        <li><a href="#architecture"><span class="toc-num">03</span>方法架构与四大创新</a></li>
+        <li><a href="#verification"><span class="toc-num">04</span>功能验证流程与指标词典</a></li>
+        <li><a href="#figures"><span class="toc-num">05</span>全项目 18 张图表通俗解析</a></li>
+        <li><a href="#conclusions"><span class="toc-num">06</span>各阶段结论与下一步复审</a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-foot">
+      <div><strong>证据原则：</strong>全部数字直接对应已落盘 JSON/MD 报告；正结果、折中与负结果同等保留。</div>
+      <button type="button" onclick="window.print()">打印 / 另存为 PDF</button>
+    </div>
+  </aside>
+
+  <!-- Main Document -->
+  <main class="main">
+    <!-- Hero -->
+    <header class="hero" id="overview">
+      <div class="hero-eyebrow">
+        <span class="pill pill-teal">Phase 0/1/3 已完结</span>
+        <span class="pill pill-teal">Phase 2 Wave 1 已完结（16/16 runs）</span>
+        <span class="pill pill-warn">待独立 R3 复审 · Wave 2 尚未启动</span>
+      </div>
+      <h2>SPUR-MPM v2：面向结构与功能协同保真的稀疏多光子显微重建</h2>
+      <p class="hero-lead">
+        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 Wave 1 跨实验室动态神经元钙成像与低光子压力测试</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>18 张核心图表</strong>给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析。
+      </p>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-label">Phase 1 · 静态血管结构</div>
+          <div class="kpi-val">80 例独立动物</div>
+          <div class="kpi-sub">Dryad 3P（3 鼠 10 卷）+ MiniVess 专家 3D GT（70 卷 5 折）+ CNR 零重训闭环</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Phase 3 · 探测器物理标定</div>
+          <div class="kpi-val">3 套真实成像</div>
+          <div class="kpi-sub">MPM-3P-SQH 超低光子 + FMD 2P 多 SNR + Dryad 3P 分深度散粒噪声律</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Phase 2 Wave 1 · 动态钙成像</div>
+          <div class="kpi-val">16 Runs · 245 评测</div>
+          <div class="kpi-sub">Neurofinder S1 跨实验室 5 部测试片（17,325 帧 / 1,729 专家 ROI），扫 1×–10× 低光子</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">工程隔离与代码基线</div>
+          <div class="kpi-val">100 / 100 通过</div>
+          <div class="kpi-sub">旧版 <code>PUR-MPM</code> 100% 冻结零改动；GPU 2 全程硬禁用；v2 轻量化 0.73–0.89M 参数</div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:20px;">
+        <div class="callout-title">30 秒核心定性结论（不夸大、不藏短板）</div>
+        <p>
+          <strong>已稳健证实的收益：</strong>（1）<strong>等 25% 预算下，交错三维采样（Staggered-YZ）</strong>在静态 3D 脑血管上全面超越传统静态跳行（MiniVess +0.80 dB、骨架召回 +5.9 pp；Dryad 3P +0.20 dB）；（2）<strong>泊松–高斯软一致性（PG-DC）</strong>在真实超低光子 3P 上将 Hard-DC 造成的扫描行条纹削减 49–60%；（3）<strong>功能保真损失</strong>在 Neurofinder 钙成像上相对常规 UNet 明显保护了钙瞬态事件检出（原生 1× F1 +0.053，6× 低光压力下 PG-DC 相对 UNet F1 +0.059）；（4）<strong>不确定性排序（U-Calib）</strong>能有效识别结构与功能的高误差风险区。<br />
+          <strong>必须诚实保留的边界与负结果：</strong>（1）在静态血管上，<code>AD-Recon-Struct</code> 单模型精度与 <code>UNet3D-L1</code> 接近（Dryad 几乎持平、MiniVess 小幅领先），直接加 <code>soft-clDice</code> 拓扑损失反而损害保真并已止损淘汰；（2）在原生 1× Neurofinder 上，<strong>简单时空插值 <code>I0-PSIS</code> 依然非常强</strong>（F1 与主方法相当且近邻相关偏移更小），不能宣称神经网络已全面击败所有解析基线；（3）<strong>跨实验室泛化与校准尚未完全过关</strong>——海马 GCaMP6f 外室录像 <code>03.00</code> 退化显著，6× 低光下 <code>LP6 PG-DC</code> 的方差头 NLL 异常偏高，Phase 1 前景覆盖与 Phase 2 归一化域/物理域校准口径仍需在 <strong>R3 独立复审</strong> 中优先修复，<strong>切忌未经复审直接启动 Wave 2</strong>。
+        </p>
+      </div>
+    </header>
+
+    <!-- Section 1: Background -->
+    <section class="chapter" id="background">
+      <div class="chapter-head">
+        <span class="chapter-idx">01</span>
+        <h3>研究背景与科学动机：为什么必须做 SPUR-MPM v2？</h3>
+      </div>
+
+      <h4>1.1 多光子显微成像的物理“不可能三角”</h4>
+      <p>
+        活体双光子（2P）与三光子（3P）显微成像是深入大脑皮层及深层海马观测<strong>脑微血管结构</strong>和<strong>神经元群体钙活动（Δ<i>F</i>/<i>F</i>）</strong>的核心工具。由于它是逐点激光扫描，科学家面临难以调和的三重矛盾：想要<strong>大视场、高帧率</strong>（捕捉快钙瞬态），就得加快扫描，但这会减少每像素停留光子数、导致<strong>散粒噪声剧增</strong>；如果提高激光功率补光子，又会在活体组织引发<strong>光毒性与光漂白</strong>。
+      </p>
+      <p>
+        最直接的物理破局思路是<strong>稀疏跳行扫描</strong>——例如只扫 25% 的行（<i>k</i><sub>y</sub> = 4），就能在不增加单像素剂量或激光功率的前提下，直接换来 <strong>4× 扫描提速</strong>（或 1/4 激光剂量）。但问题随之而来：<strong>如何把漏掉的 75% 扫描行重建回来，既不把细小毛细血管抹断，也不把神经元快速闪烁的钙峰压扁或串扰到隔壁细胞？</strong>
+      </p>
+
+      <h4>1.2 从 v1（<code>PUR-MPM</code>）证伪闭环中提炼的 3 条硬教训</h4>
+      <div class="grid-2">
+        <div class="card">
+          <h5>教训 A：硬塞反卷积先验与堆叠参数无效 <span class="pill pill-neg">v1 已证伪</span></h5>
+          <p>旧版 v1（E000–E027）测试了实测微球 PSF 构造的 Domain-A Wiener 先验和 3.88M 参数双编码器，结果在 Dryad 3P 上 <code>iterdc_phys</code> 反而比对照组掉 0.053 dB，双编码器相对 1.71M 单分支残差网零净增益。<strong>v2 彻底废除无效反卷积与双编码器。</strong></p>
+        </div>
+        <div class="card">
+          <h5>教训 B：只看像素 PSNR 和自动分割会掩盖结构/功能失真 <span class="pill pill-warn">核心盲区</span></h5>
+          <p>大血管靠平滑去噪就能刷高 PSNR 和表观 CNR，却会导致毛细血管骨架召回率塌陷；更重要的是，静态血管完全回答不了神经科学最关心的核心问题——<strong>稀疏重建后的神经元钙信号 Δ<i>F</i>/<i>F</i> 波形、峰值、延迟和群体相关性有没有变形？</strong></p>
+        </div>
+      </div>
+
+      <h4>1.3 与 2025–2026 前沿方法的精准差异化</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>代表工作</th>
+              <th>解决的问题与机制</th>
+              <th>局限性（SPUR-MPM v2 的切入点）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DeepCAD-RT / SUPPORT / SRDTrans</strong></td>
+              <td>面向<strong>稠密采样</strong>低信噪比钙/电压视频的自监督去噪</td>
+              <td>不处理空间跳行欠采样，无法直接通过减少扫描行数突破扫描速度与剂量瓶颈。</td>
+            </tr>
+            <tr>
+              <td><strong>IRIS (2026)</strong></td>
+              <td>沿慢扫描轴 Y 做<strong>静态跳行</strong>稀疏采样 + 深度学习重建</td>
+              <td>静态跳行让小胞体/细分支永久落入盲区；只有确定性点估计，无统计不确定性，也未抑制神经元间串扰。</td>
+            </tr>
+            <tr>
+              <td><strong>SPARC (2026)</strong></td>
+              <td>依赖<strong>预先采集的同视场稠密结构参考栈</strong>辅助稀疏钙重建</td>
+              <td>活体脑呼吸漂移、轴向移动或深层 3P 强光漂白下，预扫参考容易失配；同样缺少统计置信带。</td>
+            </tr>
+            <tr>
+              <td><strong>SPUR-MPM v2（本项目）</strong></td>
+              <td><strong>交错稀疏采集（PSIS / Staggered-YZ）+ 解耦轻量化网络（AD-Recon）+ 物理软一致性（PG-DC）+ 双域保真 + 不确定性审计（U-Calib）</strong></td>
+              <td><strong>无需额外预扫参考栈</strong>，硬件零改造（仅改振镜行相位）；同时统一静态三维血管（ZYX）与动态钙成像（TYX），并诚实标定可恢复与不可靠边界。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: Goals & Roadmap -->
+    <section class="chapter" id="goals">
+      <div class="chapter-head">
+        <span class="chapter-idx">02</span>
+        <h3>研究目标与分阶段路线图</h3>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">统一科学问题</div>
+        <p>在点扫描多光子显微的“速度–视场–光毒性”约束下，如何通过 <strong>采集几何 × 探测器散粒噪声物理模型 × 解剖/动力学解耦网络 × 统计校准不确定性</strong> 的协同设计，在 25%（4× 加速）稀疏采样下同时兼顾<strong>静态微血管拓扑完整性</strong>与<strong>动态神经元钙瞬态保真度</strong>，并给出“何时可信、何时不可恢复”的定量边界？</p>
+      </div>
+
+      <p>
+        之所以把 <strong>Phase 1（静态 3D 血管 <i>Z</i> × <i>Y</i> × <i>X</i>）</strong> 与 <strong>Phase 2（动态 2D+T 神经元钙成像 <i>T</i> × <i>Y</i> × <i>X</i>）</strong> 放进同一套方法框架，是因为它们在物理上是同一种各向异性点扫描稀疏逆问题的两个极端：静态血管考验<strong>跨 Z 层的空间连通与拓扑</strong>，动态钙成像考验<strong>无时间模糊的毫秒级涨落与单细胞独立性</strong>；而 <strong>Phase 3（真实超低光子物理标定）</strong> 则负责把两者的探测器噪声物理底座拧紧。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>阶段</th>
+              <th>验证数据集与零泄漏协议</th>
+              <th>当前状态（2026-12-17）</th>
+              <th>核心使命</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Phase 0</strong><br/>工程底座</td>
+              <td>四层目录隔离 + AST 零 v1 导入 + GPU 2 硬禁用</td>
+              <td><span class="pill pill-teal">已通过（100/100 单测）</span></td>
+              <td>杜绝代码污染、学习率步数错位、数据泄漏与轴向混用。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 3</strong><br/>物理标定</td>
+              <td>MPM-3P-SQH（3 录像）+ FMD 2P（4 子集）+ Dryad 3P（3 鼠）</td>
+              <td><span class="pill pill-teal">已完结（R1-03 收口）</span></td>
+              <td>直接从真实光子数据验证泊松–高斯噪声律与 PG-DC 物理去条纹。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 1</strong><br/>静态结构</td>
+              <td>Dryad 3P（3 鼠 3 折，10 卷）+ MiniVess 专家 GT（70 卷 5 折）+ CNR 补测</td>
+              <td><span class="pill pill-teal">已完结（含 R2 闭环与图册）</span></td>
+              <td>检验交错采样、拓扑保真、结构 CNR 与像素/前景不确定性校准。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 2 Wave 1</strong><br/>动态功能主基准</td>
+              <td>Neurofinder S1 跨实验室（Svoboda 3 鼠训 → 1 鼠验/校 → 同室新鼠 + 3 外室 4 鼠测）</td>
+              <td><span class="pill pill-teal">16/16 训评完结</span><br/><span class="pill pill-warn">待 R3 独立复审</span></td>
+              <td>检验原生 1× 与 4×/6×/10× 低光压力下的 ΔF/F、事件 F1、反串扰与 ROI 覆盖。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 2 Wave 2</strong><br/>扩展相图与 LOLO</td>
+              <td>稀疏率扫描 <i>k</i><sub>y</sub> ∈ {2, 8} + 3-Fold 留一实验室 LOLO（12 runs）</td>
+              <td><span class="pill pill-neutral">未启动（需 R3 批准）</span></td>
+              <td>修复 R3 复审发现的口径与方差头隐患后再决定是否执行。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Architecture & Innovations -->
+    <section class="chapter" id="architecture">
+      <div class="chapter-head">
+        <span class="chapter-idx">03</span>
+        <h3>方法架构与四大核心创新（通俗图解）</h3>
+      </div>
+
+      <p>
+        整套 SPUR-MPM v2 不再把网络当“黑盒修图器”，而是按物理成像链条拆成 <strong>“怎么采（PSIS / Staggered-YZ）→ 怎么拆（AD-Recon 解剖/动力学解耦）→ 怎么信观测（PG-DC 物理软融合）→ 怎么训和判可信度（双域损失 + U-Calib）”</strong> 四个串联环节：
+      </p>
+
+      <!-- Inline SVG Architecture Diagram -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 1040 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SPUR-MPM v2 统一架构图">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#465868" />
+            </marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f6b6e" />
+            </marker>
+          </defs>
+
+          <!-- Background phase lanes -->
+          <rect x="10" y="12" width="215" height="346" rx="12" fill="#f5f2ea" stroke="#d9d1c2" />
+          <rect x="245" y="12" width="320" height="346" rx="12" fill="#f1f7f7" stroke="#b3d6d7" />
+          <rect x="585" y="12" width="220" height="346" rx="12" fill="#fdf8f0" stroke="#e8cfa8" />
+          <rect x="825" y="12" width="205" height="346" rx="12" fill="#f5f4fb" stroke="#c8cceb" />
+
+          <!-- Lane Headers -->
+          <text x="26" y="38" font-size="12" font-weight="700" fill="#61707d">创新 1 · 稀疏采集协同</text>
+          <text x="261" y="38" font-size="12" font-weight="700" fill="#0f6b6e">创新 2A · AD-Recon 轻量化解耦网络</text>
+          <text x="601" y="38" font-size="12" font-weight="700" fill="#a65208">创新 2B · PG-DC 物理融合</text>
+          <text x="841" y="38" font-size="12" font-weight="700" fill="#3949ab">创新 3 &amp; 4 · 保真与校准</text>
+
+          <!-- Lane 1 boxes -->
+          <rect x="24" y="56" width="187" height="106" rx="9" fill="#ffffff" stroke="#cfc6b4" />
+          <text x="36" y="79" font-size="13.5" font-weight="700" fill="#17202a">Staggered-YZ（静态 3D）</text>
+          <text x="36" y="99" font-size="11.5" fill="#4e5d6c">• 25% 采样，相邻 Z 层错位</text>
+          <text x="36" y="117" font-size="11.5" fill="#4e5d6c">• 消除整层空缺，盲距减半</text>
+          <text x="36" y="135" font-size="11.5" fill="#0f6b6e" font-weight="600">• 实证：结构稳定正增益</text>
+
+          <rect x="24" y="182" width="187" height="114" rx="9" fill="#ffffff" stroke="#cfc6b4" />
+          <text x="34" y="205" font-size="12.5" font-weight="700" fill="#17202a">PSIS 相位交错（2D+T）</text>
+          <text x="34" y="225" font-size="11" fill="#4e5d6c">• 每帧只扫 1/4 行（ky=4）</text>
+          <text x="34" y="243" font-size="11" fill="#4e5d6c">• 行相位按 [0,2,1,3] 轮换</text>
+          <text x="34" y="261" font-size="11" fill="#4e5d6c">• 4 帧扫满 100% 空间网格</text>
+          <text x="34" y="279" font-size="11" fill="#a65208" font-weight="600">• 零硬件改造，免预扫参考</text>
+
+          <rect x="24" y="310" width="187" height="34" rx="7" fill="#ebe6da" />
+          <text x="117" y="331" text-anchor="middle" font-size="10.8" font-weight="600" fill="#3e4c59">输入 Y_obs + 掩膜 M + 距离图</text>
+
+          <!-- Lane 2 boxes -->
+          <rect x="261" y="56" width="288" height="72" rx="9" fill="#ffffff" stroke="#9bd0d1" />
+          <text x="273" y="79" font-size="13" font-weight="700" fill="#17202a">① 局部解剖基线锚定（Baseline Anchor）</text>
+          <text x="273" y="98" font-size="11" fill="#4e5d6c">滑窗 [t−18, t+18] 用已观测行聚合静态背景 B̂</text>
+          <text x="273" y="115" font-size="11" fill="#4e5d6c">剥离静态能量 → 提取纯动态涨落 ΔY = M⊙(Y−B̂)</text>
+
+          <rect x="261" y="144" width="288" height="114" rx="9" fill="#ffffff" stroke="#9bd0d1" />
+          <text x="273" y="167" font-size="13" font-weight="700" fill="#17202a">② 轴分解轻量化残差骨干（GroupNorm）</text>
+          <text x="273" y="187" font-size="11" fill="#4e5d6c">• 空间 (1,3,3) 与时间/Z轴 (3,1,1) 显式解耦</text>
+          <text x="273" y="205" font-size="11" fill="#0f6b6e" font-weight="600">• 硬约束：功能模式 0 时间下采样（防模糊）</text>
+          <text x="273" y="223" font-size="11" fill="#4e5d6c">• 解剖边界门控（功能）/ 深度体素 FiLM（结构）</text>
+          <text x="273" y="241" font-size="11" fill="#4e5d6c">• 仅 0.73M(功) / 0.89M(结) 参数，较 v1 降 77%</text>
+
+          <rect x="261" y="274" width="288" height="68" rx="9" fill="#ffffff" stroke="#9bd0d1" />
+          <text x="273" y="297" font-size="13" font-weight="700" fill="#17202a">③ 双头输出：重建均值 + 异方差不确定性</text>
+          <text x="273" y="317" font-size="10.8" fill="#4e5d6c">μ_raw = B̂ + Δμ̂（均值）| log σ²_prior（偶然方差）</text>
+          <text x="273" y="333" font-size="10.8" fill="#61707d">+ 轻量 M=3 集成 → 捕获稀疏缺行处认知分歧</text>
+
+          <!-- Lane 3 boxes -->
+          <rect x="601" y="76" width="188" height="126" rx="9" fill="#ffffff" stroke="#e4bc82" />
+          <text x="613" y="100" font-size="13.5" font-weight="700" fill="#17202a">泊松–高斯软一致性</text>
+          <text x="613" y="121" font-size="11.5" fill="#4e5d6c">噪声模型：σ²_shot = α·μ + σ²_r</text>
+          <text x="613" y="141" font-size="11.5" fill="#4e5d6c">已观测行做贝叶斯加权融合：</text>
+          <text x="613" y="161" font-size="11.5" font-family="ui-monospace, monospace" fill="#a65208">μ_DC = w·Y + (1−w)·μ_raw</text>
+          <text x="613" y="182" font-size="11" fill="#4e5d6c">内部严格 FP32 计算，防低光溢出</text>
+
+          <rect x="601" y="220" width="188" height="114" rx="9" fill="#fffaf2" stroke="#e4bc82" />
+          <text x="613" y="242" font-size="12.5" font-weight="700" fill="#a65208">自适应物理权重直觉</text>
+          <text x="613" y="263" font-size="11.5" fill="#4e5d6c">• 强钙峰/高信噪比：w → 1</text>
+          <text x="613" y="280" font-size="11" fill="#61707d">  忠实原始强信号，不削峰</text>
+          <text x="613" y="300" font-size="11.5" fill="#4e5d6c">• 暗区/低光子强噪：w → 0</text>
+          <text x="613" y="317" font-size="11" fill="#61707d">  自动滤除 Hard-DC 条纹伪影</text>
+
+          <!-- Lane 4 boxes -->
+          <rect x="840" y="56" width="175" height="130" rx="9" fill="#ffffff" stroke="#b9c0e6" />
+          <text x="852" y="79" font-size="13" font-weight="700" fill="#17202a">双域保真损失</text>
+          <text x="852" y="99" font-size="11.2" fill="#4e5d6c">• 异方差 NLL + 缺行加权</text>
+          <text x="852" y="117" font-size="11.2" fill="#0f6b6e" font-weight="600">• 功能：L_hp 高通涨落</text>
+          <text x="852" y="135" font-size="11.2" fill="#0f6b6e" font-weight="600">  + L_dt 导数 + 局部相关</text>
+          <text x="852" y="153" font-size="11.2" fill="#0f6b6e" font-weight="600">  + L_anti_bleed 反串扰</text>
+          <text x="852" y="172" font-size="11" fill="#a62626">• 结构拓扑损失已验证止损</text>
+
+          <rect x="840" y="204" width="175" height="130" rx="9" fill="#ffffff" stroke="#b9c0e6" />
+          <text x="852" y="227" font-size="13" font-weight="700" fill="#17202a">U-Calib 统计审计</text>
+          <text x="852" y="247" font-size="11.2" fill="#4e5d6c">• 独立验证段拟合共形分位</text>
+          <text x="852" y="265" font-size="11.2" fill="#4e5d6c">• 输出结构可靠度热图 σ̃</text>
+          <text x="852" y="283" font-size="11.2" fill="#4e5d6c">• 输出 ROI ΔF/F 置信带</text>
+          <text x="852" y="301" font-size="11.2" fill="#4e5d6c">• 风险覆盖曲线 AURC</text>
+          <text x="852" y="319" font-size="11" fill="#a65208">• 尚存前景/跨域校准缺口</text>
+
+          <!-- Arrows -->
+          <line x1="211" y1="110" x2="258" y2="110" stroke="#465868" stroke-width="1.8" marker-end="url(#arr)" />
+          <line x1="211" y1="238" x2="258" y2="205" stroke="#465868" stroke-width="1.8" marker-end="url(#arr)" />
+          <line x1="405" y1="128" x2="405" y2="142" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr-teal)" />
+          <line x1="405" y1="258" x2="405" y2="272" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr-teal)" />
+          <line x1="549" y1="305" x2="598" y2="155" stroke="#465868" stroke-width="1.8" marker-end="url(#arr)" />
+          <line x1="695" y1="202" x2="695" y2="218" stroke="#a65208" stroke-width="1.6" marker-end="url(#arr)" />
+          <line x1="789" y1="138" x2="837" y2="122" stroke="#465868" stroke-width="1.8" marker-end="url(#arr)" />
+          <line x1="789" y1="168" x2="837" y2="258" stroke="#465868" stroke-width="1.8" marker-end="url(#arr)" />
+        </svg>
+        <div class="diagram-caption">
+          <strong>图 S1 · SPUR-MPM v2 统一协同框架。</strong>同一套物理思想贯通静态三维结构（<code>AD-Recon-Struct</code>，0.89M 参数）与动态功能钙成像（<code>AD-Recon-Func</code>，0.73M 参数），所有模型均采用 <code>GroupNorm</code> 且零依赖旧版 <code>PUR-MPM</code> 模块。
+        </div>
+      </div>
+
+      <h4>3.1 四大创新点逐条通俗拆解（附当前实证检验评级）</h4>
+      <div class="grid-2">
+        <div class="card">
+          <h5>创新 1：交错稀疏扫描协同（Staggered-YZ / PSIS） <span class="pill pill-teal">结构强证实</span> <span class="pill pill-warn">功能分化</span></h5>
+          <ul>
+            <li><strong>通俗理解：</strong>传统跳行像“隔三行永远不看”，细血管或小细胞一旦落进盲区就永远猜不准；交错采样在<strong>同样只扫 25% 行</strong>的前提下，让相邻 Z 层或相邻时间帧轮流扫不同的行，4 帧/层之内就能把所有位置都“瞄”上一遍。</li>
+            <li><strong>工程优势：</strong>在现有商业双光子/三光子显微镜里只需改振镜行起始相位，<strong>零硬件改造</strong>，也不像 SPARC 那样必须提前多扫一整套稠密参考栈。</li>
+            <li><strong>当前实证：</strong>在静态 3D 脑血管上非常稳（MiniVess 全 5 折 PSNR +0.80 dB、骨架召回 +5.9 pp；Dryad +0.20 dB）；但在 Neurofinder 功能数据上并非对每个架构和指标都胜过静态跳行，说明交错收益高度依赖信号动态与架构配合。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>创新 2：解剖–动力学解耦网络 + PG-DC 物理融合 <span class="pill pill-teal">低光/事件有效</span> <span class="pill pill-warn">存在权衡</span></h5>
+          <ul>
+            <li><strong>通俗理解：</strong>钙成像里 85% 的亮度是几乎不动的细胞轮廓，真正宝贵的神经信号是叠加在上面的短暂闪光（ΔF）。我们先用滑窗把静态底图抠出来，让轻量网络（0.73M）专心重建动态闪光，并且<strong>严禁时间轴下采样</strong>防止把闪光抹平。</li>
+            <li><strong>PG-DC 的直觉：</strong>已采到的行并不是绝对干净的真值，在低光子下满是散粒雪花。直接硬填回原值（Hard-DC）会把图像切出一条条横纹；PG-DC 按真实的泊松–高斯噪声方差动态决定“信原图几分、信网络几分”，高光保峰、暗区去条纹。</li>
+            <li><strong>当前实证：</strong>在超低光子 3P 实测上将条纹比砍掉 49–60%；在 Neurofinder 6× 低光压力下事件 F1 领先 UNet（+0.059）与 Hard-DC（+0.014），但在波形相关 r 与四外室子集上存在权衡，不能写成全指标碾压。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>创新 3：面向“不断裂、不削峰”的双域保真损失 <span class="pill pill-teal">功能强证实</span> <span class="pill pill-neg">结构拓扑止损</span></h5>
+          <ul>
+            <li><strong>功能损失（正结果）：</strong>在常规 L1 之外加入高通涨落 <code>L_hp</code>、时间一阶导 <code>L_dt</code>、活跃块相关 <code>L_corr</code> 和反串扰 <code>L_anti_bleed</code>。Neurofinder 原生 1× 上，去掉这四项后事件 F1 从 <strong>0.5414 跌到 0.4882</strong>（而波形相关 r 几乎不变），直接证明常规 L1 会牺牲钙瞬态保真。</li>
+            <li><strong>结构拓扑损失（诚实负结果）：</strong>在 MiniVess 上，直接对重建强度加 <code>soft-clDice</code>（<code>w_topo=0.25</code>）导致血管虚胀、PSNR 暴跌 1.78 dB；改用独立冻结分割头 + 小权重（<code>0.025</code>）虽拉高 clDice，但 5/5 折骨架召回反而下降，项目按止损规则主动淘汰，选用干净的 <code>notopo</code> 主模型。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>创新 4：可校准不确定性与风险审计（U-Calib） <span class="pill pill-teal">风险排序强</span> <span class="pill pill-warn">校准未完全过关</span></h5>
+          <ul>
+            <li><strong>通俗理解：</strong>稀疏重建不可能处处准确——深层组织或低光区必然更容易“脑补”。U-Calib 用“单模型异方差头（偶然噪声）+ 3 模型轻量集成（缺行认知分歧）+ 独立验证集共形校准”，给每个像素/神经元打上可信度误差带。</li>
+            <li><strong>当前实证：</strong><strong>误差排序非常有用</strong>——在血管前景内按不确定性剔除最不可信区域，误差下降大幅超越随机和“亮度开根号”平凡基线（MiniVess +8.6%，Dryad +3.4%，8×8 块相关 ρ = 0.78–0.81）。但 90% 置信区间的<strong>前景分层覆盖与跨实验室覆盖尚未达标</strong>（Dryad FG 79.5%、MiniVess FG 85.1%、Neurofinder 03.00 仅 73.8%），需在 R3 重点修复。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Functional Verification Pipeline & Glossary -->
+    <section class="chapter" id="verification">
+      <div class="chapter-head">
+        <span class="chapter-idx">04</span>
+        <h3>神经功能信号如何验证？流程拆解与指标小白词典</h3>
+      </div>
+
+      <p>
+        审阅 Phase 2 图表前，必须先弄清一个核心前提：<strong>本项目验证的是“从 25% 稀疏行重建出来的视频，相对完整 100% 稠密钙成像参考，有没有把神经元荧光波动、瞬态峰和群体相关保留下来”</strong>——因为 Neurofinder 专家标注的是细胞空间轮廓（ROI），并没有同步电生理记录，所以这里测的不是“真实动作电位恢复”，而是“相对稠密参考的功能保真”。
+      </p>
+
+      <!-- Inline SVG Functional Verification Pipeline -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 1040 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="神经功能信号 6 步验证流程图">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f6b6e" />
+            </marker>
+            <marker id="arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#a65208" />
+            </marker>
+          </defs>
+
+          <!-- Step 1 -->
+          <rect x="8" y="18" width="154" height="122" rx="10" fill="#ffffff" stroke="#cfc6b4" />
+          <text x="20" y="40" font-size="11.5" font-weight="700" fill="#0f6b6e">STEP 1 · 零泄漏切分</text>
+          <text x="20" y="61" font-size="11.5" fill="#17202a" font-weight="600">按真实小鼠 ID 隔离</text>
+          <text x="20" y="80" font-size="11" fill="#4e5d6c">• 训：Svoboda 3 鼠 5 包</text>
+          <text x="20" y="96" font-size="11" fill="#4e5d6c">• 验/校：00.08 前/后段</text>
+          <text x="20" y="112" font-size="11" fill="#4e5d6c">• 测：同室 1 + 外室 4 包</text>
+          <text x="20" y="128" font-size="10.5" fill="#61707d">  17,325 帧 · 1,729 ROI</text>
+
+          <!-- Step 2 -->
+          <rect x="180" y="18" width="154" height="122" rx="10" fill="#ffffff" stroke="#cfc6b4" />
+          <text x="192" y="40" font-size="11.5" font-weight="700" fill="#0f6b6e">STEP 2 · 稀疏与压力</text>
+          <text x="192" y="61" font-size="11.5" fill="#17202a" font-weight="600">25% 行采样 + 噪声</text>
+          <text x="192" y="80" font-size="11" fill="#4e5d6c">• 1× 原片 / 4·6·10× 合成</text>
+          <text x="192" y="96" font-size="11" fill="#4e5d6c">  原始 ADU 域注泊松噪声</text>
+          <text x="192" y="112" font-size="11" fill="#4e5d6c">• Static vs PSIS 掩膜</text>
+          <text x="192" y="128" font-size="10.5" fill="#61707d">• 逐包观测域稳健归一化</text>
+
+          <!-- Step 3 -->
+          <rect x="352" y="18" width="154" height="122" rx="10" fill="#ffffff" stroke="#9bd0d1" />
+          <text x="364" y="40" font-size="11.5" font-weight="700" fill="#0f6b6e">STEP 3 · 全长重建</text>
+          <text x="364" y="61" font-size="11.5" fill="#17202a" font-weight="600">固定权重滑窗推理</text>
+          <text x="364" y="80" font-size="11" fill="#4e5d6c">• 时间窗 64 帧 / 重叠 16</text>
+          <text x="364" y="96" font-size="11" fill="#4e5d6c">• 空间 192×192 / 重叠 32</text>
+          <text x="364" y="112" font-size="11" fill="#4e5d6c">• 无时间下采样、FP32 权重</text>
+          <text x="364" y="128" font-size="10.5" fill="#61707d">• 绝不看预测结果挑 ROI</text>
+
+          <!-- Step 4 -->
+          <rect x="524" y="18" width="160" height="122" rx="10" fill="#ffffff" stroke="#9bd0d1" />
+          <text x="534" y="40" font-size="11.2" font-weight="700" fill="#0f6b6e">STEP 4 · 物理域 ΔF/F</text>
+          <text x="534" y="61" font-size="11.2" fill="#17202a" font-weight="600">反归一化→正荧光→基线</text>
+          <text x="534" y="80" font-size="10.5" fill="#4e5d6c">• F = max(x·s + o − b₀, 0)</text>
+          <text x="534" y="96" font-size="10.5" fill="#4e5d6c">• 全部 1,729 ROI 逐帧均值</text>
+          <text x="534" y="112" font-size="10.5" fill="#4e5d6c">• 各自全时序 P20 作 F₀</text>
+          <text x="534" y="128" font-size="10.2" fill="#61707d">• 无 neuropil 扣除/漂白拟合</text>
+
+          <!-- Step 5 -->
+          <rect x="702" y="18" width="156" height="122" rx="10" fill="#f1f7f7" stroke="#0f6b6e" />
+          <text x="712" y="40" font-size="11.2" font-weight="700" fill="#0f6b6e">STEP 5 · 单细胞保真</text>
+          <text x="712" y="61" font-size="11.2" fill="#17202a" font-weight="600">波形 + 瞬态 + 幅值延迟</text>
+          <text x="712" y="80" font-size="10.5" fill="#4e5d6c">• 波形：Pearson r、nRMSE</text>
+          <text x="712" y="96" font-size="10.5" fill="#4e5d6c">• 瞬态：median+3σ 峰检测</text>
+          <text x="712" y="112" font-size="10.5" fill="#4e5d6c">• ±250ms 匹配 Event F1</text>
+          <text x="712" y="128" font-size="10.2" fill="#61707d">• 峰幅衰减 &amp; 20% 上升延迟</text>
+
+          <!-- Step 6 -->
+          <rect x="876" y="18" width="156" height="122" rx="10" fill="#f1f7f7" stroke="#0f6b6e" />
+          <text x="888" y="40" font-size="11.5" font-weight="700" fill="#0f6b6e">STEP 6 · 群体与 CNR</text>
+          <text x="888" y="61" font-size="11.5" fill="#17202a" font-weight="600">反串扰 + 三口径 CNR</text>
+          <text x="888" y="80" font-size="11" fill="#4e5d6c">• 近邻(&lt;30µm)相关偏移 Δr</text>
+          <text x="888" y="96" font-size="11" fill="#4e5d6c">• 空间 CNR（胞体 vs 外环）</text>
+          <text x="888" y="112" font-size="11" fill="#4e5d6c">• 时域 CNR（差分 MAD）</text>
+          <text x="888" y="128" font-size="10.5" fill="#61707d">• 真值误差 CNR（防平滑）</text>
+
+          <!-- Branch: Calibration caveat -->
+          <rect x="352" y="168" width="680" height="62" rx="10" fill="#fffbf5" stroke="#ecc89b" stroke-dasharray="5,3" />
+          <text x="368" y="191" font-size="12" font-weight="700" fill="#a65208">独立支路 · ROI 区间覆盖审计（口径差异预警）</text>
+          <text x="368" y="212" font-size="11.5" fill="#4e5d6c">在 00.08 后段 [1700:3336] 拟合 Split-Conformal 分位数，测测试片 ROI×时间点经验覆盖率（PICP@90%）与 AURC。</text>
+          <text x="368" y="226" font-size="11" fill="#a62626">注意：当前 ROI 校准是在归一化域直接算 ΔF/F，与主功能指标的物理正荧光域不统一，且方差传播为启发式近似（R3 待修）。</text>
+
+          <!-- Connectors -->
+          <line x1="162" y1="79" x2="177" y2="79" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr2)" />
+          <line x1="334" y1="79" x2="349" y2="79" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr2)" />
+          <line x1="506" y1="79" x2="521" y2="79" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr2)" />
+          <line x1="684" y1="79" x2="699" y2="79" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr2)" />
+          <line x1="858" y1="79" x2="873" y2="79" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr2)" />
+          <line x1="429" y1="140" x2="429" y2="165" stroke="#a65208" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr-warn)" />
+        </svg>
+        <div class="diagram-caption">
+          <strong>图 S2 · Neurofinder 神经功能验证 6 步流程与口径边界。</strong>主评估在全长 17,325 帧与全部 1,729 个专家 ROI 上执行，所有汇总表默认采用“<strong>5 部录像等权平均</strong>”，并在敏感性图里单列“仅 4 部外室均值”。
+        </div>
+      </div>
+
+      <h4>4.1 审阅必备：核心指标大白话词典</h4>
+      <div class="glossary">
+        <div class="gloss-item">
+          <div class="gloss-term">Missing PSNR（缺行峰值信噪比 ↑） &amp; HF-GC（高频梯度相关 ↑）</div>
+          只算<strong>没被显微镜扫到的那 75% 缺失像素</strong>有多接近参考图。单靠模糊也能涨 PSNR，所以必须配 HF-GC 看细节边缘有没有变糊。
+        </div>
+        <div class="gloss-item">
+          <div class="gloss-term">3D Dice / clDice / 骨架召回率（Skel Recall ↑）</div>
+          衡量血管结构连不连通：Dice 看整体粗细重合，<strong>clDice 和骨架召回</strong>专门揪出“大血管在、细毛细血管却断了或消失”的隐形翻车。
+        </div>
+        <div class="gloss-item">
+          <div class="gloss-term">三类 CNR（对比噪声比）：为什么容易被“模糊”骗？</div>
+          空间 CNR =（血管/胞体亮度 − 周边背景环亮度）÷ 噪声标准差。<strong>高斯模糊把背景噪点抹平后，分母变小，表观 CNR 会飙升甚至超过原图！</strong>所以本项目强制同时看“参考误差 CNR（分母用真实误差，模糊会变差）”。
+        </div>
+        <div class="gloss-item">
+          <div class="gloss-term">波形 Pearson r ↑ vs ΔF/F nRMSE ↓ vs 钙瞬态 Event F1 ↑</div>
+          <strong>r</strong> 只看波形起伏节奏像不像，哪怕信号被压扁一半 r 依然很高；<strong>nRMSE</strong> 惩罚幅值偏差；<strong>Event F1</strong> 看每一个神经元发放的钙峰在 ±250 ms 内有没有检全、有没有误报，是神经功能最敏感的指标。
+        </div>
+        <div class="gloss-item">
+          <div class="gloss-term">近邻相关绝对偏移（Δr_near_abs ↓）</div>
+          距离 &lt;30 µm 的两个紧邻神经元，看重建后它们的相关系数相对参考偏了多少。数值越小，说明模型越没有把甲细胞的信号“串”到隔壁乙细胞上。
+        </div>
+        <div class="gloss-item">
+          <div class="gloss-term">PICP@90%（名义 90% 覆盖） &amp; FG-only AURC ↓</div>
+          PICP 看真实值落进预测 90% 置信区间的实际比例（太低说明过度自信，太高如 97% 可能是区间太宽偷懒）；<strong>AURC</strong> 看按不确定性剔除高风险点后误差降得快不快，越低越好。
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: All 18 Figures -->
+    <section class="chapter" id="figures">
+      <div class="chapter-head">
+        <span class="chapter-idx">05</span>
+        <h3>全项目 18 张核心图表逐张通俗解析</h3>
+      </div>
+      <p>
+        点击任意图表可<strong>全屏放大细看</strong>（支持键盘 <code>←</code> / <code>→</code> 翻图、<code>Esc</code> 关闭）；顶部按钮可按阶段筛选。所有说明均严格核对原图画面与对应 JSON/MD 报告。
+      </p>
+
+      <div class="filter-bar" role="tablist" aria-label="按实验阶段筛选图表">
+        <button class="filter-btn active" data-filter="all">全部核心图（18）</button>
+        <button class="filter-btn" data-filter="phase1">Phase 1 · 静态血管（8）</button>
+        <button class="filter-btn" data-filter="phase3">Phase 3 · 物理标定（2）</button>
+        <button class="filter-btn" data-filter="phase2-main">Phase 2 · 功能主图（4）</button>
+        <button class="filter-btn" data-filter="phase2-stress">Phase 2 · 压力与外室深析（4）</button>
+        <span class="filter-hint">提示：点击图片可全屏放大</span>
+      </div>
+
+      <!-- GROUP 1: PHASE 1 -->
+      <div class="fig-group-banner" data-group="phase1">
+        <span>Phase 1 · 静态三维脑血管稀疏重建（Dryad 3P + MiniVess 专家 GT + CNR 补测）</span>
+        <span class="sub">8 张规范主图 · 25% 行采样</span>
+      </div>
+
+      <!-- P1-01 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-01 · Dryad 3P 多深度 XY 伪彩重建对比">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-01 · DRYAD 3P · FIG 1</span>
+            <h4>多深度 XY 伪彩重建：浅/中/深三层血管外观恢复对比</h4>
+          </div>
+          <span class="pill pill-neutral">定性外观 · AD 与 UNet 接近</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png" alt="Dryad 3P 多深度 XY 伪彩重建对比" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            把未见测试鼠（<code>M1_FOVII_S1</code>）从浅层（~150 µm）、中层（~450 µm）到深层（~700 µm）的稀疏输入、插值、高斯平滑、UNet、AD-Recon 和稠密参考摆在一起，肉眼看血管还原得好不好。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            从左到右分别是 25% 稀疏输入 → 线性插值 <code>I0</code> → 高斯模糊 <code>I0+Gauss</code> → 静态 UNet → 交错 UNet → 交错 AD-Recon 集成 → 最右稠密参考。每个深度都成对放大了相邻的偶数层和奇数层（防止只挑“正好扫到的层”作弊）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            两类交错 3D 神经网络（第 5、6 列）都能把中浅层的细小血管分支清晰补回来，明显比高斯模糊（糊成一团）和静态跳行清晰；全 3 折上交错 UNet（26.87 dB）和 AD 集成（26.90 dB）超越高斯零假设 <strong>+0.53~+0.56 dB</strong>。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">重点对比看哪里？</div>
+            看 450 µm 中层放大框里 Y 字形血管分叉：<code>I0</code> 呈锯齿、<code>I0+Gauss</code> 边缘发虚，交错神经模型最贴近最右原图；但肉眼和数值都表明 <strong>AD-Recon 相对交错 UNet 在 Dryad 上几乎打平</strong>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            三个深度各自做了色阶拉伸（低至 p2、高至 p99.6），不能按视觉亮度直接跨深度比较信号绝对强度；深层 700 µm 散粒噪声很重，所有方法都在逼近可恢复极限。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png</code></span>
+          <a href="../phase1_dryad_3p_results.md">查看 Dryad 3P 报告</a>
+        </div>
+      </article>
+
+      <!-- P1-02 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-02 · Dryad 3P 偶/奇层绝对残差热图">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-02 · DRYAD 3P · FIG 1B</span>
+            <h4>绝对残差热图 |Pred − Ref|：用统一色标照出条纹与局部误差</h4>
+          </div>
+          <span class="pill pill-neutral">误差定位 · 神经臂差距很小</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png" alt="Dryad 3P 绝对残差热图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            把重建图直接减去稠密参考图取绝对值，并用<strong>完全统一的 0–0.22 彩虹色标</strong>画出来，专门解决“伪彩原图看着都挺像，到底谁误差更小”的问题。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            越蓝/紫代表误差越接近 0，越黄/红代表误差越大。横向 6 列是 6 种方法，纵向 6 行是浅/中/深各一对相邻偶奇层，每格左上角标注该层缺失像素 MAE。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            第 2 列 <code>I0+Gauss</code> 上能看到清晰的红色血管轮廓——说明高斯模糊把血管边缘严重抹平了；神经模型（后 4 列）整卷缺失 MAE 从 <code>0.0508</code>（I0）降到 <code>0.0420–0.0421</code>（交错 UNet / AD）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">重点对比看哪里？</div>
+            对比偶/奇层横向暗条纹：静态采样（第 3、5 列）在偶数层出现整行零误差、奇数层整片偏亮；交错采样（第 4、6 列）误差分布更均匀，但 AD 与 UNet 肉眼几乎看不出差异。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            Dryad 3P 的稠密参考本身含有真实散粒噪声，所以图像背景里大片均匀蓝绿色噪点是参考片自带噪声，<code>|Pred − Ref|</code> 不等于“相对无噪真值的误差”。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png</code></span>
+          <a href="../phase1_dryad_3p_results.md">查看 Dryad 3P 报告</a>
+        </div>
+      </article>
+
+      <!-- P1-03 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-03 · Dryad 3P 正交 Y-Z 交错 vs 静态剖面">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-03 · DRYAD 3P · FIG 2</span>
+            <h4>正交 Y–Z 深度剖面：一眼看懂为什么“交错采样”优于“静态跳行”</h4>
+          </div>
+          <span class="pill pill-teal">核心正结果 · +0.20 dB (6/6 折全胜)</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png" alt="Dryad 3P 正交 Y-Z 交错 vs 静态剖面" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            把三维血管栈沿深度 Z 切开看侧面（Y–Z 剖面），直观展示同样只采 25% 的行，<strong>静态跳行</strong>与<strong>棋盘交错（Staggered-YZ）</strong>在空间几何上的本质差别。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            左上角两张黄紫条纹图是采样掩膜（黄=采到了，紫=没采到）：图 1 静态模式有一半的 Z 层整层全紫（完全空层），图 2 交错模式呈细密棋盘格、<strong>没有任何空层</strong>。下方 4 张对比不同重建结果与最右稠密原图。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            全 3 折未见测试鼠上，交错采样让 UNet Missing PSNR 提升 <strong>+0.214 dB</strong>（26.660 → 26.874），让 AD 提升 <strong>+0.202 dB</strong>（26.671 → 26.873），3/3 折一致成立，斜穿深度的细血管连续性更顺滑。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么右上角 <code>I0 (Staggered)</code> 反而看起来糙？</div>
+            因为普通 <code>I0</code> 线性插值只傻傻地在单层内拉直线、不懂利用上下相邻层的错位信息，所以反而比静态插值低 0.46 dB；必须配合 3D 神经网络才能把交错几何的红利吃出来。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            Dryad 3P 无专家手工 GT，在含噪参考上跑自动 Sato 分割时交错网络去噪更强反而压低了自动骨架召回——因此拓扑收益的正式裁决必须看下面带专家手工 3D GT 的 MiniVess。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png</code></span>
+          <a href="../phase1_dryad_3p_results.md">查看 Dryad 3P 报告</a>
+        </div>
+      </article>
+
+      <!-- P1-04 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-04 · Dryad 3P 不确定性审计、3-Fold 汇总与深度衰减">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-04 · DRYAD 3P · FIG 3</span>
+            <h4>Dryad 3P 综合审计：不确定性热图、3 折柱图、深度衰减与风险覆盖</h4>
+          </div>
+          <span class="pill pill-teal">风险排序有效</span>
+          <span class="pill pill-warn">R2 前景覆盖 79.5% 不足</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png" alt="Dryad 3P 不确定性审计与深度衰减" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            一图总结 Dryad 3P 的三大核心问题：① 模型自己标出的“不确定性”准不准？② 所有 8 个实验臂 3 折谁高谁低？③ 随着深度钻到 900 µm，性能怎么掉？
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            上排从左到右：重建血管 → 预测不确定性 σ̃（越亮越不确定，紧贴血管壁和缺行条纹）→ 真实误差图 → 标出最不确定的 Top-20% 区域。下排：左为 8 臂 Missing PSNR，中为 0–900 µm 衰减曲线，右为血管前景内部“剔除高不确定点后误差能降多少（越低越好）”。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            右下角红色方块（AD-Ens3）AURC = <strong>1.32×10⁻³</strong>，比随机剔除（2.66）低 <strong>48.5%</strong>，也优于简单的“亮度开根号”平凡基线（1.40，+3.4%），8×8 块级相关性 <strong>ρ = 0.813</strong>。中图揭示 600–900 µm 深层自动 Dice 从 0.77 断崖跌至 0.30。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">左下柱图看出了什么诚实事实？</div>
+            最右 3 根柱子（<code>UNet Staggered 26.87</code>、<code>AD Stag+PG 26.87</code>、<code>AD Ens3 26.90</code>）几乎齐平——诚实表明 Dryad 3P 上真正拉开差距的是<strong>交错采样</strong>和<strong>不确定性能力</strong>，而非单分支网络精度本身。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示（版本口径差异）</div>
+            本图展示的是主评估旧口径；在后续 R2 Mondrian 闭环报告中，AD-Ens3 的最终分层 PICP@90% 为全体 87.74%、<strong>前景 79.45%</strong>（低于原定 86% 下限）、背景 89.12%。不能将本图旧标签当成“前景校准已通过”。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png</code></span>
+          <a href="../phase1_cnr_r2_closure.md">查看 R2 最终分层数值</a>
+        </div>
+      </article>
+
+      <!-- P1-05 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-05 · MiniVess 专家 3D GT 拓扑叠加对照">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-05 · MINIVESS · FIG 1</span>
+            <h4>MiniVess 专家手工 3D GT 对照：主干与毛细血管网的精确拓扑解剖</h4>
+          </div>
+          <span class="pill pill-teal">专家 GT 验证 · 告别自动分割偏置</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_minivess/fig1_minivess_xy_pseudocolor_and_gt_topology.png" alt="MiniVess 专家 GT 拓扑叠加对照" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            在带<strong>专家手工标注 3D 血管真值</strong>的 MiniVess 数据上，挑一个粗主干样本（上 4 行 <code>mv60</code>）和一个细毛细血管网样本（下 4 行 <code>mv68</code>），用独立的冻结 3D 分割器检查重建图会不会造成漏检或假血管。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            每组第 4 行最关键：最左黄色是专家手工 GT，后面 6 列中 <strong>绿色 = 正确找回的血管（TP）</strong>，<strong>粉色 = 漏掉断裂的血管（FN）</strong>，<strong>青色 = 虚胖或误报（FP）</strong>。粉色和青色越少越好！
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            看 <code>mv60</code> 主干：静态插值（Dice 0.909）和静态 UNet（0.922）边缘有明显青/粉锯齿；交错 UNet（0.949）和 AD 集成（0.946）几乎追平 100% 稠密原图上限（0.941）。看 <code>mv68</code> 细血管：交错方案明显补回奇数层断点。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么 <code>mv68</code> 上 Oracle 原图也才 Dice 0.855？</div>
+            因为细毛细血管极暗且存在标注边界模糊，连 100% 稠密原图喂给冻结分割器也存在少量粉色漏检；这意味着神经重建已经逼近当前数据的信息上限。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            这里只展示了 2 个代表体积的局部 ROI，不能凭单例 Dice（如 <code>mv68</code> 上 I0 偶尔高）下总体结论；全集 70 例 5 折统计请紧接看下一张 <code>P1-06</code>。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_minivess/fig1_minivess_xy_pseudocolor_and_gt_topology.png</code></span>
+          <a href="../phase1_minivess_results.md">查看 MiniVess 报告</a>
+        </div>
+      </article>
+
+      <!-- P1-06 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-06 · MiniVess 70 例 5-Fold Gate 1 定量汇总">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-06 · MINIVESS · FIG 2</span>
+            <h4>MiniVess 70 例 5 折总账：交错采样大胜、拓扑损失被证伪淘汰</h4>
+          </div>
+          <span class="pill pill-teal">交错 +0.80 dB / +5.9 pp 召回</span>
+          <span class="pill pill-neg">soft-clDice 止损留档</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_minivess/fig2_minivess_gate1_summary.png" alt="MiniVess 70 例 5 折 Gate 1 汇总图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            在全部 <strong>70 例未见动物体积、严格 5 折交叉验证</strong>上，把 10 个对照与消融臂一字排开，同时检验像素精度（A）、整体与连通拓扑（B）、以及骨架查准/查全（C）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            图 A 是 Missing PSNR（越高越好）；图 B 是 3D Dice（深蓝）和 clDice（橙红），顶上两条虚线是 <strong>100% 稠密原图上限（0.875 / 0.883）</strong>；图 C 把骨架精确率（绿）和召回率（红）并排画，一眼揪出“保查准丢查全”的偏科生。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            ① <strong>交错采样大获全胜：</strong><code>UNet Staggered</code> 相对 <code>Static</code> PSNR <strong>+0.799 dB</strong>（27.98 → 28.78）、Dice <strong>+0.021</strong>、clDice <strong>+0.040</strong>、骨架召回 <strong>+0.059</strong>（0.602 → 0.661）；<br/>
+            ② <strong>剥离坏拓扑项后的胜者：</strong><code>AD-Recon NoTopo</code> 恢复至 28.86 dB，3 模型集成 <code>AD-Ens3</code> 达全场最高 <strong>28.91 dB</strong>（胜交错 UNet +0.130 dB、胜高斯 +1.074 dB），骨架召回 0.664。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">中间那两根明显凹下去的柱子是什么？</div>
+            正是诚实保留的负结果！<code>AD-Recon Static/Stag(0.25)</code> 加了原始 <code>soft-clDice</code> 拓扑损失后，血管膨胀导致 PSNR 暴跌 1.78 dB、Dice 跌 0.11；改用冻结分割头 <code>FrozenSeg</code> 虽然把 clDice 推到 0.879，但骨架召回却掉到 0.640，按纪律全部淘汰不藏拙。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            注意 <code>AD-Ens3</code> 在 PSNR 和骨架召回略胜 <code>UNet-L1 Staggered</code>，但 3D Dice（0.841 vs 0.847）与管径误差（0.504 vs 0.439 µm）并不占优，且误差棒为均值 ± SD，不代表统计显著性检验。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_minivess/fig2_minivess_gate1_summary.png</code></span>
+          <a href="../phase1_minivess_results.md">查看 MiniVess 报告</a>
+        </div>
+      </article>
+
+      <!-- P1-07 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-07 · MiniVess 不确定性审计与毛细血管放大">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-07 · MINIVESS · FIG 3</span>
+            <h4>MiniVess 不确定性深度审计：精确锁定毛细血管边缘的高风险区</h4>
+          </div>
+          <span class="pill pill-teal">FG 风险排序 +8.6% 胜平凡基线</span>
+          <span class="pill pill-warn">R2 前景覆盖 85.1% 略缺</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_minivess/fig3_minivess_ucalib_pseudocolor_and_audit.png" alt="MiniVess 不确定性审计" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            放大看一段极细的毛细血管网（<code>mv68</code>），检查模型标出的不确定性高值区是不是真的对准了重建误差大的血管边界，并用 5 折全部 70 卷统计验证排序与覆盖。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            上排全图、中排 112×112 毛细血管特写：第 2 列高亮带（不确定性 σ̃）和第 3 列真实误差红点空间高度重合（ROI 相关 <strong>ρ = 0.631</strong>），第 4 列把 Top-20% 风险区叠加在亮绿专家 GT 轮廓上。下排三图依次为前景风险覆盖曲线、各折分层 PICP 和像素/块级相关性。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            左下风险曲线里，常数方差的 <code>UNet-L1</code> 是一条完全水平没用的虚线（AURC 11.51×10⁻³）；<code>AD-Ens3</code>（红点）降至 <strong>4.26×10⁻³</strong>，比随机降 <strong>63.0%</strong>，也比“按亮度开根号”平凡基线（4.58）再赢 <strong>8.6%</strong>，5 折 8×8 块相关全过 0.70（均值 <strong>0.783</strong>）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么下排中图三根柱子高矮不同？</div>
+            全体覆盖（红，0.896）和背景覆盖（深蓝，0.903）紧贴 90% 虚线，但<strong>血管前景内部（橙，0.843）系统性偏低</strong>——说明血管边缘比大片暗背景难预测得多，直接用全局单一阈值会低估前景风险。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示（R2 Mondrian 后处理更新）</div>
+            R2 闭环引入按重建均值分组的 Mondrian Conformal 后，AD-Ens3 前景 PICP 从 84.3% 小幅拉升至 <strong>85.06%</strong>（大幅高于 UNet 的 60.42%，FG-ECE 0.0753 vs 0.1314），但仍距 86% 门限差约 1 个百分点。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_minivess/fig3_minivess_ucalib_pseudocolor_and_audit.png</code></span>
+          <a href="../phase1_cnr_r2_closure.md">查看 R2 闭环报告</a>
+        </div>
+      </article>
+
+      <!-- P1-08 -->
+      <article class="fig-card" data-group="phase1" data-title="P1-08 · Phase 1 双数据集血管 CNR 对比">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P1-08 · PHASE 1 CNR · CLOSURE</span>
+            <h4>Phase 1 血管对比噪声比（CNR）零重训补测：破除“高 CNR = 更好”的迷思</h4>
+          </div>
+          <span class="pill pill-teal">MiniVess AD 最高 (8.92)</span>
+          <span class="pill pill-warn">Dryad 高斯中位更高</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase1_cnr_r2/fig_phase1_vessel_cnr.png" alt="Phase 1 双数据集血管 CNR 对比" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            按你的补充要求，用已冻结的 Phase 1 权重做零重训回补：以专家/参考锚定的血管掩膜与其外围 2–8 px 局部背景环计算血管 CNR，避免看模型输出挑 ROI 作弊。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            左 Dryad 3P（10 卷），右 MiniVess（70 卷）。每侧并排 5 根柱子：稠密原图 <code>Dense Ref</code>、交错插值 <code>I0</code>、高斯平滑 <code>I0+Gauss</code>、<code>UNet3D-L1</code>、<code>AD-Recon-Ens3</code>，柱顶为跨体积中位数。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            在专家 GT 的 <strong>MiniVess</strong> 上，<code>AD-Ens3</code> 血管-背景 CNR 达中位 <strong>8.92</strong>（均值 <strong>9.40</strong>），领跑 <code>UNet</code>（8.71 / 9.32）、<code>I0+Gauss</code>（7.40 / 7.90）与原图（7.15 / 7.58）；但在高噪 <strong>Dryad 3P</strong> 上，简单高斯模糊中位 CNR（<strong>2.51</strong>）反而超过神经模型（2.43）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么模型和高斯 CNR 都能高于“原图 Dense Ref”？</div>
+            因为原图本身有散粒噪声（分母 σ 大），去噪或模糊会把背景压平滑、分母变小，CNR 自然往上涨！这也印证了 <strong>CNR 绝不能单独使用</strong>——高斯模糊虽然在 MiniVess 的 pooled CNR 均值拿到全场最高 1.9441（高于 AD 1.8133），但管径误差却翻倍、骨架碎裂。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示（中位数 vs 均值口径）</div>
+            图中画的是<strong>跨体积中位数</strong>，而文字闭环报告给出的是<strong>跨体积均值 ± SD</strong>（如 Dryad 均值 UNet 2.7705 略高于 AD 2.7559）；两套口径一致无冲突，引用时切勿混为一谈。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase1_cnr_r2/fig_phase1_vessel_cnr.png</code></span>
+          <a href="../phase1_cnr_r2_closure.md">查看 CNR 闭环报告</a>
+        </div>
+      </article>
+
+      <!-- GROUP 2: PHASE 3 -->
+      <div class="fig-group-banner" data-group="phase3">
+        <span>Phase 3 · 多光子探测器物理散粒噪声标定与 PG-DC 独立验证</span>
+        <span class="sub">2 张核心物理验证图 · 真实超低光子 3P + FMD 2P + Dryad 3P</span>
+      </div>
+
+      <!-- P3-01 -->
+      <article class="fig-card" data-group="phase3" data-title="P3-01 · MPM-3P-SQH 超低光子 3P 去条纹与后验 σ 伪彩">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P3-01 · PHASE 3 PHYSICS · FIG 1</span>
+            <h4>真实超低光子 3P 实测：PG-DC 如何一刀砍掉 Hard-DC 的扫描横纹</h4>
+          </div>
+          <span class="pill pill-teal">条纹降 49–60% · +1.4~+2.9 dB 胜 Hard-DC</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase3_shot_noise/fig1_phase3_sqh_pgdc_destriping_pseudocolor.png" alt="Phase 3 超低光子 3P 去条纹伪彩对比" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            在每像素只有 <strong>0.13–0.42 个光子</strong>的极端暗弱真实 3P 录像（<code>MPM-3P-SQH</code> 三种分辨率）上，直观对比“硬回填原观测（Hard-DC）”和“物理软融合（PG-DC）”的视觉差别。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            3 行是 128² / 256² / 512² 三组录像，7 列从左到右：极噪单帧 → 25% PSIS 插值 → <strong>第 3 列 Hard-DC（满屏横条纹！）</strong> → <strong>第 4 列 PG-DC（横纹大幅消失、细胞圆润）</strong> → 第 5 列 9 帧先验上限 → 第 6 列不确定性 σ̃（亮区对准亮胞体）→ 第 7 列数千帧平均洁净参考。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            相对 Hard-DC，PG-DC 在三组录像上分别提分 <strong>+2.92 / +2.38 / +1.41 dB</strong>，纵向条纹比从 5.29× / 8.54× / 5.33× 砍至 <strong>2.57× / 4.34× / 2.13×（降幅 49–60%）</strong>；前两组平稳录像的 PICP@90% 精确落在 <strong>0.909 / 0.894</strong>。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么第 5 列 <code>No-DC (9-Frame Prior)</code> 分数比 PG-DC 还高？</div>
+            因为本数据集的靶标是<strong>静止不动的物体</strong>（数千帧平均），9 帧先验天然白攒了 9 倍光子！一旦把单帧噪点融进去反而吃亏——这也从物理上说明：<strong>证明 PG-DC 同时赢过 Hard-DC 和 No-DC，必须在动态钙瞬变视频（Phase 2）里检验</strong>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            最底行 <code>SQH_M3_512</code> 仅 800 帧且存在明显的慢漂移非平稳性（标有 <code>[non-stat. drift]</code>，<code>τ = 98.08</code>），同时三份本地 TIF 不含动物编号，报告按“3 组多分辨率 3P 录像”而非“3 只独立小鼠”严谨表述。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase3_shot_noise/fig1_phase3_sqh_pgdc_destriping_pseudocolor.png</code></span>
+          <a href="../phase3_shot_noise_calibration.md">查看 Phase 3 标定报告</a>
+        </div>
+      </article>
+
+      <!-- P3-02 -->
+      <article class="fig-card" data-group="phase3" data-title="P3-02 · 多光子探测器物理律 6 面板验证图">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P3-02 · PHASE 3 PHYSICS · FIG 2</span>
+            <h4>6 面板物理底座验证：噪声线性律、1/N 缩放与仅靠 25% 稀疏行盲估噪声参数</h4>
+          </div>
+          <span class="pill pill-teal">PTC R² 达 0.9996 · 盲估误差最低 0.27%</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase3_shot_noise/fig2_phase3_ptc_and_scaling_laws.png" alt="Phase 3 物理律 6 面板标定图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            回答审稿人最常追问的物理根基问题：<strong>你的 PG-DC 假设图像噪声服从泊松–高斯分布，真机拍出来真是这样吗？而且只有 25% 稀疏行时，不看真值也能估准噪声增益 α 吗？</strong>
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂 6 个子图？</div>
+            <strong>A：</strong>亮度和方差呈笔直斜线（光子传输曲线 PTC）；<strong>B：</strong>多帧平均方差按理论 1/<i>N</i> 直线下降；<strong>C：</strong>横轴是参考真值 α，纵轴是只用 25% 稀疏行“盲估”出来的 α，所有点紧贴 <i>y</i> = <i>x</i> 对角线；<strong>D/E：</strong>SQH 上 PSNR 提升与条纹减半；<strong>F：</strong>Dryad 3P 信噪比随深度陡降。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            ① SQH PTC 线性拟合 <i>R</i><sup>2</sup> = <strong>0.966–0.9996</strong>；② FMD 2P 4 套数据 1/<i>N</i> 缩放斜率 −0.84 至 −1.01（<i>R</i><sup>2</sup> = 0.981–0.998）；③ 跨 3 个数量级的 3 套显微镜数据，<strong>无配对 25% 稀疏盲估器几乎完美复原 α</strong>（误差低至 0.27%）；④ Dryad 3P 从浅层到 900 µm SNR 从 21 骤降至 3.4–6.0。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在整篇论文里的作用</div>
+            它是整套 PG-DC 物理模块的“出生证明”——证明我们不是随便拍脑袋加超参，而是严格吻合真实多光子 PMT/探测器物理，且参数可从稀疏观测端自动校准。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase3_shot_noise/fig2_phase3_ptc_and_scaling_laws.png</code></span>
+          <a href="../phase3_shot_noise_calibration.md">查看 Phase 3 标定报告</a>
+        </div>
+      </article>
+
+      <!-- GROUP 3: PHASE 2 MAIN -->
+      <div class="fig-group-banner" data-group="phase2-main">
+        <span>Phase 2 Wave 1 · Neurofinder 跨实验室动态功能钙成像（4 张正式主图）</span>
+        <span class="sub">16/16 runs 全长评估 · 5 部测试录像 17,325 帧 / 1,729 专家 ROI</span>
+      </div>
+
+      <!-- P2-01 -->
+      <article class="fig-card" data-group="phase2-main" data-title="P2-01 · Phase 2 Fig 1 峰值激活帧、残差与 19 臂空间 CNR">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-01 · PHASE 2 WAVE 1 · FIG 1</span>
+            <h4>钙成像峰值帧重建与 19 臂空间 CNR：为什么高斯模糊能拿最高空间 CNR？</h4>
+          </div>
+          <span class="pill pill-warn">反直觉警示 · 空间 CNR 奖励平滑</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase2_neurofinder/fig1_spatial_cnr.png" alt="Phase 2 Fig 1 空间激活帧与 CNR" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            上方展示同室未见鼠 <code>02.01</code> 神经元发放峰值瞬间的一帧重建效果，下方一口气对比 Wave 1 全部 19 个对照/消融臂在原生 1× 下的局部空间 CNR。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            上排左为稠密原帧（青色圈是按参考预选的神经元 ROI），中为 <code>AD-Recon (PSIS)</code> 重建，右为 <code>|Pred − Ref|</code> 误差图。下排柱图按色系分组：灰=原图/插值、蓝=高斯平滑、绿=IRIS/UNet、橙=AD-Recon、紫红=消融、紫=6× 专训模型。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            视觉上 <code>AD-Recon</code> 准确还原了高亮发放胞体并压低了背景颗粒噪声；但在下方 <code>CNR_spat_pool</code> 柱图里，<strong><code>I0+G</code> 高斯平滑（1.23 / 1.25）和 <code>LP6x UNet</code>（1.15）最高，而稠密原图 <code>Dense Ref</code> 只有 0.73，<code>AD-Recon</code> 为 0.78</strong>。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么“主方法分更低”反而是重要科学证据？</div>
+            因为原图本身带噪，越用力糊背景、空间 CNR 分母就越小、柱子就越高——哪怕把快速钙瞬态抹没了！所以这张图和下面 <code>P2-02</code> 事件 F1 必须配对看：<strong>谁空间 CNR 最高，谁的钙瞬态事件 F1 往往更低。</strong>
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            图注底部的图例仍保留了 <code>Pending run</code> 占位符样式（实际 16/16 已全完成，无虚线柱）；柱顶数值为跨包中位聚合，与后文五包均值略有口径差异。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase2_neurofinder/fig1_spatial_cnr.png</code></span>
+          <a href="../phase2_neurofinder_results.md">查看 Wave 1 原始汇总</a>
+        </div>
+      </article>
+
+      <!-- P2-02 -->
+      <article class="fig-card" data-group="phase2-main" data-title="P2-02 · Phase 2 Fig 2 单细胞 8000 帧荧光曲线、相关矩阵与事件 F1">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-02 · PHASE 2 WAVE 1 · FIG 2</span>
+            <h4>单细胞功能保真与事件 F1：功能损失拉开 +0.053 差距，但插值仍是强对手</h4>
+          </div>
+          <span class="pill pill-teal">AD 胜 UNet F1 +0.053</span>
+          <span class="pill pill-warn">与 I0-PSIS 持平</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase2_neurofinder/fig2_functional_fidelity.png" alt="Phase 2 Fig 2 单细胞轨迹与事件 F1" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            直击神经功能核心——重建出来的单个神经元 8,000 帧时间波形准不准、细胞间协同模式变没变、以及全部 19 臂的钙瞬态事件检出 F1 谁高谁低。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            左上：5 个预选高活神经元在 8,000 帧里的连续荧光曲线（灰线=原图，橙线=<code>AD-Recon</code>，贴得越紧越好）；右上两块 5×5 热图：细胞两两相关矩阵（越接近说明没有制造假同步）；下排：全部 19 臂的 <strong>Event F1（±250 ms）</strong>柱状图。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            ① <code>AD-Recon (PSIS)</code> 事件 F1 达 <strong>0.5414</strong>，比常规 <code>UNet3D (PSIS)</code>（0.4885）高 <strong>+0.0529</strong>；<br/>
+            ② 消融掉功能保真损失（<code>w/o FuncLoss</code>）后 F1 立刻跌回 <strong>0.4882</strong>，证明功能损失确实护住了钙瞬态；<br/>
+            ③ 6× 低光专训的 <code>LP6x</code> 放回 1× 原生片时 F1 偏低（0.34–0.47），说明专训权重带有过平滑惯性。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">必须如实指出的冷静观察</div>
+            ① 最左边的简单解析基线 <strong><code>I0 (PSIS-ST)</code> F1 同样高达 0.5423</strong>（且近邻相关偏移 0.0357 甚至优于 AD 的 0.0798）；② <code>AD-Recon (stat)</code>（0.5445）与 <code>PSIS</code>（0.5414）在原生 1× 下几乎持平；③ <code>w/o AnatGate / w/o Anchor / Hard-DC / No-DC</code> 都在 0.54 附近，单靠 1× 无法把它们彻底拉开。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            上排 5 条漂亮曲线来自较容易的同室新鼠 <code>02.01</code>（r=0.906），不代表所有外室都这么贴合（外室难域 <code>03.00</code> 表现请看 <code>P2-07</code>）；且主组 <code>AD-Recon (PSIS)</code> 是 3 种子集成而消融多为单种子，暂不宜作绝对因果断言。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase2_neurofinder/fig2_functional_fidelity.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">查看完整功能分析</a>
+        </div>
+      </article>
+
+      <!-- P2-03 -->
+      <article class="fig-card" data-group="phase2-main" data-title="P2-03 · Phase 2 Fig 3 低光子压力误差 CNR 与 6× 视觉对比">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-03 · PHASE 2 WAVE 1 · FIG 3</span>
+            <h4>低光子压力总览：原生模型遇到 4×–10× 暗光迅速崩塌，6× 专训稳住底盘</h4>
+          </div>
+          <span class="pill pill-teal">低光专训显著抗退化</span>
+          <span class="pill pill-warn">细看指标权衡请配图 A–D</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase2_neurofinder/fig3_low_photon_pgdc.png" alt="Phase 2 Fig 3 低光子压力误差 CNR 与峰值帧" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            把光子数人为衰减 4 倍、6 倍、10 倍（模拟更低激光剂量或更深成像），看原生模型、插值基线和 6× 低光专训模型谁撑得住。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            左侧曲线纵轴是<strong>防作弊的真值误差 CNR（越高越好）</strong>，横轴从 1× 原片一路降到 10× 极暗；右侧 2×2 展示 6× 压力下同一帧的视觉效果：稠密参考 vs 高斯平滑（满屏雪花斑点）vs LP6 UNet（暗部被抹成黑块）vs LP6 AD PG-DC（胞体清晰、背景干净）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            原生 <code>AD-Recon (PSIS)</code>（橙线）和插值（蓝/灰线）从 1× 到 4× 断崖暴跌（五包均值 8.48 → 3.31 → 2.55 → 1.77）；而四条紫色 <code>LP6x</code> 曲线在 4×–10× 高位保持平稳（6× 时 <strong>PG-DC 5.91、No-DC 5.99</strong>，大幅甩开原生 AD 2.55 与高斯 3.46）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">这张原图哪里不够直观？</div>
+            左图 4 条 <code>LP6x</code> 曲线全用了同色系紫色、只看单一误差 CNR，看不出事件 F1、nRMSE、波形 r 和各实验室之间的权衡——因此我们专门补了下面 4 张高可读性深度压力图（<code>P2-05</code> 到 <code>P2-08</code>）。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            ① 本图左轴为跨 5 包中位数，且误差 CNR 是归一化域口径；② 6× 和 10× 上 <code>LP6x No-DC</code> 的误差 CNR（5.99 / 5.52）略高于 <code>PG-DC</code>（5.91 / 5.26），说明 PG-DC 并非在误差 CNR 这一项上唯一第一。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase2_neurofinder/fig3_low_photon_pgdc.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_tables.md">查看全部压力数值表</a>
+        </div>
+      </article>
+
+      <!-- P2-04 -->
+      <article class="fig-card" data-group="phase2-main" data-title="P2-04 · Phase 2 Fig 4 ROI ΔF/F 不确定性覆盖率">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-04 · PHASE 2 WAVE 1 · FIG 4</span>
+            <h4>神经钙信号 ROI 置信带覆盖率：均值看似进线，逐域与口径仍有缺口</h4>
+          </div>
+          <span class="pill pill-warn">均值 0.871 · 但 03.00 仅 0.738</span>
+        </div>
+        <div class="fig-media">
+          <img src="../../../figures/v2/phase2_neurofinder/fig4_ucalib_coverage.png" alt="Phase 2 Fig 4 ROI 置信带覆盖率" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            检验全部 14 个神经网络臂在原生 1× 下，用验证片（<code>00.08</code> 后半段）拟合的 90% 置信带，在 5 部测试片上实际包住了多少比例的 ROI×时间点参考信号。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            横轴 14 个神经臂，纵轴是经验覆盖率 PICP@90%，绿色虚线是名义 90%，浅绿带是 <code>[86%, 94%]</code> 门控区间。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            五包等权均值下，<code>AD-Recon (PSIS)</code> 为 <strong>0.871</strong>，<code>AD (stat)</code> 为 <strong>0.860</strong>，均落进绿色目标带，高于常数方差的 <code>IRIS</code>（0.826）和 <code>UNet</code>（0.846–0.851）；去掉功能损失后覆盖跌至 0.835。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么不能据此宣布“不确定性校准已通过”？</div>
+            拆开 5 部录像一看：<code>01.01</code> 高达 0.954、<code>04.00</code> 达 0.925，但海马外室 <strong><code>03.00</code> 暴跌至 0.7375</strong>（严重欠覆盖），而且 6× 压力下 <code>LP6 PG/Hard</code> 飙到 0.943–0.974（区间可能过宽）。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示（重要口径缺口）</div>
+            当前 ROI 校准是在<strong>归一化域</strong>计算 ΔF/F 且采用启发式方差聚合，与主功能指标的<strong>物理正荧光域</strong>不统一；另外校准段与验证段来自同一只鼠 <code>00.08</code> 的前后时间窗。本项已列为 R3 优先整改项。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>figures/v2/phase2_neurofinder/fig4_ucalib_coverage.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">查看校准口径详细说明</a>
+        </div>
+      </article>
+
+      <!-- GROUP 4: PHASE 2 DEEP PRESSURE & CROSS-LAB ANALYSIS -->
+      <div class="fig-group-banner" data-group="phase2-stress">
+        <span>Phase 2 Wave 1 · 压力测试与跨实验室深度解析补图（4 张高可读性中文图）</span>
+        <span class="sub">多指标并行 · 逐录像曝光难域 · 五包 vs 外室敏感性核验</span>
+      </div>
+
+      <!-- P2-05 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-05 · 补图 A：原生训练 vs 6× 专训的六指标压力趋势">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-05 · DEEP ANALYSIS · 图 A</span>
+            <h4>多指标压力趋势：原生训练不自带低光鲁棒性，6× 专训全面压住误差爆炸</h4>
+          </div>
+          <span class="pill pill-teal">6 指标全景 · 一目了然</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_training_regimes.png" alt="图 A：训练条件与六个压力指标" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            克服 <code>P2-03</code> 只画单一 CNR 的缺陷，把 <strong>Gaussian 基线（蓝虚线）、原生训练 AD（橙点划线）、6× 专训 PG-DC（绿实线）</strong> 放在 6 个核心功能指标上从 1× 拉到 10× 全面对比。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂 6 个子图？</div>
+            上排：波形 r（越高越好）、事件 F1（越高越好）、ΔF/F nRMSE（越低越好）；下排：误差 CNR（越高越好）、近邻相关偏移（越低越好）、峰值幅度误差（越低越好）。只要看绿线与橙线的剪刀差就懂。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            原生训练 <code>Native AD</code> 在 1× 最强，但一进 4×/6×/10× 立刻失控：<strong>nRMSE 从 0.57 飙到 4.34，峰值幅度误差飙到近 8 倍</strong>，甚至不如简单高斯模糊！而 <code>LP6 PG-DC</code>（绿线）把 nRMSE 稳稳压在 <strong>0.76–0.88</strong>，10× 时波形 r 仍保住 0.578（vs 原生 0.442）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么绿线在 1× 反而比橙线略差？</div>
+            这是很诚实的<strong>域适配权衡</strong>：专为 6× 极暗噪声训练的单模型放回高信噪比 1× 原片时，会过度保守地滤波（近邻相关偏移在 1× 反而较高）。未来若要一网通吃 1×–10×，需要多倍率混合训练而非单倍率专训。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            4×/6×/10× 是在含噪原片上合成的受控 Poisson–Gaussian 退化，不是独立实采低光视频；且 <code>LP6</code> 本来就用 6× 噪声训过，不能宣传为“零样本低光泛化”。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/pressure_training_regimes.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_comparison.pdf">下载 3 页高清 PDF</a>
+        </div>
+      </article>
+
+      <!-- P2-06 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-06 · 补图 B：6× 专训四组 DC 机制权衡对比">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-06 · DEEP ANALYSIS · 图 B</span>
+            <h4>6× 专训四组正面交锋：PG-DC 赢在事件与反串扰，但存在波形 r 权衡</h4>
+          </div>
+          <span class="pill pill-teal">F1 与近邻偏移领先</span>
+          <span class="pill pill-warn">r 低于 LP6 UNet · 覆盖偏宽</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_dc_tradeoffs.png" alt="图 B：6x 专训四组 DC 机制权衡" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            把同样用 6× 低光训练出来的 4 个单种子模型放在一起控制变量对比：<strong><code>LP6 PG-DC</code>（绿实线） vs <code>LP6 Hard-DC</code> vs <code>LP6 No-DC</code> vs <code>LP6 UNet</code></strong>，精确检验“物理软一致性”到底带来什么收益、付出什么代价。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            绿实线高亮我们的 <code>PG-DC</code>，其余三条用不同灰阶虚线与几何点型区分。右下角第 6 子图特意换成“经验 ROI 点覆盖率”，水平虚线为 0.90 目标。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论（6× 五包均值）</div>
+            ① <strong>PG-DC 的硬核优势：</strong>事件 F1 全场最高（<strong>0.3720</strong> vs Hard 0.3584 / No-DC 0.3354 / UNet 0.3133），近邻相关偏移最低（<strong>0.1126</strong>，大幅优于 No-DC 的 0.1834），五包平均 nRMSE 最低（<strong>0.8023</strong> vs Hard 0.9788 / UNet 2.3047）；<br/>
+            ② <strong>清晰的权衡：</strong>左上角波形 <strong>r 反而是 <code>LP6 UNet</code> 最高（0.6849 vs PG 0.6386）</strong>，因为 UNet 倾向于平滑保趋势、却丢了尖锐事件峰；No-DC 虽在误差 CNR 和 10× nRMSE 略占优，却付出严重近邻串扰代价（0.1834）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">右下角覆盖率高过 0.94 是好事吗？</div>
+            不一定！4×–10× 下 <code>LP6 Hard/PG/No-DC</code> 的覆盖率都飙到 <strong>0.93–0.97</strong>，配合后续发现的 <code>LP6 PG-DC</code> 异常 NLL（14,200），提示方差头在强噪下可能预测了过宽的区间，必须由 R3 深入检查区间宽度。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/pressure_dc_tradeoffs.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_summary.csv">查看原始 CSV</a>
+        </div>
+      </article>
+
+      <!-- P2-07 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-07 · 补图 C：跨实验室逐录像表现与 03.00 难域定位">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-07 · DEEP ANALYSIS · 图 C</span>
+            <h4>逐录像拆解跨实验室差异：把 <code>03.00</code> 困难外室清清楚楚摆到台面上</h4>
+          </div>
+          <span class="pill pill-neg">03.00 显著退化 · 跨脑区/指示剂未解决</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/charts_and_tables/crosslab_per_movie.png" alt="图 C：跨实验室逐录像点图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            拒绝用“五包平均”藏起坏结果——把 5 部测试录像逐行摊开，同时看 1× / 6× / 10× 下的波形 r（上排）与事件 F1（下排），看方法到底在哪些实验室稳、在哪家翻车。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            每一行是一部独立动物测试录像（灰底高亮的是最难的 <code>03.00 · Losonczy</code>）。绿圆点 = <code>LP6 PG-DC</code>，深灰方块 = <code>LP6 UNet</code>，橙三角 = <code>Native AD</code>，点越靠右越好。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            ① 在 4 部 GCaMP6s 录像（同室 <code>02.01</code> + 外室 <code>01.00 / 01.01 / 04.00</code>）上，原生 AD 的 r 达 <strong>0.85–0.94</strong>；进入 6× 和 10× 压力后，绿点 <code>LP6 PG-DC</code> 在 <strong>4/5 部录像的 F1 上稳稳压过黑方块 <code>LP6 UNet</code></strong>；<br/>
+            ② <strong>唯一硬伤在灰带 <code>03.00</code>（海马 CA1 / 快指示剂 GCaMP6f / 高像素密度 0.59 µm/px）：</strong>原生 AD 的 r 只有 0.6265，6× PG 更跌到 <strong>r=0.2313 / F1=0.2140</strong>，反而落后同包 LP6 UNet。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么 <code>03.00</code> 这么难？</div>
+            因为训练集全部是 Svoboda 实验室的皮层 <strong>GCaMP6s（慢衰减）</strong>，而 <code>03.00</code> 同时叠加了脑区（海马 CA1）、指示剂（快衰减 GCaMP6f）、高倍率扫描与高读出噪声四重域偏移，当前单实验室 S1 训练尚无法拆解单一归因，这也正是未来若启动 Wave 2 留一实验室（LOLO）的意义所在。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/crosslab_per_movie.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/charts_and_tables/per_movie_metrics.csv">查看逐录像 245 行 CSV</a>
+        </div>
+      </article>
+
+      <!-- P2-08 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-08 · 补图 D：五包总体均值 vs 仅四包外室均值敏感性检查">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-08 · DEEP ANALYSIS · 图 D</span>
+            <h4>聚合口径敏感性自查：拆穿 <code>02.01</code> 极端值对五包均值的杠杆效应</h4>
+          </div>
+          <span class="pill pill-warn">关键方法学洞察 · 防止过度外推</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.png" alt="图 D：五包总体 vs 四包外室敏感性" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            科学审稿中最怕“一个极端样本撑起整张均值表”。这张哑铃图把<strong>全部 5 包均值（蓝圆）</strong>和<strong>剔除同室 <code>02.01</code> 后的纯 4 外室均值（橙方）</strong>并排连线，看结论会不会换个统计口径就翻车。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            蓝点和橙点重合得越紧，说明结论越稳健；如果中间拉出一条超长的横线，说明同室 <code>02.01</code> 一包严重拉偏了五包平均值！上排 6×、下排 10×，三列分别是 F1、nRMSE 和近邻相关偏移。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论（极高审稿价值！）</div>
+            看中间列 <strong>ΔF/F nRMSE</strong> 里 <code>LP6 UNet</code> 那条刺眼的长线：五包均值 2.30（6×）/ 5.28（10×）看起来惨败给 PG-DC（0.80 / 0.88），但<strong>那几乎全是被 <code>02.01</code> 单包 UNet 异常大误差（8.44）拽出来的！</strong>仅看四外室，6× 时 PG-DC nRMSE 为 <strong>0.8019 vs UNet 0.7708</strong>，优势完全消失！
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">哪些结论换口径后依然站得住？</div>
+            ① <strong>PG-DC 相对 UNet 的事件 F1 优势非常稳：</strong>四外室 6× 仍为 <strong>0.3630 vs 0.3094</strong>，10× 为 0.3264 vs 0.2896；<br/>
+            ② <strong>PG-DC 相对 No-DC 的反串扰优势非常稳：</strong>近邻偏移从 0.184 降到 0.113；<br/>
+            ③ 但仅看四外室，<code>Hard-DC</code> 的 F1（0.3654 / 0.3330）又微弱高过 <code>PG-DC</code>（0.3630 / 0.3264）——提前自查让我们绝不写出经不起推敲的夸大句。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.md">查看敏感性数值表</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Section 6: Conclusions & Next Steps -->
+    <section class="chapter" id="conclusions">
+      <div class="chapter-head">
+        <span class="chapter-idx">06</span>
+        <h3>各阶段结论总账与下一步审阅建议</h3>
+      </div>
+
+      <h4>6.1 跨阶段全景对照总表</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>研究阶段</th>
+              <th>稳健正结果（可支撑论文主线）</th>
+              <th>明确负结果 / 局限边界（必须如实呈现）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>v1 归档</strong><br/><code>PUR-MPM</code></td>
+              <td>建立严格反事实与实测 PSF 证伪闭环，避免 v2 重走无效技术路线。</td>
+              <td>Wiener 先验零增益（-0.053 dB）；3.88M 双编码器冗余；缺少功能信号验证。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 3</strong><br/>物理散粒噪声</td>
+              <td>真实多光子噪声高度符合泊松–高斯律（PTC R² 最高 0.9996）；仅靠 25% 稀疏行即可盲估 α（误差低至 0.27%）；PG-DC 砍掉 49–60% 扫描横纹并胜 Hard-DC +1.4~+2.9 dB。</td>
+              <td>静态平均靶标下 9 帧先验 No-DC 占额外光子优势；<code>SQH_M3_512</code> 存在非平稳漂移；无小鼠元数据。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 1</strong><br/>静态三维血管</td>
+              <td><strong>Staggered-YZ 交错采样</strong>在 25% 预算下跨双数据集一致领先静态跳行（MiniVess +0.80 dB / +5.9 pp 骨架召回，Dryad +0.20 dB）；<code>AD-Ens3</code> 在 MiniVess 达最高 PSNR（28.91 dB）与血管 CNR（中位 8.92）；前景不确定性排序（AURC）显著优于随机与亮度平凡基线。</td>
+              <td>Dryad 上 <code>AD-Recon</code> 与 <code>UNet3D-L1</code> 及三种 DC 几乎无精度差；<code>soft-clDice</code> 拓扑正则两次消融均未同时提升 clDice 与召回率并已淘汰；R2 前景 PICP（Dryad 79.5%、MiniVess 85.1%）未过 86% 门限。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 2 Wave 1</strong><br/>动态钙成像</td>
+              <td><strong>功能保真损失</strong>相对 UNet 显著保护钙瞬态事件 F1（原生 +0.053，且消融后立刻跌回 0.488）；6× 低光专训大幅抑制 4×–10× 误差爆炸；6× 下 <code>LP6 PG-DC</code> 相对 UNet F1 稳定领先（4/5 包胜出）、相对 No-DC 显著压制近邻串扰（0.113 vs 0.183）。</td>
+              <td>原生 1× 下简单 <code>I0-PSIS</code> 插值 F1 持平且近邻偏移更低；外室难域 <code>03.00</code>（海马 GCaMP6f）严重退化；6× PG-DC 波形 r 低于 UNet 且四外室 nRMSE 优势消失；<code>LP6 PG</code> 方差头 NLL 异常高达 14,200、<code>LP6 No-DC</code> 末步 NaN；ROI 校准与主功能存在归一化/物理域口径分裂。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>6.2 下一步推荐动作（先做独立 R3 复审与口径修整，暂不盲目启动 Wave 2）</h4>
+      <div class="callout callout-warn">
+        <div class="callout-title">R3 复审优先解决的 5 项高杠杆问题</div>
+        <p>
+          1. <strong>统一 Phase 2 校准口径：</strong>把 ROI ΔF/F 不确定性校准迁回物理正荧光域，补齐置信带宽度诊断，避免“靠超宽区间拉高覆盖率”。<br />
+          2. <strong>排查低光方差头数值异常：</strong>定位 <code>LP6 PG-DC</code> best 权重 NLL 仍高达 14,200 及 <code>LP6 No-DC</code> 末步 NaN 的根因（如低光子方差下限截断与 NLL 梯度爆炸）。<br />
+          3. <strong>补齐等预算对比：</strong>明确主组 3 种子集成（<code>ens3</code>）与单种子消融之间的算力差，至少对关键对照补齐单种子对比或对称集成。<br />
+          4. <strong>直面 <code>03.00</code> 跨实验室/指示剂退化：</strong>在决定是否启动 Wave 2（LOLO 留一实验室与 <i>k</i><sub>y</sub> ∈ {2, 8}）前，先明确是否需要多倍率混合低光训练和针对快衰减指示剂（GCaMP6f）的基线窗口适配。<br />
+          5. <strong>收紧 Phase 1 + Phase 2 论文叙事主线：</strong>聚焦已硬核成立的科学贡献——“无预扫交错稀疏扫描 + 物理散粒噪声软一致性 + 面向瞬态保真的功能损失 + 可量化的风险排序与失败边界诊断”，以克制、诚实、可复现的风格撰写高水平顶刊初稿。
+        </p>
+      </div>
+
+      <h4>6.3 相关原始报告与成品快捷入口</h4>
+      <div class="grid-2">
+        <div class="card">
+          <h5>Phase 1 &amp; Phase 3 原始报告</h5>
+          <ul>
+            <li><a href="../phase1_dryad_3p_results.md">Dryad 3P 全 3-Fold 评估报告</a></li>
+            <li><a href="../phase1_minivess_results.md">MiniVess 70 例 5-Fold 专家 GT 报告</a></li>
+            <li><a href="../phase1_cnr_r2_closure.md">Phase 1 血管 CNR &amp; Mondrian R2 闭环报告</a></li>
+            <li><a href="../phase1_figure_atlas/README.md">Phase 1 8 页 PPT/PDF 图册与索引</a></li>
+            <li><a href="../phase3_shot_noise_calibration.md">Phase 3 物理散粒噪声标定报告</a></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>Phase 2 Wave 1 原始报告与数据表</h5>
+          <ul>
+            <li><a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">Phase 2 Wave 1 中文汇总、验证流程与压力测试分析</a></li>
+            <li><a href="../phase2_neurofinder_results.md">Phase 2 Wave 1 原始评估汇总（16/16 runs）</a></li>
+            <li><a href="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_tables.md">1×/4×/6×/10× 完整压力测试数值表</a></li>
+            <li><a href="../phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.md">五包总体 vs 四包外室敏感性对照表</a></li>
+            <li><a href="../../../docs/STATUS.zh-CN.md">项目全局状态与存储软链文档（STATUS.zh-CN.md）</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图表放大查看">
+  <div class="lb-bar">
+    <div class="lb-title" id="lbTitle"></div>
+    <div class="lb-actions">
+      <button class="lb-btn" id="lbPrev" type="button">← 上一张</button>
+      <button class="lb-btn" id="lbNext" type="button">下一张 →</button>
+      <button class="lb-btn" id="lbClose" type="button">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="lb-stage">
+    <img id="lbImg" src="" alt="" />
+  </div>
+  <div class="lb-caption" id="lbCaption"></div>
+</div>
+
+<script>
+  (function () {
+    // 1. Sidebar active TOC highlight
+    const tocLinks = Array.from(document.querySelectorAll('#tocList a'));
+    const sections = tocLinks
+      .map(a => document.querySelector(a.getAttribute('href')))
+      .filter(Boolean);
+
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const id = '#' + entry.target.id;
+            tocLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+          }
+        });
+      }, { rootMargin: '-18% 0px -70% 0px', threshold: 0.01 });
+      sections.forEach(sec => obs.observe(sec));
+    }
+
+    // 2. Figure stage filter
+    const filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
+    const figCards = Array.from(document.querySelectorAll('.fig-card'));
+    const banners = Array.from(document.querySelectorAll('.fig-group-banner'));
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.filter;
+        filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+        figCards.forEach(c => {
+          c.classList.toggle('hidden', target !== 'all' && c.dataset.group !== target);
+        });
+        banners.forEach(b => {
+          b.classList.toggle('hidden', target !== 'all' && b.dataset.group !== target);
+        });
+      });
+    });
+
+    // 3. Lightbox zoom viewer
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbCaption = document.getElementById('lbCaption');
+    let visibleCards = [];
+    let currentIdx = -1;
+
+    function openLightbox(card) {
+      visibleCards = figCards.filter(c => !c.classList.contains('hidden'));
+      currentIdx = visibleCards.indexOf(card);
+      renderLightbox();
+      lb.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function renderLightbox() {
+      if (currentIdx < 0 || currentIdx >= visibleCards.length) return;
+      const card = visibleCards[currentIdx];
+      const img = card.querySelector('.fig-media img');
+      const keyBlock = card.querySelectorAll('.fig-block')[2];
+      lbImg.src = img.getAttribute('src');
+      lbImg.alt = img.alt;
+      lbTitle.textContent = `${card.dataset.title}  (${currentIdx + 1} / ${visibleCards.length})`;
+      lbCaption.textContent = keyBlock ? keyBlock.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+
+    function closeLightbox() {
+      lb.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    figCards.forEach(card => {
+      const media = card.querySelector('.fig-media');
+      if (media) media.addEventListener('click', () => openLightbox(card));
+    });
+
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    document.getElementById('lbPrev').addEventListener('click', () => {
+      if (!visibleCards.length) return;
+      currentIdx = (currentIdx - 1 + visibleCards.length) % visibleCards.length;
+      renderLightbox();
+    });
+    document.getElementById('lbNext').addEventListener('click', () => {
+      if (!visibleCards.length) return;
+      currentIdx = (currentIdx + 1) % visibleCards.length;
+      renderLightbox();
+    });
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.classList.contains('lb-stage')) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') document.getElementById('lbPrev').click();
+      else if (e.key === 'ArrowRight') document.getElementById('lbNext').click();
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 # SPUR-MPM 项目进度与状态总览（中文）
 
-> **更新时间**：2026-12-05（Issue #5 全部 12 项 R1 审阅整改 `R1-01`–`R1-12` 均已完结：Stage 1 `f988987` 落地 P0 + P2，Stage 2 落地 P1 MiniVess Wave 2 全部 20 run、胜者 `M=3` Deep Ensemble 与终版 5 折重评及 3 图）  
-> **当前活动分支**：`spur-mpm-v2`（旧版 v1 `PUR-MPM` 冻结在 `3d82545`，只读零改动隔离）
+> **更新时间**：2026-12-17（Phase 1 CNR/R2 闭环、Phase 1 八页图册、Phase 2 Wave 1 全量 16/16 runs 训评与压力深析、全项目审阅手册均已落盘；待独立 R3 复审后决定是否启动 Wave 2）  
+> **当前活动分支**：`spur-mpm-v2`（旧版 v1 `PUR-MPM` 冻结在 `3d82545`，只读零改动隔离）  
+> **全景审阅入口**：[交互网页版审阅手册](../reports/v2/review_dossier/index.html) ｜ [GitHub 阅读版](../reports/v2/review_dossier/README.zh-CN.md)
 
 ---
 
@@ -10,11 +11,11 @@
 | 阶段 | 状态 | 核心结论与产物 |
 |---|---|---|
 | **v1 归档 (`PUR-MPM`, E000–E027)** | FROZEN (只读) | Wiener/DualPrior 证伪闭环完结；所有代码、权重与报告保持只读隔离（见 [LEGACY_ISOLATION_MANIFEST.md](v2_plan/LEGACY_ISOLATION_MANIFEST.md)） |
-| **v2 Phase 0：代码底座与四层隔离** | **VERIFIED (Gate 0 通过)** | `spur_mpm/v2/` 独立命名空间、AST 零 v1 导入、`runs_v2`/`cache_v2`/`data_v2` 全软链至 `/data2`、GPU 2 硬禁用、**91/91 单元测试通过** |
+| **v2 Phase 0：代码底座与四层隔离** | **VERIFIED (Gate 0 通过)** | `spur_mpm/v2/` 独立命名空间、AST 零 v1 导入、`runs_v2`/`cache_v2`/`data_v2` 全软链至 `/data2`、GPU 2 硬禁用、**100/100 单元测试通过** |
 | **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED (R1-03 整改完结)** | 完成 `MPM-3P-SQH`（3 组多分辨率 3P 录像，补齐 `No-DC (9-Frame Prior)` 对照与 `SQH_M3_512` 非平稳漂移警示）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 独立鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md)，2 张图见 `figures/v2/phase3_shot_noise/` |
-| **v2 Phase 1（本地）：Dryad 3P 全 3-Fold** | **VERIFIED (R1-02/04 整改完结)** | 完整 3-fold 留一鼠定量评估见 [phase1_dryad_3p_results.md](../reports/v2/phase1_dryad_3p_results.md)，4 张窗口对齐（32/8）偶奇成对伪彩与修订 Gate 3 图见 `figures/v2/phase1_dryad_3p/` |
-| **v2 Phase 1（外部）：MiniVess 专家 3D GT** | **VERIFIED (Wave 1 + Wave 2 全 40/40 runs 完结)** | 70 例全 5-fold 独立冻结 3D 分割评估器（`EvalVesselSeg3D`，`Oracle_Dense_Ref` Dice `0.8747` / clDice `0.8828`）终版评估见 [phase1_minivess_results.md](../reports/v2/phase1_minivess_results.md)，3 张窗口对齐（16/4）终版伪彩图见 `figures/v2/phase1_minivess/`：Arm A (`notopo`) 全 5/5 折 PSNR & SkelRec 双胜 `UNet3D-L1`；Arm B (`frozen_seg_topo`) 触发 `R1-06` 硬止损诚实留档；胜者 `M=3` Deep Ensemble (`notopo_ens3`) 达 **`28.908 dB`**、**8×8 Patch ρ `0.783`**、FG-only AURC 胜 $\sqrt{\max(\hat\mu,0)}$ 平凡基线 **`+8.6%`** |
-| **v2 Phase 2：Neurofinder 11 包功能钙成像** | **STAGE 0 IN PROGRESS（数据已落盘，待缓存与零泄漏协议验收）** | 原始 11 包只读数据位于 `data_v2/08_func_neurofinder/`；`cache_v2/neurofinder_npy` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy`，`runs_v2/phase2_neurofinder` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`。正在完成按真实小鼠解析、S1/S2 零泄漏划分、uint16 缓存与 R2-01/02 数值/归一化护栏。 |
+| **v2 Phase 1（静态结构 + CNR 闭环）** | **VERIFIED（含 R2 闭环与图册）** | Dryad 3P 全 3-Fold（[报告](../reports/v2/phase1_dryad_3p_results.md)）+ MiniVess 70 例全 5-Fold 专家 GT（[报告](../reports/v2/phase1_minivess_results.md)）+ 血管 CNR & Mondrian U-Calib 零重训闭环（[报告](../reports/v2/phase1_cnr_r2_closure.md)）+ 8 页 PPT/PDF 图册（[索引](../reports/v2/phase1_figure_atlas/README.md)） |
+| **v2 Phase 2 Wave 1（Neurofinder S1）** | **COMPLETE · 待 R3 独立复审** | 11 包只读数据 `data_v2/08_func_neurofinder/`；`cache_v2/neurofinder_npy` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy`，`runs_v2/phase2_neurofinder` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`。全部 **16/16 runs** 与 5 部测试片全长评估（17,325 帧 / 1,729 专家 ROI / 245 项评测，扫 1×/4×/6×/10×）已完结，见 [Wave 1 原始汇总](../reports/v2/phase2_neurofinder_results.md) 与 [深度分析与压力图表](../reports/v2/phase2_wave1_analysis_20261217/README.zh-CN.md) |
+| **v2 Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）** | **NOT STARTED（门控等待）** | 须待 R3 复审收口 ROI 物理域校准口径、低光方差头异常 NLL、等预算对比及 `03.00` 域偏移诊断后再决策启动 |
 
 ---
 
@@ -43,7 +44,10 @@
 
 ---
 
-## 三、下一步（R2 复审与 Phase 2 启动）
+## 三、Phase 2 Wave 1 实证要点与下一步（R3 独立复审）
 
-- **Issue #5 R2 复审就绪**：全部 `R1-01`–`R1-12` 整改（含 Stage 1 `f988987` 与 Stage 2 终版提交）均已落地并推送至 `origin spur-mpm-v2`，可直接交由独立审阅方执行 R2 复审。
-- **Phase 2（Neurofinder 11 包功能钙成像）**：原始数据已就位于 `data_v2/08_func_neurofinder/`；缓存与训练产物分别使用 `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy` 与 `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`，按 `R1-08`–`R1-12` 及 Issue #6 S1/S2 协议推进。
+- **Phase 2 Wave 1（S1 跨实验室，$k_y=4$，16/16 runs，5 测试片 17,325 帧 / 1,729 专家 ROI / 245 项评测）**：
+  - 原生 1× 五包均值：`AD-Recon-Func (PSIS ens3)` 事件 F1 `0.5414` 胜 `UNet3D (PSIS)` `0.4885`（`+0.0529`），消融功能损失后 F1 跌回 `0.4882`；但简单解析基线 `I0-PSIS` 事件 F1 `0.5423`、近邻相关偏移 `0.0357` 亦表现强劲，不可宣称神经网络全面击败解析基线。
+  - 6× 合成低光压力测试：原生模型退化严重（nRMSE 飙升至 `2.93`，10× 达 `4.34`）；6× 专训后 `LP6 PG-DC` 在五包均值下取得最高事件 F1（`0.3720` vs `LP6 UNet 0.3133`）与最低近邻偏移（`0.1126` vs `No-DC 0.1834`），但波形 r 低于 `LP6 UNet`（`0.6386` vs `0.6849`），且仅看四包外室时 nRMSE 均值优势消失（`0.8019` vs `0.7708`）。
+  - 明确负结果与风险告警：外室难域 `03.00`（海马 CA1 / GCaMP6f）显著退化（原生 r `0.6265`、6× PG r `0.2313` / F1 `0.2140`、归一化覆盖 `0.7375`）；`LP6 PG-DC` best 权重 NLL 异常约 `14,200`、`LP6 No-DC` 末步 NaN；ROI 校准与主功能指标存在归一化域/物理域口径分裂。
+- **下一步优先级**：将全部阶段成果与 [全景审阅手册](../reports/v2/review_dossier/index.html) 同步至 GitHub，开展独立 **R3 复审**，优先修整物理域校准、低光方差头数值稳定性与等预算对照，经批准后再决策是否启动 Wave 2。

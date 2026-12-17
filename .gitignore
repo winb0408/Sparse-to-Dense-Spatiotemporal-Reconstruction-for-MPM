@@ -33,6 +33,14 @@ spur_mpm/figures/**/*.png
 spur_mpm/figures/**/*.pdf
 spur_mpm/figures/**/*.svg
 
+# --- superseded intermediate Phase 2 preview snapshots (kept locally, excluded from GitHub) ---
+figures/v2/phase2_neurofinder_preview_11of16/
+figures/v2/phase2_neurofinder_1x/
+reports/v2/phase2_neurofinder_preview.json
+reports/v2/phase2_neurofinder_preview.md
+reports/v2/phase2_neurofinder_1x_results.json
+reports/v2/phase2_neurofinder_1x_results.md
+
 # --- credentials: never commit, whatever a future `git add -A` thinks ---
 github token.txt
 *token*.txt
