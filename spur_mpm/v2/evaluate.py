@@ -65,13 +65,20 @@ def infer_tiled_axis0(
     *,
     window_d: int = 32,
     overlap_d: int = 8,
+    tile_xy: int | None = None,
+    overlap_xy: int = 32,
     voxel_um: tuple[float, float, float] = (1.0, 1.0, 1.0),
     amp: bool = True,
     alpha_override: float | torch.Tensor | None = None,
     read_var_override: float | torch.Tensor | None = None,
     precomputed_inputs: dict[str, np.ndarray] | None = None,
 ) -> dict[str, np.ndarray]:
-    """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array."""
+    """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array.
+
+    When ``tile_xy`` is set, also tiles along Y and X with smooth raised-cosine
+    blending so large 512x512 functional clips keep full ``window_d=64`` temporal
+    context within bounded GPU VRAM.
+    """
     model.eval()
     vol = np.asarray(volume, dtype=np.float32)
     if vol.ndim != 3:
@@ -99,26 +106,41 @@ def infer_tiled_axis0(
                 normalize_by=max(float(spec.ky) * dy, 1e-3),
             )
 
-    win = min(int(window_d), d_tot)
-    stride = max(1, win - int(overlap_d))
-    starts = list(range(0, max(1, d_tot - win + 1), stride))
-    if starts[-1] + win < d_tot:
-        starts.append(d_tot - win)
+    def _tile_starts(total: int, tile: int, overlap: int) -> tuple[int, list[int]]:
+        t = min(int(tile), total)
+        if t >= total:
+            return total, [0]
+        stride = max(1, t - int(overlap))
+        st = list(range(0, max(1, total - t + 1), stride))
+        if st[-1] + t < total:
+            st.append(total - t)
+        return t, st
 
-    mu_acc = np.zeros((d_tot, h, w), dtype=np.float64)
-    var_acc = np.zeros((d_tot, h, w), dtype=np.float64)
-    w_acc = np.zeros((d_tot, 1, 1), dtype=np.float64)
+    win, d_starts = _tile_starts(d_tot, window_d, overlap_d)
+    if tile_xy is not None and (tile_xy < h or tile_xy < w):
+        ty, y_starts = _tile_starts(h, tile_xy, overlap_xy)
+        tx, x_starts = _tile_starts(w, tile_xy, overlap_xy)
+        spatial_tiled = True
+    else:
+        ty, y_starts = h, [0]
+        tx, x_starts = w, [0]
+        spatial_tiled = False
+
+    acc_dtype = np.float32 if vol.size > 100_000_000 else np.float64
+    mu_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
+    var_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
+    w_acc = np.zeros((d_tot, h, w) if spatial_tiled else (d_tot, 1, 1), dtype=acc_dtype)
     log_aniso = float(np.log(max(dz, 1e-4) / max(dy, 1e-4)))
 
-    p_dtype = next(model.parameters()).dtype
-    for d0 in starts:
-        d1 = d0 + win
-        sl = slice(d0, d1)
-        y_t = torch.from_numpy(full_y_obs[sl][None, None]).to(device=device, dtype=p_dtype)
-        m_t = torch.from_numpy(full_mask[sl][None, None].astype(np.float32)).to(device=device, dtype=p_dtype)
-        i0_t = torch.from_numpy(full_i0[sl][None, None]).to(device=device, dtype=p_dtype)
-        dist_t = torch.from_numpy(full_dist[sl][None, None]).to(device=device, dtype=p_dtype)
+    bw_d = _blend_weights_1d(win)[:, None, None]
+    bw_y = _blend_weights_1d(ty)[None, :, None] if spatial_tiled else None
+    bw_x = _blend_weights_1d(tx)[None, None, :] if spatial_tiled else None
+    bw_3d = (bw_d * bw_y * bw_x).astype(acc_dtype) if spatial_tiled else bw_d.astype(acc_dtype)
 
+    p_dtype = next(model.parameters()).dtype
+    for d0 in d_starts:
+        d1 = d0 + win
+        sl_d = slice(d0, d1)
         cond_t = None
         if spec.axes == "ZYX":
             z_coords = (np.arange(d0, d1, dtype=np.float32)) / float(max(1, d_tot - 1))
@@ -126,20 +148,34 @@ def infer_tiled_axis0(
             cond_t = torch.from_numpy(cond_np[None]).to(device=device, dtype=p_dtype)
 
         use_autocast = amp and device.type == "cuda" and p_dtype == torch.float32
-        with torch.autocast(device_type=device.type, enabled=use_autocast):
-            out = model(
-                y_t, m_t, i0_t, dist_t, cond=cond_t,
-                alpha_override=alpha_override,
-                read_var_override=read_var_override,
-            )
+        for y0 in y_starts:
+            y1 = y0 + ty
+            sl_y = slice(y0, y1)
+            for x0 in x_starts:
+                x1 = x0 + tx
+                sl_x = slice(x0, x1)
+                sl = (sl_d, sl_y, sl_x)
+                y_t = torch.from_numpy(np.ascontiguousarray(full_y_obs[sl])[None, None]).to(device=device, dtype=p_dtype)
+                m_t = torch.from_numpy(np.ascontiguousarray(full_mask[sl], dtype=np.float32)[None, None]).to(device=device, dtype=p_dtype)
+                i0_t = torch.from_numpy(np.ascontiguousarray(full_i0[sl])[None, None]).to(device=device, dtype=p_dtype)
+                dist_t = torch.from_numpy(np.ascontiguousarray(full_dist[sl])[None, None]).to(device=device, dtype=p_dtype)
 
-        mu_tile = out["mu"].float().squeeze(0).squeeze(0).cpu().numpy()
-        var_tile = out["var"].float().squeeze(0).squeeze(0).cpu().numpy()
+                with torch.autocast(device_type=device.type, enabled=use_autocast):
+                    out = model(
+                        y_t, m_t, i0_t, dist_t, cond=cond_t,
+                        alpha_override=alpha_override,
+                        read_var_override=read_var_override,
+                    )
 
-        bw = _blend_weights_1d(win)[:, None, None]
-        mu_acc[sl] += mu_tile * bw
-        var_acc[sl] += var_tile * bw
-        w_acc[sl] += bw
+                mu_tile = out["mu"].float().squeeze(0).squeeze(0).cpu().numpy()
+                var_tile = out["var"].float().squeeze(0).squeeze(0).cpu().numpy()
+
+                mu_acc[sl] += mu_tile * bw_3d
+                var_acc[sl] += var_tile * bw_3d
+                if spatial_tiled:
+                    w_acc[sl] += bw_3d
+        if not spatial_tiled:
+            w_acc[sl_d] += bw_3d
 
     mu_full = (mu_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
     var_full = (var_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)

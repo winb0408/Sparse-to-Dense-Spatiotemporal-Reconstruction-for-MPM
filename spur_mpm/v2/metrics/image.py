@@ -99,6 +99,43 @@ def high_freq_gradient_corr(
     return float(np.dot(vp, vr) / denom)
 
 
+def _volume_psnr_hf_gc(pred: np.ndarray, ref: np.ndarray, data_range: float) -> tuple[float, float]:
+    """Global PSNR and signed XY gradient correlation with bounded scratch space."""
+    sqerr = 0.0
+    n = 0
+    mx = my = xx = yy = xy = 0.0
+    for start in range(0, pred.shape[0], 16):
+        p = np.asarray(pred[start:start + 16], dtype=np.float64)
+        r = np.asarray(ref[start:start + 16], dtype=np.float64)
+        err = p - r
+        sqerr += float(np.sum(err * err))
+        for axis in (0, 1):
+            if axis == 0:
+                x = p[..., 1:, :-1] - p[..., :-1, :-1]
+                y = r[..., 1:, :-1] - r[..., :-1, :-1]
+            else:
+                x = p[..., :-1, 1:] - p[..., :-1, :-1]
+                y = r[..., :-1, 1:] - r[..., :-1, :-1]
+            k = x.size
+            if not k:
+                continue
+            bx, by = float(x.mean()), float(y.mean())
+            x -= bx
+            y -= by
+            dx, dy = bx - mx, by - my
+            weight = n * k / (n + k)
+            xx += float(np.vdot(x, x)) + weight * dx * dx
+            yy += float(np.vdot(y, y)) + weight * dy * dy
+            xy += float(np.vdot(x, y)) + weight * dx * dy
+            mx += dx * k / (n + k)
+            my += dy * k / (n + k)
+            n += k
+    mse = sqerr / pred.size
+    psnr = 100.0 if mse <= 1e-15 else float(10.0 * np.log10(float(data_range) ** 2 / mse))
+    denom = np.sqrt(xx) * np.sqrt(yy)
+    return psnr, float(xy / denom) if denom >= 1e-12 else 0.0
+
+
 def evaluate_image_metrics(
     pred: np.ndarray,
     ref: np.ndarray,
@@ -106,11 +143,12 @@ def evaluate_image_metrics(
     obs_mask: np.ndarray | None = None,
     data_range: float = 1.0,
 ) -> dict[str, float]:
-    out = {
-        "psnr_full": psnr_np(pred, ref, data_range=data_range),
-        "ssim": ssim_stack(pred, ref, data_range=data_range),
-        "hf_gc_full": high_freq_gradient_corr(pred, ref),
-    }
+    if obs_mask is None and pred.ndim == 3 and pred.size >= 16 * 1024**2 and pred.shape == ref.shape:
+        psnr, hf_gc = _volume_psnr_hf_gc(pred, ref, data_range)
+    else:
+        psnr = psnr_np(pred, ref, data_range=data_range)
+        hf_gc = high_freq_gradient_corr(pred, ref)
+    out = {"psnr_full": psnr, "ssim": ssim_stack(pred, ref, data_range=data_range), "hf_gc_full": hf_gc}
     if obs_mask is not None:
         obs = np.asarray(obs_mask, dtype=bool)
         miss = ~obs

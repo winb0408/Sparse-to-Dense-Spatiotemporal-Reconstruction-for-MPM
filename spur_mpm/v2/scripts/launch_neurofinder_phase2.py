@@ -89,16 +89,48 @@ def _is_pid_alive(pid: int) -> bool:
         return True
 
 
+def _resolve_safe_tmpdir(out_root: Path) -> Path:
+    """Choose a spacious, short-path temporary directory off the root ``/tmp``.
+
+    PyTorch ``DataLoader`` workers create Unix domain sockets under ``TMPDIR``
+    (``pymp-*/listener-*``).  When ``/tmp`` is full, DataLoader workers raise
+    ``ENOSPC`` and leave parent trainers deadlocked.  Prefer ``/dev/shm`` (short
+    path <107B AF_UNIX limit, large tmpfs), falling back to ``out_root/_tmp``.
+    """
+    explicit = os.environ.get("SPUR_MPM_TMPDIR", "").strip()
+    candidates = [Path(explicit)] if explicit else []
+    candidates.extend([Path(f"/dev/shm/spur_mpm_tmp_{os.getuid()}"), out_root / "_tmp"])
+    for cand in candidates:
+        try:
+            cand.mkdir(parents=True, exist_ok=True)
+            probe = cand / f".probe_{os.getpid()}"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink(missing_ok=True)
+            return cand
+        except OSError:
+            continue
+    return out_root / "_tmp"
+
+
 def _is_run_actively_executing(run_name: str) -> bool:
-    """Inspect ``/proc/*/cmdline`` to avoid colliding with pre-existing train runs."""
+    """Inspect own-user ``/proc/*/cmdline`` safely without touching D-state PIDs."""
     proc_root = Path("/proc")
     if not proc_root.exists():
         return False
     my_pid = str(os.getpid())
+    my_uid = os.getuid()
     for entry in proc_root.iterdir():
         if not entry.name.isdigit() or entry.name == my_pid:
             continue
         try:
+            if entry.stat().st_uid != my_uid:
+                continue
+            stat_text = (entry / "stat").read_text(encoding="utf-8", errors="ignore")
+            rparen = stat_text.rfind(")")
+            if rparen >= 0:
+                state_fields = stat_text[rparen + 1 :].split()
+                if state_fields and state_fields[0] == "D":
+                    continue
             raw = (entry / "cmdline").read_bytes()
         except OSError:
             continue
@@ -267,6 +299,11 @@ def main(argv: list[str] | None = None) -> int:
     env["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+    safe_tmp = _resolve_safe_tmpdir(out_root)
+    env["TMPDIR"] = str(safe_tmp)
+    env["TEMP"] = str(safe_tmp)
+    env["TMP"] = str(safe_tmp)
+    print(f"GPU {args.gpu}: TMPDIR={safe_tmp}", flush=True)
     if args.wait_pid > 0 and _is_pid_alive(args.wait_pid):
         print(f"WAIT_PID GPU{args.gpu}: waiting for active training PID {args.wait_pid} to finish", flush=True)
         while _is_pid_alive(args.wait_pid):

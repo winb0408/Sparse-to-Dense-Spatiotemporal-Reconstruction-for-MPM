@@ -29,7 +29,7 @@ __all__ = [
 
 def extract_roi_traces(movie: np.ndarray, roi_masks: np.ndarray) -> np.ndarray:
     """Extract raw fluorescence traces ``(K, T)`` from movie ``(T, H, W)`` and masks ``(K, H, W)``."""
-    mov = np.asarray(movie, dtype=np.float64)
+    mov = np.asarray(movie)
     rois = np.asarray(roi_masks, dtype=bool)
     if mov.ndim != 3:
         raise ValueError(f"Expected 3D movie (T, H, W), got {mov.shape}")
@@ -40,11 +40,45 @@ def extract_roi_traces(movie: np.ndarray, roi_masks: np.ndarray) -> np.ndarray:
 
     k_rois = rois.shape[0]
     t_len = mov.shape[0]
+    flat_mov = mov.reshape(t_len, -1)
     traces = np.zeros((k_rois, t_len), dtype=np.float64)
     for k in range(k_rois):
-        rm = rois[k]
-        if rm.any():
-            traces[k] = mov[:, rm].mean(axis=-1)
+        idx = np.flatnonzero(rois[k].ravel())
+        if idx.size:
+            traces[k] = flat_mov[:, idx].mean(axis=-1, dtype=np.float64)
+    return traces
+
+
+def _extract_physical_roi_traces(
+    movie: np.ndarray,
+    roi_masks: np.ndarray,
+    *,
+    norm_stats: dict[str, float] | None = None,
+    dark_pedestal_b0: float | None = None,
+) -> np.ndarray:
+    """Exact equivalent of ``extract_roi_traces(to_physical_positive_fluorescence(...))`` without copying the full movie."""
+    mov = np.asarray(movie)
+    rois = np.asarray(roi_masks, dtype=bool)
+    if rois.ndim == 2:
+        rois = rois[None, ...]
+    k_rois = rois.shape[0]
+    t_len = mov.shape[0]
+    flat_mov = mov.reshape(t_len, -1)
+    scale = float(norm_stats["scale"]) if norm_stats is not None else 1.0
+    offset = float(norm_stats["offset"]) if norm_stats is not None else 0.0
+    b0 = dark_pedestal_b0
+    if b0 is None and norm_stats is not None and "dark_b0" in norm_stats:
+        b0 = float(norm_stats["dark_b0"])
+    shift = offset - (float(b0) if b0 is not None else 0.0)
+    traces = np.zeros((k_rois, t_len), dtype=np.float64)
+    for k in range(k_rois):
+        idx = np.flatnonzero(rois[k].ravel())
+        if idx.size:
+            pix = flat_mov[:, idx].astype(np.float64)
+            if norm_stats is not None or b0 is not None:
+                pix = pix * scale + shift
+            np.maximum(pix, 0.0, out=pix)
+            traces[k] = pix.mean(axis=-1)
     return traces
 
 
@@ -350,10 +384,8 @@ def evaluate_functional_movie(
     from spur_mpm.v2.metrics.image import evaluate_image_metrics
 
     out = evaluate_image_metrics(pred_movie, gt_movie, obs_mask=obs_mask, data_range=data_range)
-    pred_phys = to_physical_positive_fluorescence(pred_movie, norm_stats=norm_stats, dark_pedestal_b0=dark_pedestal_b0)
-    gt_phys = to_physical_positive_fluorescence(gt_movie, norm_stats=norm_stats, dark_pedestal_b0=dark_pedestal_b0)
-    tr_p = extract_roi_traces(pred_phys, roi_masks)
-    tr_g = extract_roi_traces(gt_phys, roi_masks)
+    tr_p = _extract_physical_roi_traces(pred_movie, roi_masks, norm_stats=norm_stats, dark_pedestal_b0=dark_pedestal_b0)
+    tr_g = _extract_physical_roi_traces(gt_movie, roi_masks, norm_stats=norm_stats, dark_pedestal_b0=dark_pedestal_b0)
     dff_p, _ = compute_dff(tr_p, f0_percentile=f0_percentile)
     dff_g, _ = compute_dff(tr_g, f0_percentile=f0_percentile)
 
