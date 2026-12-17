@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-17",
+  "source_json": "/ssd1/wjb/SPUR-MPM/reports/v2/phase2_neurofinder_results.json",
+  "source_sha256": "f69efa5cbac5c51f3fbbce45fb89cf145b2c6c2cfb1fc65d40037fb52ef8e418",
+  "analysis_script": "/ssd1/wjb/SPUR-MPM/reports/v2/phase2_wave1_analysis_20261217/build_analysis.py",
+  "script_sha256": "3c725684722419a85f50d20b1ac7795ca04070eca5e3c3803316cc84b8d8d67d",
+  "protocol": "S1_crosslab",
+  "ky": 4,
+  "n_unique_rows": 245,
+  "n_movies": 5,
+  "n_frames": 17325,
+  "n_expert_rois": 1729,
+  "per_factor_rows": {
+    "1.0": 95,
+    "4.0": 50,
+    "6.0": 50,
+    "10.0": 50
+  },
+  "aggregation": "equal-weight arithmetic mean over five movies; source per-movie scalars unchanged",
+  "functional_domain": "physical positive fluorescence -> per-ROI P20 delta-F/F",
+  "cnr_domain": "normalized traces; existing independent CNR delta-F/F implementation",
+  "coverage_domain": "normalized traces; empirical ROI-by-timepoint coverage",
+  "no_retraining": true,
+  "no_inference": true,
+  "no_gpu": true,
+  "scope": "Wave 1 S1 ky4 only; not Wave 2 / LOLO / ky2 or ky8",
+  "best_checkpoints": {
+    "iris_static_ky4": [
+      {
+        "run": "iris_static_ky4__s0",
+        "update": 3200,
+        "val_func_score": 0.6374952117072085,
+        "val_nll": -0.16133078396320344
+      }
+    ],
+    "unet3d_l1_static_ky4": [
+      {
+        "run": "unet3d_l1_static_ky4__s0",
+        "update": 800,
+        "val_func_score": 0.6250154578782421,
+        "val_nll": -0.18098054945468903
+      }
+    ],
+    "unet3d_l1_psis_ky4": [
+      {
+        "run": "unet3d_l1_psis_ky4__s0",
+        "update": 400,
+        "val_func_score": 0.6288787667329115,
+        "val_nll": -0.2486056935787201
+      }
+    ],
+    "ad_recon_func_static_ky4": [
+      {
+        "run": "ad_recon_func_static_ky4__s0",
+        "update": 1200,
+        "val_func_score": 0.645030341414013,
+        "val_nll": -1.169832878112793
+      }
+    ],
+    "ad_recon_func_psis_ky4": [
+      {
+        "run": "ad_recon_func_psis_ky4__s0",
+        "update": 400,
+        "val_func_score": 0.6514811790168265,
+        "val_nll": -0.8898942518234253
+      },
+      {
+        "run": "ad_recon_func_psis_ky4__s1",
+        "update": 400,
+        "val_func_score": 0.6510261625299916,
+        "val_nll": -0.7940756797790527
+      },
+      {
+        "run": "ad_recon_func_psis_ky4__s2",
+        "update": 400,
+        "val_func_score": 0.658756772875079,
+        "val_nll": -0.680794107913971
+      }
+    ],
+    "no_funcloss": [
+      {
+        "run": "no_funcloss__s0",
+        "update": 1200,
+        "val_func_score": 0.6075068240941155,
+        "val_nll": -1.1911527252197265
+      }
+    ],
+    "no_anat_gate": [
+      {
+        "run": "no_anat_gate__s0",
+        "update": 1200,
+        "val_func_score": 0.6501727086331562,
+        "val_nll": -1.080138349533081
+      }
+    ],
+    "no_anchor": [
+      {
+        "run": "no_anchor__s0",
+        "update": 400,
+        "val_func_score": 0.6631964742194969,
+        "val_nll": -0.7045618844032288
+      }
+    ],
+    "hard_dc": [
+      {
+        "run": "hard_dc__s0",
+        "update": 400,
+        "val_func_score": 0.6512456700613662,
+        "val_nll": -0.8250823259353638
+      }
+    ],
+    "no_dc": [
+      {
+        "run": "no_dc__s0",
+        "update": 400,
+        "val_func_score": 0.6530800621680017,
+        "val_nll": -0.7063465023040771
+      }
+    ],
+    "lp6x_unet3d_l1_psis": [
+      {
+        "run": "lp6x_unet3d_l1_psis__s0",
+        "update": 1200,
+        "val_func_score": 0.3753613828326742,
+        "val_nll": 0.03867308120010421
+      }
+    ],
+    "lp6x_ad_recon_pg_dc": [
+      {
+        "run": "lp6x_ad_recon_pg_dc__s0",
+        "update": 800,
+        "val_func_score": 0.4475379551134896,
+        "val_nll": 14200.7437109375
+      }
+    ],
+    "lp6x_ad_recon_hard_dc": [
+      {
+        "run": "lp6x_ad_recon_hard_dc__s0",
+        "update": 4000,
+        "val_func_score": 0.45930445554448535,
+        "val_nll": -0.13161282658576964
+      }
+    ],
+    "lp6x_ad_recon_no_dc": [
+      {
+        "run": "lp6x_ad_recon_no_dc__s0",
+        "update": 400,
+        "val_func_score": 0.4316967800741218,
+        "val_nll": -0.14425712436437607
+      }
+    ]
+  },
+  "outputs": {
+    "pressure_training_regimes.png": "bba07f3ad2525034b51421eb9653524037c8f26a93e0a68b8b5a01f8a6ae204b",
+    "crosslab_per_movie_dark.png": "c547c5be5a1eab99d378f2a07077d3b939e17a4bb0d4d513039ddda56a82b2c7",
+    "pressure_dc_tradeoffs_dark.png": "b4afd8ee84cdc6b50a29e8f173ab44f25912b9f3c640553c32b552de20fec95d",
+    "pressure_summary.csv": "85d089e1da3d42eeece3e0aa5e9d7a5cdc3417dd0adfa2631e0cdc342e1b8d13",
+    "crosslab_per_movie.png": "04a8863345365bcea5b536ca258435aee8cf0fdc216f0adfb78f25f93322b231",
+    "native_1x_table.md": "cbd6d4af507bda9fa80bad8143cf3ed328ddff4177301179d1f2621b2ab569dc",
+    "pressure_dc_tradeoffs.png": "a133846b1f68791f0f07b125d06ef1a49655473c1163fb3be292f9893c540712",
+    "summary_by_arm_factor.csv": "56b363fa6fda7c536161fbc3c677e82c5ceee35eb7696bc66fa785ebba71ac37",
+    "pressure_comparison.pdf": "905d3ddf75cb76da90fead581312d1c0b201973356098b810c8bf1fd53e7e3cc",
+    "pressure_comparison_dark.pdf": "73758da649553dcc8699f6dfa81a2ca41633bf62020e4847510d88d621a0aafa",
+    "pressure_training_regimes_dark.png": "5e3f10bb36ba35f0e3e93b87f63527cf1741af6f869836295e352d5358ae5c04",
+    "pressure_tables.md": "5e4d7854f01d60f05b9b171676f7cafcf48e0ba2962053b94bf0c63e3a502320",
+    "per_movie_metrics.csv": "307f8754a0012309b0a31eb673b4a5d3f86f0f1a9bac6611dfb00f281baded71"
+  }
+}

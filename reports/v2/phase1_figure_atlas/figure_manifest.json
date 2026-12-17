@@ -1,0 +1,180 @@
+{
+  "title": "SPUR-MPM v2 · Phase 1 图册",
+  "snapshot_date": "2026-12-13",
+  "scope": "仅整理既有 Phase 1 图，不重绘图、不重跑评估；排除 Phase 2 与 Phase 3。",
+  "pages": [
+    {
+      "number": 1,
+      "section": "DRYAD 3P · 结构重建",
+      "title": "多深度重建：外观恢复，但 AD 与 UNet 接近",
+      "takeaway": "25% 采样下，3D 网络可恢复浅、中、深层血管外观；现有结果不支持 AD 全面优于 UNet。",
+      "note": "这是选定未见样本的定性展示；不同深度使用各自色阶，不能按亮度直接比较跨深度信号。",
+      "scope": "浅 / 中 / 深层 · 相邻偶数与奇数 Z 切片",
+      "layout": "portrait",
+      "image": "figures/v2/phase1_dryad_3p/fig1_dryad_3p_xy_multidepth_comparison.png",
+      "report": "reports/v2/phase1_dryad_3p_results.md",
+      "source_sha256": "8a1ce35f07583660608cd1d5010839c3365b008dc4e4bc735472e5d06735231a",
+      "source_bytes": 8398513,
+      "source_dimensions_px": [
+        3807,
+        3960
+      ],
+      "source_mtime_utc": "2026-12-10T07:04:11.181970+00:00"
+    },
+    {
+      "number": 2,
+      "section": "DRYAD 3P · 误差诊断",
+      "title": "残差图：定位条纹与局部重建误差",
+      "takeaway": "统一色标的绝对残差揭示条纹与局部偏差；AD、UNet 及不同 DC 版本间的差别较小。",
+      "note": "稠密参考本身含观测噪声，|预测−参考| 不等于无噪声真值误差；需与结构指标共同解读。",
+      "scope": "固定残差色标 · 浅 / 中 / 深层对照",
+      "layout": "portrait",
+      "image": "figures/v2/phase1_dryad_3p/fig1b_dryad_3p_residual_error_maps.png",
+      "report": "reports/v2/phase1_dryad_3p_results.md",
+      "source_sha256": "eacebb1920ad587e4a935122ea519eb6f5f7e6efaed84554d7c69dfa7a973426",
+      "source_bytes": 17499259,
+      "source_dimensions_px": [
+        3312,
+        2974
+      ],
+      "source_mtime_utc": "2026-12-10T07:04:11.273969+00:00"
+    },
+    {
+      "number": 3,
+      "section": "DRYAD 3P · 采样设计",
+      "title": "交错 Y–Z 采样：减少整层空缺，增益仍有限",
+      "takeaway": "相同 25% 预算下，交错采样改善网络的跨层恢复；UNet 与 AD 的 Missing PSNR 增益均约 0.2 dB。",
+      "note": "增益并非对所有方法或指标都成立：插值基线和自动拓扑代理未同步改善；本图为单例正交视图。",
+      "scope": "静态 vs 交错 · Y–Z 正交面",
+      "layout": "landscape",
+      "image": "figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png",
+      "report": "reports/v2/phase1_dryad_3p_results.md",
+      "source_sha256": "52d4de71ed4cc5851f80d464fa91faae5e2761d1619e53edec469eb3117b130a",
+      "source_bytes": 643089,
+      "source_dimensions_px": [
+        3364,
+        1459
+      ],
+      "source_mtime_utc": "2026-12-10T01:37:23.361511+00:00"
+    },
+    {
+      "number": 4,
+      "section": "DRYAD 3P · 不确定性审计",
+      "title": "风险排序有用，前景覆盖仍然不足",
+      "takeaway": "不确定性可用于选择性风险排序，深层重建仍退化；R2 闭环的前景 PICP@90% 为 79.45%。",
+      "note": "版本提示：原图保留主评估旧口径，不能照搬图内 Gate 3 结论；最终分层数值以 R2 闭环报告为准，前景覆盖低于 86% 下限。",
+      "scope": "原图：主评估版本 · 数值补注：R2 闭环版本",
+      "layout": "landscape",
+      "image": "figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png",
+      "report": "reports/v2/phase1_dryad_3p_results.md",
+      "latest_report": "reports/v2/phase1_cnr_r2_closure.md",
+      "source_sha256": "eed83da3d87605b55eb3ea7d3f32e22766d2cd7cbe645492005b5a272fecfc7f",
+      "source_bytes": 3107882,
+      "source_dimensions_px": [
+        3373,
+        1607
+      ],
+      "source_mtime_utc": "2026-12-10T01:37:25.045385+00:00"
+    },
+    {
+      "number": 5,
+      "section": "MINIVESS · 专家拓扑对照",
+      "title": "专家 GT 对照：保留血管，也暴露漏检与误检",
+      "takeaway": "重建图与专家 3D 血管标注的叠加，能直观看到结构恢复以及残留的漏检、误检和管径偏差。",
+      "note": "本图只展示两个测试体积及局部 ROI；总体结论应结合下一页的 70 例、五折统计，而非凭展示样本下结论。",
+      "scope": "两例测试体积 · 重建伪彩 + 冻结分割评估",
+      "layout": "portrait",
+      "image": "figures/v2/phase1_minivess/fig1_minivess_xy_pseudocolor_and_gt_topology.png",
+      "report": "reports/v2/phase1_minivess_results.md",
+      "source_sha256": "3ff1f1e42c557055b3ebd0650a3ef0ffd00645262df0bbb34ed7b35f63ac227d",
+      "source_bytes": 4199805,
+      "source_dimensions_px": [
+        3911,
+        4062
+      ],
+      "source_mtime_utc": "2026-12-05T04:15:12.613258+00:00"
+    },
+    {
+      "number": 6,
+      "section": "MINIVESS · 70 例 / 五折汇总",
+      "title": "交错采样收益更明确，AD 未在拓扑上全面领先",
+      "takeaway": "交错 UNet 相对静态方案同时改善像素与拓扑指标；AD 集成的 PSNR 略高，但 Dice / clDice 并非全面最优。",
+      "note": "原始拓扑损失曾损害保真；FrozenSeg 方案也存在指标间权衡。图中均值与标准差不能解释为统计显著性检验。",
+      "scope": "70 个未见体积 · 五折评估 · 均值 ± SD",
+      "layout": "landscape",
+      "image": "figures/v2/phase1_minivess/fig2_minivess_gate1_summary.png",
+      "report": "reports/v2/phase1_minivess_results.md",
+      "source_sha256": "0803f953c1751b3b561f744c7797c88e96be02bd78472a70dbe7046ba123b224",
+      "source_bytes": 250603,
+      "source_dimensions_px": [
+        4090,
+        1028
+      ],
+      "source_mtime_utc": "2026-12-05T04:15:13.225279+00:00"
+    },
+    {
+      "number": 7,
+      "section": "MINIVESS · 不确定性审计",
+      "title": "不确定性有排序价值，但不等于校准已通过",
+      "takeaway": "局部不确定性与误差具有排序关系；R2 闭环前景 PICP@90% 为 85.06%，仍低于 86% 下限。",
+      "note": "版本提示：图内分层数值来自较早主评估；R2 闭环给出更新值。总体覆盖接近 90% 不能掩盖前景覆盖不足。",
+      "scope": "误差定位 / Risk–Coverage · 新旧评估口径并列说明",
+      "layout": "landscape",
+      "image": "figures/v2/phase1_minivess/fig3_minivess_ucalib_pseudocolor_and_audit.png",
+      "report": "reports/v2/phase1_minivess_results.md",
+      "latest_report": "reports/v2/phase1_cnr_r2_closure.md",
+      "source_sha256": "f32367a6b853c9c750673c6bb52a0af4939012fd291401e7dbde649222f72d2d",
+      "source_bytes": 1934348,
+      "source_dimensions_px": [
+        3419,
+        2420
+      ],
+      "source_mtime_utc": "2026-12-10T01:36:19.002588+00:00"
+    },
+    {
+      "number": 8,
+      "section": "CNR / R2 闭环 · 两数据集",
+      "title": "CNR 存在权衡：对比度提高不等于保真更好",
+      "takeaway": "图中背景 σ CNR 中位数：MiniVess 的 AD 略高于 UNet，Dryad 两者均未超过 Gaussian；不能概括为全面领先。",
+      "note": "此图画样本中位数，报告另给均值 ± SD；MiniVess pooled CNR 均值为 Gaussian 1.9441 > AD 1.8133。CNR 必须与残差、拓扑及锐度共同解释。",
+      "scope": "背景标准差定义 · 样本中位数（非均值）",
+      "layout": "landscape",
+      "image": "figures/v2/phase1_cnr_r2/fig_phase1_vessel_cnr.png",
+      "report": "reports/v2/phase1_cnr_r2_closure.md",
+      "source_sha256": "7625098f8c635168971a4f09950287307c671a10d7121c2900e12aa2d25cb21d",
+      "source_bytes": 101493,
+      "source_dimensions_px": [
+        2288,
+        836
+      ],
+      "source_mtime_utc": "2026-12-10T16:45:25.971551+00:00"
+    }
+  ],
+  "outputs": [
+    "Phase1_Figure_Atlas_ZH.pptx",
+    "Phase1_Figure_Atlas_ZH.pdf",
+    "README.md"
+  ],
+  "excluded_diagnostics": [
+    "figures/v2/phase1_cnr_r2/dryad_3p_ad_recon_staggered_pg_ens3_cnr.png",
+    "figures/v2/phase1_cnr_r2/dryad_3p_ad_recon_staggered_pg_ens3_coverage.png",
+    "figures/v2/phase1_cnr_r2/dryad_3p_unet3d_l1_staggered_cnr.png",
+    "figures/v2/phase1_cnr_r2/dryad_3p_unet3d_l1_staggered_coverage.png",
+    "figures/v2/phase1_cnr_r2/minivess_ad_recon_staggered_notopo_ens3_cnr.png",
+    "figures/v2/phase1_cnr_r2/minivess_ad_recon_staggered_notopo_ens3_coverage.png",
+    "figures/v2/phase1_cnr_r2/minivess_unet3d_l1_staggered_cnr.png",
+    "figures/v2/phase1_cnr_r2/minivess_unet3d_l1_staggered_coverage.png"
+  ],
+  "excluded_historical": [
+    "figures/v2/phase1_cnr_r2/dryad/dryad_3p_ad_recon_staggered_pg_ens3_cnr.png",
+    "figures/v2/phase1_cnr_r2/dryad/dryad_3p_ad_recon_staggered_pg_ens3_coverage.png",
+    "figures/v2/phase1_cnr_r2/dryad/dryad_3p_unet3d_l1_staggered_cnr.png",
+    "figures/v2/phase1_cnr_r2/dryad/dryad_3p_unet3d_l1_staggered_coverage.png",
+    "figures/v2/phase1_cnr_r2/dryad/fig_phase1_vessel_cnr.png",
+    "figures/v2/phase1_cnr_r2/minivess/fig_phase1_vessel_cnr.png",
+    "figures/v2/phase1_cnr_r2/minivess/minivess_ad_recon_staggered_notopo_ens3_cnr.png",
+    "figures/v2/phase1_cnr_r2/minivess/minivess_ad_recon_staggered_notopo_ens3_coverage.png",
+    "figures/v2/phase1_cnr_r2/minivess/minivess_unet3d_l1_staggered_cnr.png",
+    "figures/v2/phase1_cnr_r2/minivess/minivess_unet3d_l1_staggered_coverage.png"
+  ]
+}

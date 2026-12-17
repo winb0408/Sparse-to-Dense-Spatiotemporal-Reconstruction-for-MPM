@@ -1,0 +1,15 @@
+{
+  "source_json": "/ssd1/wjb/SPUR-MPM/reports/v2/phase2_neurofinder_results.json",
+  "source_sha256": "f69efa5cbac5c51f3fbbce45fb89cf145b2c6c2cfb1fc65d40037fb52ef8e418",
+  "script_sha256": "5bdf046198b71c7a6ca99429e0b952e505dc9933a247025645ba8d65ecf62ed1",
+  "n_records": 72,
+  "no_inference": true,
+  "outputs": {
+    "aggregation_sensitivity.csv": "40f163fb3502d1a25066c07746dd306289fd3f2a8a43e3cb52c9703da04bfa82",
+    "aggregation_sensitivity_dark.pdf": "43494196b721301147cb84b90bdbdfae71e6063f68221c733c87acfbe32b5ed0",
+    "aggregation_sensitivity.md": "6137053c57f79f50a815c67f5970b40bc4e2b260a2131c356c2854421d78b86f",
+    "aggregation_sensitivity_dark.png": "8c013ac369f58cb1db774c425379133c86940626525977247dcffd82c58a3fdf",
+    "aggregation_sensitivity.pdf": "d4dc43d00fd596f97e7a1168e0d789a6883b5b1cd066e28b77ab5ff28a86140a",
+    "aggregation_sensitivity.png": "88e2fa762b5299b4958003265c640eb9594e12718a0ab7a2b08b531f84e093b5"
+  }
+}

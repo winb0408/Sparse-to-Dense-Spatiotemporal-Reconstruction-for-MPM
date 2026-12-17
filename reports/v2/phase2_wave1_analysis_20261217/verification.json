@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "scalar_comparisons": 4780,
+  "source_sha256_unchanged": "f69efa5cbac5c51f3fbbce45fb89cf145b2c6c2cfb1fc65d40037fb52ef8e418",
+  "csv_rows": {
+    "per_movie": 245,
+    "arm_factor": 49,
+    "pressure": 24,
+    "sensitivity": 72
+  },
+  "pngs_checked": 8,
+  "pdf_pages": {
+    "aggregation_sensitivity/aggregation_sensitivity.pdf": 1,
+    "aggregation_sensitivity/aggregation_sensitivity_dark.pdf": 1,
+    "charts_and_tables/pressure_comparison.pdf": 3,
+    "charts_and_tables/pressure_comparison_dark.pdf": 3
+  },
+  "local_links_checked": 29,
+  "broken_local_links": [],
+  "source_manifests_verified": [
+    "/ssd1/wjb/SPUR-MPM/reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/source_manifest.json",
+    "/ssd1/wjb/SPUR-MPM/reports/v2/phase2_wave1_analysis_20261217/aggregation_sensitivity/source_manifest.json"
+  ],
+  "final_builder_sha256": "5bdf046198b71c7a6ca99429e0b952e505dc9933a247025645ba8d65ecf62ed1",
+  "note": "Main figures were rendered before adding sensitivity-only mode; their manifest retains the original render-time script hash.",
+  "no_inference_or_gpu": true
+}
