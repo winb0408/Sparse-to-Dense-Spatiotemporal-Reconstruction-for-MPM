@@ -17,7 +17,25 @@
   1. 静态血管上 `AD-Recon-Struct` 相对交错 `UNet3D-L1` 精度优势很小（Dryad 持平、MiniVess 集成 +0.13 dB），直接加 `soft-clDice` 拓扑损失损害保真并已止损淘汰；
   2. 原生 1× Neurofinder 上简单时空插值 `I0-PSIS` 事件 F1（0.5423）与主方法（0.5414）持平且近邻相关偏移更小，**不能宣称主方法击败所有解析基线**；
   3. 跨实验室难域 `03.00`（海马 CA1 / GCaMP6f）显著退化；6× 压力下 PG-DC 波形相关 r 低于 LP6 UNet，且仅看四包外室时 nRMSE 均值优势消失；
-  4. `LP6 PG-DC` 方差头 NLL 异常偏高（~14,200）、`LP6 No-DC` 末步出现 NaN，且 Phase 1 前景覆盖与 Phase 2 ROI 校准口径（归一化域 vs 物理域）仍需在 **R3 复审**中优先修复。
+  4. `LP6 PG-DC` 方差头 NLL 异常偏高（~14,200）、`LP6 No-DC` 末步出现 NaN，6× 低光下高亮单峰仍有约 24% 削峰，且 Phase 1 前景覆盖与 Phase 2 ROI 校准口径（归一化域 vs 物理域）仍需在 **R3 复审**中优先修复。
+
+### 审阅核心三问直答：简单插值真能保结构和功能吗？我们的研究意义在哪里？
+
+一句话清醒定位：**简单插值（`I0`）绝对保不住三维微血管结构，也保不住低光子（4×–10× / 真 3P 超暗态）下的神经元钙功能；但它确实在“1× 高信噪比 + 大胞体 + 已知专家 ROI 掩码”的舒适区表现很强——这既反向证实了我们创新 1（PSIS 交错采样）的含金量，也精准划出了神经网络不可替代的物理主战场。**
+
+| 场景 | 简单插值能否保住？ | 实测证据与物理机理 |
+| :--- | :--- | :--- |
+| **静态 3D 微血管（Phase 1）** | **明确不能** | MiniVess 70 卷专家 GT 上 `I0` 仅 `26.6–27.1 dB`、锐度 `HF-GC 0.23–0.25`、骨架 `Skel F1 0.53–0.56`、连通断裂 `Δβ0 = 687–1117`；我们交错重建达 **`28.91 dB / HF-GC 0.446 / clDice 0.868`**、断裂减少 4–5 倍（`199–218`）。Dryad 3P 上 `I0` 锐度不到神经网络一半（`P1-03 / P1-06`）。 |
+| **原生 1× 大胞体钙信号（Phase 2, $k_y=4$）** | **舒适区很强，但空间锐度落后** | `I0-PSIS` Event F1（`0.5423`）追平 AD-Recon（`0.5414`），一是吃到了**我们创新 1（PSIS 交错）的红利**（相对传统静态插值 `I0_static`，`r` 从 `0.780→0.830`、`nRMSE 0.862→0.571`、`PeakErr 0.558→0.295`、`|Δr_near| 0.110→0.036`），二是 Neurofinder 胞体很大（`65–205 px`，每帧跨 3–5 条扫线）在专家框内求平均抹平了插值伪影；即便如此，1× 空间锐度 `I0-PSIS` 仍落后 31%（`HF-GC 0.376 vs 0.494`）（`P2-02 / P2-10`）。 |
+| **低光子功能（4×–10×）与真 3P 超暗态（Phase 2 & 3）** | **彻底崩盘** | 6×/10× 下 `I0_static` 彻底爆表（`nRMSE > 3×10^5`），`I0_psis_st` 散粒畸变致 `nRMSE 2.07/3.13`、峰幅误差 `2.33/6.54`、近邻串扰 `0.221/0.262`；真 3P 超暗态 `I0` 仅 `12.21 / 9.22 / 2.47 dB`（落后 `PG-DC` `3.3–6.0 dB`）；且插值零不确定性告警能力（`P3-01 / P2-09 / P2-11`）。 |
+
+**四大硬核研究意义**：
+1. **免硬件改造的采集物理革新（`Staggered-YZ / PSIS`）**：同 25% 扫描时间只改行相位，即同步抬高静态结构与动态功能的物理信息上限；
+2. **首次定量揭示“常规深度网为何毁功能”（$F_0$ 基线塌陷机理）**：标准 L1 `UNet3D` 虽然 `PSNR` 和尺度不变 `Pearson r` 很漂亮，却把偏暗神经元静态基线 $F_0$ 压塌至趋近于 0（`0.062 → 0.018 / 0.002`），导致下游 $\Delta F/F$ 爆表（`31 / 184`）与事件 `Event F1` 暴跌；我们的解剖基线锚定 + 功能损失 + `PG-DC` 精准对症（`P2-10 / P2-11`）；
+3. **攻克多光子高速低光毒 / 深层 3P 的真实瓶颈区（4×–10× & 真 3P 超暗态）**：在插值与常规 UNet 双双崩塌的暗光子区，`PG-DC` 守住事件检出、生理 $\Delta F/F$ 尺度、反串扰与去条纹；
+4. **可审计不确定性（`U-Calib`）与诚实边界诊断**：8×8 块级相关 `0.78–0.81`、前景 `AURC` 显著优于随机与亮度基线，并诚实标定深层 `600–900 µm` 与 `03.00 CA1/GCaMP6f` 的不可靠边界。
+
+**三项必须清醒面对的高杠杆升级**：（1）用**多信噪比统一噪声条件训练 + $F_0$ 无偏与保峰约束**打通 1× 与 6× 模型割裂并消除 6× 约 24% 高亮削峰；（2）通过 **$k_y=8$ 极限稀疏（Wave 2）**、**无专家框自动细胞检出**或细树突棘数据走出 1× 大胞体插值舒适区；（3）完成 R3 物理域校准统一与低光方差头数值修复。
 
 ---
 
@@ -59,7 +77,7 @@ flowchart LR
 
 ---
 
-## 四、全项目 18 张核心图表通俗解析索引
+## 四、全项目 21 张核心图表通俗解析索引
 
 > 完整图文混排、筛选与全屏缩放体验请直接打开本地交互网页：[index.html](index.html)
 
@@ -72,7 +90,7 @@ flowchart LR
 | **P1-03** | [Dryad Fig 2 · 正交 Y–Z 剖面](../../../figures/v2/phase1_dryad_3p/fig2_dryad_3p_yz_staggered_vs_static.png) | 从侧面一眼看懂交错棋盘如何消灭静态空层 | 3/3 折一致正增益：UNet +0.214 dB、AD +0.202 dB；单纯 I0 线性插值吃不到跨层红利 |
 | **P1-04** | [Dryad Fig 3 · U-Calib 与深度衰减](../../../figures/v2/phase1_dryad_3p/fig3_dryad_3p_ucalib_and_depth_profile.png) | 不确定性热图紧贴血管壁，风险排序有效、深层 600–900 µm 衰减明显 | 8×8 Patch ρ = 0.813，FG-AURC 胜随机 48.5%、胜亮度平凡 +3.4%；R2 闭环前景 PICP 79.45% 低于 86% 下限 |
 | **P1-05** | [MiniVess Fig 1 · 专家 GT 叠加](../../../figures/v2/phase1_minivess/fig1_minivess_xy_pseudocolor_and_gt_topology.png) | 绿 TP / 粉漏检 / 青误检直观照出主干与毛细血管拓扑还原 | 交错 UNet/AD 在 `mv60` 达 Dice 0.946–0.949 逼近稠密上限 0.941；单例仅展示，总体看 P1-06 |
-| **P1-06** | [MiniVess Fig 2 · 70 例 5 折汇总](../../../figures/v2/phase1_minivess/fig2_minivess_gate1_summary.png) | 70 例专家 GT 总账：交错采样大胜，`soft-clDice` 证伪淘汰 | 交错 UNet 胜静态 +0.799 dB / 骨架召回 +5.9 pp；`AD-Ens3` 最高 28.91 dB；原始拓扑项致 PSNR 跌 1.78 dB |
+| **P1-06** | [MiniVess Fig 2 · 70 例 5 折汇总](../../../figures/v2/phase1_minivess/fig2_minivess_gate1_summary.png) | 70 例专家 GT 总账：插值结构失效、交错采样大胜，`soft-clDice` 证伪淘汰 | `I0` 仅 26.6–27.1 dB / 断裂 Δβ0=687–1117；交错 UNet 胜静态 +0.799 dB / 骨架召回 +5.9 pp；`AD-Ens3` 最高 28.91 dB（断裂降 4–5× 至 199–218） |
 | **P1-07** | [MiniVess Fig 3 · 毛细血管不确定性](../../../figures/v2/phase1_minivess/fig3_minivess_ucalib_pseudocolor_and_audit.png) | 放大 112×112 毛细血管网，σ̃ 精准锁定血管边缘误差 | 8×8 Patch ρ = 0.783，FG-AURC 胜随机 63.0%、胜亮度平凡 +8.6%；R2 前景 PICP 85.06%（UNet 仅 60.42%） |
 | **P1-08** | [Phase 1 血管 CNR 汇总图](../../../figures/v2/phase1_cnr_r2/fig_phase1_vessel_cnr.png) | 双数据集 5 柱血管 CNR 对比，同时破除“高 CNR = 更好”迷思 | MiniVess 中位 AD 8.92 > UNet 8.71 > Gauss 7.40；Dryad 中位 Gauss 2.51 反而最高，证明模糊可刷高表观 CNR |
 
@@ -80,7 +98,7 @@ flowchart LR
 
 | 编号 | 图表 | 一句话看懂 | 核心数字与避坑提示 |
 | :--- | :--- | :--- | :--- |
-| **P3-01** | [SQH 超低光子 3P 去条纹伪彩](../../../figures/v2/phase3_shot_noise/fig1_phase3_sqh_pgdc_destriping_pseudocolor.png) | 0.13–0.42 光子/像素真机 3P 上，PG-DC 彻底压制 Hard-DC 横纹 | 胜 Hard-DC +1.41~+2.92 dB、条纹比降 49–60%；静态平均靶标下 9 帧先验 No-DC 更高属物理必然；M3 有慢漂移 |
+| **P3-01** | [SQH 超低光子 3P 去条纹伪彩](../../../figures/v2/phase3_shot_noise/fig1_phase3_sqh_pgdc_destriping_pseudocolor.png) | 0.13–0.42 光子/像素真机 3P 上，插值失效而 PG-DC 砍掉 Hard-DC 横纹 | `I0` 仅 12.2/9.2/2.5 dB（落后 PG-DC 3.3–6.0 dB）；PG-DC 胜 Hard-DC +1.41~+2.92 dB、条纹比降 49–60%；M3 有慢漂移 |
 | **P3-02** | [6 面板多光子物理律标定](../../../figures/v2/phase3_shot_noise/fig2_phase3_ptc_and_scaling_laws.png) | 证明散粒噪声线性律、1/N 缩放与仅用 25% 稀疏行盲估 α | SQH PTC R² 达 0.966–0.9996；FMD 1/N 斜率 -0.84~-1.01；盲估 α 紧贴 y=x（误差低至 0.27%） |
 
 ### C. Phase 2 Wave 1 · Neurofinder 正式主图（4 张）
@@ -88,11 +106,11 @@ flowchart LR
 | 编号 | 图表 | 一句话看懂 | 核心数字与避坑提示 |
 | :--- | :--- | :--- | :--- |
 | **P2-01** | [Wave 1 Fig 1 · 空间激活帧与 CNR](../../../figures/v2/phase2_neurofinder/fig1_spatial_cnr.png) | 峰值帧重建视觉干净，同时证明空间 CNR 柱图奖励平滑基线 | `I0+G` 空间 CNR 最高（1.23–1.25），原图仅 0.73、AD 为 0.78——空间 CNR 必须配事件 F1 看 |
-| **P2-02** | [Wave 1 Fig 2 · 单细胞轨迹与 Event F1](../../../figures/v2/phase2_neurofinder/fig2_functional_fidelity.png) | 8,000 帧曲线贴合，功能损失显著拉开相对 UNet 的事件检出优势 | AD-PSIS F1 0.5414 胜 UNet 0.4885（+0.053），去功能损失跌回 0.4882；但简单 `I0-PSIS` 亦达 0.5423 且近邻偏移更低 |
-| **P2-03** | [Wave 1 Fig 3 · 低光子误差 CNR 总览](../../../figures/v2/phase2_neurofinder/fig3_low_photon_pgdc.png) | 1×→10× 误差 CNR 曲线与 6× 视觉对比：原生模型崩塌、LP6 稳住 | 原生 AD 从 8.48 暴跌至 1.77；6× 下 LP6 PG-DC 5.91 / No-DC 5.99；详细多指标权衡请看 P2-05~08 |
+| **P2-02** | [Wave 1 Fig 2 · 单细胞轨迹与 Event F1](../../../figures/v2/phase2_neurofinder/fig2_functional_fidelity.png) | 8,000 帧曲线贴合，功能损失显著拉开相对 UNet 的事件检出优势 | AD-PSIS F1 0.5414 胜 UNet 0.4885（+0.053），去功能损失跌回 0.4882；`I0-PSIS` 吃交错+大胞体红利亦达 0.5423，但空间锐度落后 31%（放大与低光分水岭见 P2-09~11） |
+| **P2-03** | [Wave 1 Fig 3 · 低光子误差 CNR 总览](../../../figures/v2/phase2_neurofinder/fig3_low_photon_pgdc.png) | 1×→10× 误差 CNR 曲线与 6× 视觉对比：原生模型崩塌、LP6 稳住 | 原生 AD 从 8.48 暴跌至 1.77；6× 下 LP6 PG-DC 5.91 / No-DC 5.99；详细多指标权衡与机制拆解请看 P2-05~11 |
 | **P2-04** | [Wave 1 Fig 4 · ROI 置信带覆盖](../../../figures/v2/phase2_neurofinder/fig4_ucalib_coverage.png) | 14 神经臂 ROI ΔF/F 90% 经验覆盖率汇总 | AD-PSIS 五包均值 0.871 进目标带，但难域 `03.00` 仅 0.7375；归一化域口径尚未与主功能物理域对齐 |
 
-### D. Phase 2 Wave 1 · 压力测试与外室深析补图（4 张）
+### D. Phase 2 Wave 1 · 压力测试、波形放大与机制深析补图（7 张）
 
 | 编号 | 图表 | 一句话看懂 | 核心数字与避坑提示 |
 | :--- | :--- | :--- | :--- |
@@ -100,6 +118,9 @@ flowchart LR
 | **P2-06** | [补图 B · 6× 专训四组 DC 权衡](../phase2_wave1_analysis_20261217/charts_and_tables/pressure_dc_tradeoffs.png) | 控制变量拆解 PG-DC vs Hard-DC vs No-DC vs UNet 的收益与代价 | 6× PG-DC F1 最高（0.3720）、近邻偏移最低（0.1126），但 r 低于 LP6 UNet（0.6386 vs 0.6849）；覆盖 94–97% 需防过宽 |
 | **P2-07** | [补图 C · 跨实验室逐录像点图](../phase2_wave1_analysis_20261217/charts_and_tables/crosslab_per_movie.png) | 5 部测试片逐行摊开，不让均值遮盖难域 | 4 部 GCaMP6s 上 6× PG-DC 的 F1 均胜 UNet；但 `03.00`（海马 CA1 / GCaMP6f）r 暴跌至 0.2313、F1 0.2140 |
 | **P2-08** | [补图 D · 五包 vs 外室敏感性](../phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.png) | 哑铃图检验结论换口径后是否依然成立 | 6× 五包 nRMSE 巨大优势主要来自 `02.01` 上 UNet 异常值（8.44），仅四外室优势消失；但 PG 胜 UNet 的 F1 与反串扰保持稳健 |
+| **P2-09** | [补图 E · 1×–10× 插值 vs UNet vs AD-Recon 全景](../phase2_wave1_analysis_20261217/charts_and_tables/fig_1x_to_10x_functional_vs_baselines.png) | 8 方法拉通 1×→10× 六项指标，定位简单插值崩塌的物理分水岭 | 1× 下 `I0 PSIS-ST` 吃交错+大胞体红利很强；4×–10× `I0 Static` 爆表（>3×10⁵）、`I0 PSIS-ST` 误差飙升（nRMSE 3.13 / 峰误差 6.54），`LP6 PG-DC` 全面领跑 F1、nRMSE、峰误差、反串扰与误差 CNR |
+| **P2-10** | [补图 F · 全长 8,000 帧全景 + 4 处 ROI 爆发放大](../phase2_wave1_analysis_20261217/charts_and_tables/fig_full8000_and_burst_zooms.png) | 上全景定位 4 个神经元 1,000 s 活动，下 4 子图放大 43.75 s 真实 ΔF/F 爆发波形 | 1× 下快速上升与连发衰减节奏精准（r=0.96–1.00）；同时暴露常规 `UNet3D-L1` 在中偏暗细胞上压塌 F0 致 ΔF/F 虚高至 18–30，AD-Recon 将误差降 2–5× |
+| **P2-11** | [补图 G · 高亮胞体 vs 偏暗神经元 1×/6× 机制拆解](../phase2_wave1_analysis_20261217/charts_and_tables/fig_bright_vs_dim_neuron_mechanism.png) | 2×2 拆解高亮 ROI 1 vs 偏暗 ROI 4 在 1× 与 6× 下的真实 ΔF/F 机制 | 6× 偏暗细胞上 `I0 PSIS-ST` 畸变冲至 30.8（nRMSE 3.23）、`LP6 UNet3D` F0 崩至 0.002 致峰爆 184（nRMSE 16.72），唯 `LP6 PG-DC` 稳住 F0=0.058（nRMSE 0.55）；同时如实保留高亮 6× 约 24% 削峰（5.8 vs 7.6） |
 
 ---
 

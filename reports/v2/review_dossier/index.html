@@ -780,13 +780,13 @@
     <div>
       <div class="toc-group-title">目录导航</div>
       <ul class="toc-list" id="tocList">
-        <li><a href="#overview"><span class="toc-num">00</span>一页速览与进度边界</a></li>
+        <li><a href="#overview"><span class="toc-num">00</span>一页速览与核心追问直答</a></li>
         <li><a href="#background"><span class="toc-num">01</span>研究背景与科学动机</a></li>
         <li><a href="#goals"><span class="toc-num">02</span>核心目标与路线图</a></li>
         <li><a href="#architecture"><span class="toc-num">03</span>方法架构与四大创新</a></li>
         <li><a href="#verification"><span class="toc-num">04</span>功能验证流程与指标词典</a></li>
-        <li><a href="#figures"><span class="toc-num">05</span>全项目 18 张图表通俗解析</a></li>
-        <li><a href="#conclusions"><span class="toc-num">06</span>各阶段结论与下一步复审</a></li>
+        <li><a href="#figures"><span class="toc-num">05</span>全项目 21 张图表通俗解析</a></li>
+        <li><a href="#conclusions"><span class="toc-num">06</span>阶段总账、研究意义与复审</a></li>
       </ul>
     </div>
 
@@ -807,7 +807,7 @@
       </div>
       <h2>SPUR-MPM v2：面向结构与功能协同保真的稀疏多光子显微重建</h2>
       <p class="hero-lead">
-        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 Wave 1 跨实验室动态神经元钙成像与低光子压力测试</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>18 张核心图表</strong>给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析。
+        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 Wave 1 跨实验室动态神经元钙成像与低光子压力测试</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>21 张核心图表</strong>给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析，同时正面回答<strong>“简单插值能否保结构和功能、本研究真正不可替代的科学意义在哪里”</strong>。
       </p>
 
       <div class="kpi-strip">
@@ -837,8 +837,62 @@
         <div class="callout-title">30 秒核心定性结论（不夸大、不藏短板）</div>
         <p>
           <strong>已稳健证实的收益：</strong>（1）<strong>等 25% 预算下，交错三维采样（Staggered-YZ）</strong>在静态 3D 脑血管上全面超越传统静态跳行（MiniVess +0.80 dB、骨架召回 +5.9 pp；Dryad 3P +0.20 dB）；（2）<strong>泊松–高斯软一致性（PG-DC）</strong>在真实超低光子 3P 上将 Hard-DC 造成的扫描行条纹削减 49–60%；（3）<strong>功能保真损失</strong>在 Neurofinder 钙成像上相对常规 UNet 明显保护了钙瞬态事件检出（原生 1× F1 +0.053，6× 低光压力下 PG-DC 相对 UNet F1 +0.059）；（4）<strong>不确定性排序（U-Calib）</strong>能有效识别结构与功能的高误差风险区。<br />
-          <strong>必须诚实保留的边界与负结果：</strong>（1）在静态血管上，<code>AD-Recon-Struct</code> 单模型精度与 <code>UNet3D-L1</code> 接近（Dryad 几乎持平、MiniVess 小幅领先），直接加 <code>soft-clDice</code> 拓扑损失反而损害保真并已止损淘汰；（2）在原生 1× Neurofinder 上，<strong>简单时空插值 <code>I0-PSIS</code> 依然非常强</strong>（F1 与主方法相当且近邻相关偏移更小），不能宣称神经网络已全面击败所有解析基线；（3）<strong>跨实验室泛化与校准尚未完全过关</strong>——海马 GCaMP6f 外室录像 <code>03.00</code> 退化显著，6× 低光下 <code>LP6 PG-DC</code> 的方差头 NLL 异常偏高，Phase 1 前景覆盖与 Phase 2 归一化域/物理域校准口径仍需在 <strong>R3 独立复审</strong> 中优先修复，<strong>切忌未经复审直接启动 Wave 2</strong>。
+          <strong>必须诚实保留的边界与负结果：</strong>（1）在静态血管上，<code>AD-Recon-Struct</code> 单模型精度与 <code>UNet3D-L1</code> 接近（Dryad 几乎持平、MiniVess 小幅领先），直接加 <code>soft-clDice</code> 拓扑损失反而损害保真并已止损淘汰；（2）在原生 1× Neurofinder 上，<strong>简单时空插值 <code>I0-PSIS</code> 依然非常强</strong>（F1 与主方法相当且近邻相关偏移更小），不能宣称神经网络已全面击败所有解析基线；（3）<strong>跨实验室泛化与校准尚未完全过关</strong>——海马 GCaMP6f 外室录像 <code>03.00</code> 退化显著，6× 低光下 <code>LP6 PG-DC</code> 对高亮单峰仍有约 24% 削峰且方差头 NLL 异常偏高，Phase 1 前景覆盖与 Phase 2 归一化域/物理域校准口径仍需在 <strong>R3 独立复审</strong> 中优先修复，<strong>切忌未经复审直接启动 Wave 2</strong>。
         </p>
+      </div>
+
+      <div class="card" style="margin-top:18px; border-color: var(--accent-border); background: #fcfefd;">
+        <h5 style="margin-top:0; font-size:15.5px; color: var(--accent);">审阅核心三问直答：当前说明了什么？简单插值能保结构和功能吗？研究意义在哪？</h5>
+        <p style="margin-bottom:12px;">
+          一句话清醒定位：<strong>简单插值（<code>I0</code>）绝对保不住三维微血管结构，也保不住低光子（4×–10× / 真 3P 超暗态）下的神经元钙功能；但它确实在“1× 高信噪比 + 大胞体 + 已知专家 ROI 掩码”的舒适区里表现很强——这既反向证实了我们创新 1（PSIS 交错采样）的含金量，也精准划出了神经网络不可替代的物理主战场。</strong>
+        </p>
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%;">应用场景</th>
+                <th style="width:16%;">简单插值能否保住？</th>
+                <th style="width:64%;">实测核心证据与物理机理（对应下方图表）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>静态 3D 微血管</strong><br/>（Phase 1）</td>
+                <td><span class="pill pill-neg">明确不能</span></td>
+                <td>MiniVess 70 卷专家 GT 上 <code>I0</code> 仅 26.6–27.1 dB、锐度 HF-GC 0.23–0.25、骨架 F1 0.53–0.56、连通断裂 Δβ₀ 高达 <strong>687–1117</strong>；我们的交错神经重建达 <strong>28.91 dB / HF-GC 0.446 / clDice 0.868</strong>，断裂减少 4–5 倍（199–218）。Dryad 3P 上 <code>I0</code> 锐度亦不足神经网络一半（详见 <code>P1-03 / P1-06</code>）。</td>
+              </tr>
+              <tr>
+                <td><strong>原生 1× 大胞体钙信号</strong><br/>（Phase 2, <i>k</i><sub>y</sub>=4）</td>
+                <td><span class="pill pill-warn">舒适区很强<br/>但图像锐度落后</span></td>
+                <td><code>I0-PSIS</code> 在 1× 下 Event F1（0.5423）追平 AD-Recon（0.5414），原因有二：① 它吃到了<strong>我们创新 1（PSIS 交错）的红利</strong>（相对传统静态插值 <code>I0_static</code>，r 从 0.780→0.830、nRMSE 0.862→0.571、峰误差 0.558→0.295、近邻偏移 0.110→0.036）；② 胞体大（65–205 px），在已知专家框内求平均天然掩盖了缺行。即便如此，1× 空间锐度 <code>I0-PSIS</code> 仍落差 31%（HF-GC 0.376 vs 0.494），详见 <code>P2-02 / P2-10</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>低光子功能（4×–10×）与真 3P 超暗态</strong><br/>（Phase 2 &amp; 3）</td>
+                <td><span class="pill pill-neg">彻底崩盘</span></td>
+                <td>一旦降低激光剂量或进入偏暗神经元：<code>I0_static</code> 6×/10× 误差爆表（nRMSE &gt;3×10⁵）；<code>I0_psis_st</code> 散粒畸变致 6×/10× nRMSE 飙至 2.07/3.13、峰误差 2.33/6.54、近邻串扰 0.221/0.262；真 3P 超暗态 <code>I0</code> 仅 12.2/9.2/2.5 dB（落后 PG-DC 3.3–6.0 dB）；且插值<strong>零不确定性审计能力</strong>（详见 <code>P3-01 / P2-09 / P2-11</code>）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid-2" style="gap:12px;">
+          <div class="card" style="margin:0; background:#ffffff;">
+            <h5 style="margin-top:0; font-size:14px; color:var(--accent);">当前已站稳的 4 条硬核研究意义</h5>
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:13.5px;">
+              <li><strong>免硬件改造的采集物理革新（Staggered-YZ / PSIS）</strong>：同 25% 扫描时间只改行相位，就同时抬高静态血管与动态钙信号的物理信息上限。</li>
+              <li><strong>首次定量揭示“常规深度网为何毁功能”（<i>F</i>₀ 基线塌陷机理）</strong>：标准 L1 UNet 虽然 PSNR 和尺度不变 Pearson r 很漂亮，却将偏暗神经元基线 <i>F</i>₀ 压塌至趋近 0（0.062 → 0.018 / 0.002），致下游 Δ<i>F</i>/<i>F</i> 爆表与 Event F1 暴跌；我们的解耦锚定 + 功能损失 + PG-DC 精准对症。</li>
+              <li><strong>攻克多光子成像真实痛点——低光子极限区</strong>：高速防光毒、深脑 3P 必然工作在暗光子区；此处插值与常规 UNet 双双崩塌，PG-DC 守住了生理 Δ<i>F</i>/<i>F</i> 尺度、事件检出与反串扰。</li>
+              <li><strong>风险可审计的不确定性（U-Calib）与诚实边界</strong>：给出 8×8 块高相关（ρ=0.78–0.81）与优于平凡基线的 FG-AURC，并诚实标定深层 600–900 µm 与 03.00 CA1 的不可靠边界。</li>
+            </ul>
+          </div>
+          <div class="card" style="margin:0; background:#fffaf2; border-color:var(--warn-border);">
+            <h5 style="margin-top:0; font-size:14px; color:var(--warn);">必须清醒面对与升级的 3 条短板</h5>
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:13.5px;">
+              <li><strong>1× 与 6× 模型割裂 + 6× 高亮削峰</strong>：目前原生模型怕低光、LP6 模型放回 1× 过平滑且 6× 对高亮单峰仍有 ~24% 削峰（详见 <code>P2-11</code>）→ 后续需做<strong>多信噪比统一噪声条件训练 + <i>F</i>₀ 无偏与瞬态保峰约束</strong>。</li>
+              <li><strong>走出 <i>k</i><sub>y</sub>=4 大胞体舒适区</strong>：已知专家大框掩盖了插值空间失真 → 后续通过 <strong><i>k</i><sub>y</sub>=8 极限稀疏（Wave 2）</strong>、<strong>无专家框自动细胞分割检出</strong>或细树突棘数据，彻底拉开空间–功能联合优势。</li>
+              <li><strong>收口 R3 校准与方差头硬伤</strong>：将 Phase 2 ROI 校准对齐回物理正荧光域，修复 LP6 方差头 NLL 异常与 No-DC 末步 NaN。</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -1244,22 +1298,22 @@
       </div>
     </section>
 
-    <!-- Section 5: All 18 Figures -->
+    <!-- Section 5: All 21 Figures -->
     <section class="chapter" id="figures">
       <div class="chapter-head">
         <span class="chapter-idx">05</span>
-        <h3>全项目 18 张核心图表逐张通俗解析</h3>
+        <h3>全项目 21 张核心图表逐张通俗解析</h3>
       </div>
       <p>
         点击任意图表可<strong>全屏放大细看</strong>（支持键盘 <code>←</code> / <code>→</code> 翻图、<code>Esc</code> 关闭）；顶部按钮可按阶段筛选。所有说明均严格核对原图画面与对应 JSON/MD 报告。
       </p>
 
       <div class="filter-bar" role="tablist" aria-label="按实验阶段筛选图表">
-        <button class="filter-btn active" data-filter="all">全部核心图（18）</button>
+        <button class="filter-btn active" data-filter="all">全部核心图（21）</button>
         <button class="filter-btn" data-filter="phase1">Phase 1 · 静态血管（8）</button>
         <button class="filter-btn" data-filter="phase3">Phase 3 · 物理标定（2）</button>
         <button class="filter-btn" data-filter="phase2-main">Phase 2 · 功能主图（4）</button>
-        <button class="filter-btn" data-filter="phase2-stress">Phase 2 · 压力与外室深析（4）</button>
+        <button class="filter-btn" data-filter="phase2-stress">Phase 2 · 压力、波形与机制深析（7）</button>
         <span class="filter-hint">提示：点击图片可全屏放大</span>
       </div>
 
@@ -1499,9 +1553,10 @@
             图 A 是 Missing PSNR（越高越好）；图 B 是 3D Dice（深蓝）和 clDice（橙红），顶上两条虚线是 <strong>100% 稠密原图上限（0.875 / 0.883）</strong>；图 C 把骨架精确率（绿）和召回率（红）并排画，一眼揪出“保查准丢查全”的偏科生。
           </div>
           <div class="fig-block">
-            <div class="fig-block-label">最关键的数字与结论</div>
-            ① <strong>交错采样大获全胜：</strong><code>UNet Staggered</code> 相对 <code>Static</code> PSNR <strong>+0.799 dB</strong>（27.98 → 28.78）、Dice <strong>+0.021</strong>、clDice <strong>+0.040</strong>、骨架召回 <strong>+0.059</strong>（0.602 → 0.661）；<br/>
-            ② <strong>剥离坏拓扑项后的胜者：</strong><code>AD-Recon NoTopo</code> 恢复至 28.86 dB，3 模型集成 <code>AD-Ens3</code> 达全场最高 <strong>28.91 dB</strong>（胜交错 UNet +0.130 dB、胜高斯 +1.074 dB），骨架召回 0.664。
+            <div class="fig-block-label">最关键的数字与结论（为什么简单插值绝对保不住 3D 结构？）</div>
+            ① <strong>彻底证伪“简单插值保结构”：</strong>在 70 卷专家 GT 上，简单插值 <code>I0</code> 仅达 <strong>26.61–27.11 dB</strong>、锐度 <code>HF-GC</code> 仅 <strong>0.23–0.25</strong>、骨架 <code>Skel F1</code> 仅 <strong>0.53–0.56</strong>、连通分量断裂误差 <strong>Δβ₀ = 687–1117</strong>、管径误差 0.62–0.70 µm；而我们的交错重建把 PSNR 拉升至 <strong>28.91 dB（+1.8~2.3 dB）</strong>、<code>HF-GC</code> 翻倍至 <strong>0.446</strong>、连通断裂减少 4–5 倍（<strong>Δβ₀ = 199–218</strong>）、管径误差降至 0.44–0.50 µm；<br/>
+            ② <strong>交错采样大获全胜：</strong><code>UNet Staggered</code> 相对 <code>Static</code> PSNR <strong>+0.799 dB</strong>（27.98 → 28.78）、Dice <strong>+0.021</strong>、clDice <strong>+0.040</strong>、骨架召回 <strong>+0.059</strong>（0.602 → 0.661）；<br/>
+            ③ <strong>剥离坏拓扑项后的胜者：</strong><code>AD-Recon NoTopo</code> 恢复至 28.86 dB，3 模型集成 <code>AD-Ens3</code> 达全场最高 <strong>28.91 dB</strong>（胜交错 UNet +0.130 dB、胜高斯 +1.074 dB），骨架召回 0.664。
           </div>
           <div class="fig-block">
             <div class="fig-block-label">中间那两根明显凹下去的柱子是什么？</div>
@@ -1631,8 +1686,9 @@
             3 行是 128² / 256² / 512² 三组录像，7 列从左到右：极噪单帧 → 25% PSIS 插值 → <strong>第 3 列 Hard-DC（满屏横条纹！）</strong> → <strong>第 4 列 PG-DC（横纹大幅消失、细胞圆润）</strong> → 第 5 列 9 帧先验上限 → 第 6 列不确定性 σ̃（亮区对准亮胞体）→ 第 7 列数千帧平均洁净参考。
           </div>
           <div class="fig-block">
-            <div class="fig-block-label">最关键的数字与结论</div>
-            相对 Hard-DC，PG-DC 在三组录像上分别提分 <strong>+2.92 / +2.38 / +1.41 dB</strong>，纵向条纹比从 5.29× / 8.54× / 5.33× 砍至 <strong>2.57× / 4.34× / 2.13×（降幅 49–60%）</strong>；前两组平稳录像的 PICP@90% 精确落在 <strong>0.909 / 0.894</strong>。
+            <div class="fig-block-label">最关键的数字与结论（真实超低光子下简单插值彻底失效）</div>
+            ① <strong>简单插值在真机超暗态完全不可用：</strong>第 2 列 <code>I0 (PSIS)</code> 在三组 3P 录像上仅得 <strong>12.21 / 9.22 / 2.47 dB</strong>，而 <code>PG-DC</code> 达 <strong>18.23 / 14.48 / 5.75 dB（领先 +3.3~+6.0 dB）</strong>；<br/>
+            ② <strong>相对 Hard-DC 的去条纹硬收益：</strong>PG-DC 分别提分 <strong>+2.92 / +2.38 / +1.41 dB</strong>，纵向条纹比从 5.29× / 8.54× / 5.33× 砍至 <strong>2.57× / 4.34× / 2.13×（降幅 49–60%）</strong>；前两组平稳录像的 PICP@90% 精确落在 <strong>0.909 / 0.894</strong>。
           </div>
           <div class="fig-block">
             <div class="fig-block-label">为什么第 5 列 <code>No-DC (9-Frame Prior)</code> 分数比 PG-DC 还高？</div>
@@ -1763,8 +1819,9 @@
             ③ 6× 低光专训的 <code>LP6x</code> 放回 1× 原生片时 F1 偏低（0.34–0.47），说明专训权重带有过平滑惯性。
           </div>
           <div class="fig-block">
-            <div class="fig-block-label">必须如实指出的冷静观察</div>
-            ① 最左边的简单解析基线 <strong><code>I0 (PSIS-ST)</code> F1 同样高达 0.5423</strong>（且近邻相关偏移 0.0357 甚至优于 AD 的 0.0798）；② <code>AD-Recon (stat)</code>（0.5445）与 <code>PSIS</code>（0.5414）在原生 1× 下几乎持平；③ <code>w/o AnatGate / w/o Anchor / Hard-DC / No-DC</code> 都在 0.54 附近，单靠 1× 无法把它们彻底拉开。
+            <div class="fig-block-label">为什么简单插值 <code>I0 (PSIS-ST)</code> 在原生 1× 下如此强？这是否否定本研究意义？</div>
+            ① 最左边的简单解析基线 <strong><code>I0 (PSIS-ST)</code> F1 高达 0.5423</strong>（近邻相关偏移 0.0357 甚至优于 AD 的 0.0798），但<strong>绝不等于“简单插值就够了”</strong>——第一，它自己就是靠<strong>我们创新 1（PSIS 交错采样）</strong>才起飞的（对比传统静态跳行 <code>I0_static</code>，仅改交错就让 r 从 0.780→0.830、nRMSE 0.862→0.571、峰误差 0.558→0.295、近邻偏移 0.110→0.036）；第二，Neurofinder 胞体很大（中位 65–205 px），在已知专家掩码内取均值天然抹平了 1× 高信噪比下的行插值误差；<br/>
+            ② <strong>三个关键破局点</strong>：即便在 1×，<code>I0-PSIS</code> 的空间图像锐度仍比主方法低 31%（<code>HF-GC 0.376 vs 0.494</code>，PSNR 18.28 vs 18.99 dB）；一旦降低光子（4×–10×）或换偏暗神经元，<code>I0</code> 与常规 <code>UNet3D</code> 立刻双双崩塌——详见下方新增的 <strong><code>P2-09</code>（1×–10× 全景对比）、<code>P2-10</code>（8,000 帧 + 4 爆发区放大）与 <code>P2-11</code>（高亮 vs 偏暗神经元机制图）</strong>。
           </div>
           <div class="fig-block warn-block">
             <div class="fig-block-label">审阅避坑提示</div>
@@ -1860,10 +1917,10 @@
         </div>
       </article>
 
-      <!-- GROUP 4: PHASE 2 DEEP PRESSURE & CROSS-LAB ANALYSIS -->
+      <!-- GROUP 4: PHASE 2 DEEP PRESSURE, WAVEFORM & MECHANISM ANALYSIS -->
       <div class="fig-group-banner" data-group="phase2-stress">
-        <span>Phase 2 Wave 1 · 压力测试与跨实验室深度解析补图（4 张高可读性中文图）</span>
-        <span class="sub">多指标并行 · 逐录像曝光难域 · 五包 vs 外室敏感性核验</span>
+        <span>Phase 2 Wave 1 · 压力测试、跨实验室与单细胞波形机制深析（7 张高可读性中文图）</span>
+        <span class="sub">1×–10× 插值 vs 神经全景 · 全长 8,000 帧 + 4 ROI 爆发放大 · 高亮 vs 偏暗神经元机制拆解</span>
       </div>
 
       <!-- P2-05 -->
@@ -2022,6 +2079,136 @@
           <a href="../phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.md">查看敏感性数值表</a>
         </div>
       </article>
+
+      <!-- P2-09 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-09 · 补图 E：1× 至 10× 全光子压力区间简单插值 vs UNet vs AD-Recon 全景对比">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-09 · DEEP ANALYSIS · 图 E</span>
+            <h4>1× 至 10× 全光子压力全景：直观定位“简单插值崩塌、PG-DC 接管”的物理分水岭</h4>
+          </div>
+          <span class="pill pill-teal">4×–10× 全面甩开插值</span>
+          <span class="pill pill-warn">1× 存在单倍率权衡</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/charts_and_tables/fig_1x_to_10x_functional_vs_baselines.png" alt="图 E：1x 至 10x 简单插值 vs UNet vs AD-Recon 全景对比" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            把全部 <strong>8 个最具代表性的解析基线与神经模型</strong>（静态插值 <code>I0 Static</code>、交错插值 <code>I0 PSIS-ST</code>、高斯平滑 <code>I0+Gauss</code>、原生 <code>AD-PSIS</code>、6× 专训 <code>UNet3D / Hard-DC / No-DC / PG-DC</code>）并排拉通 <strong>1× → 4× → 6× → 10×</strong> 四个光子水平，一次看懂 6 项功能核心指标的交叉反转。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂 6 个子图？</div>
+            上排：A 钙瞬态事件 F1（↑）、B 单细胞波形 r（↑）、C ΔF/F 波形 nRMSE（↓，对数纵轴）；下排：D 钙峰相对幅值误差（↓，对数纵轴）、E 近邻(&lt;30 µm)相关偏移反串扰（↓）、F 防作弊参考误差 CNR（↑）。深青粗实线即为 <strong><code>LP6 PG-DC (Ours)</code></strong>。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论（直答“简单插值能不能替代我们？”）</div>
+            ① <strong>1× 原生舒适区</strong>：<code>I0 PSIS-ST</code> 凭借我们的交错采样 + 大胞体平均拿到 F1=0.542 / nRMSE=0.571 / |Δr|=0.036，确实非常强；<br/>
+            ② <strong>4×–10× 低光子分水岭</strong>：一旦降低激光剂量，<code>I0 Static</code> 直接爆表（6×/10× nRMSE &gt;3×10⁵、峰误差 &gt;4×10⁵），<code>I0 PSIS-ST</code> 误差飙升（10× nRMSE <strong>3.13</strong>、峰误差 <strong>6.54</strong>、近邻串扰 <strong>0.262</strong>、CNR_err 跌至 <strong>2.28</strong>），原生 <code>AD-PSIS</code> 同样崩塌（10× nRMSE <strong>4.34</strong>、峰误差 <strong>7.91</strong>）；而 <strong><code>LP6 PG-DC</code></strong> 在 4×/6×/10× 将事件 F1 稳居第一（<strong>0.390 / 0.372 / 0.337</strong>），把 nRMSE 稳压在 <strong>0.76–0.88</strong>，峰误差压至 <strong>0.53–0.60</strong>（较插值降 4–11×），近邻串扰腰斩至 <strong>0.100</strong>，误差 CNR 翻倍至 <strong>5.26</strong>。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么 <code>LP6 UNet3D</code> 波形 r 最高、误差却在图 C/D 里暴涨？</div>
+            看图 B vs 图 C/D 的惊人反差：<code>LP6 UNet3D</code>（紫虚线）在 4×–10× 的尺度不变 Pearson r 最高（0.715 / 0.685 / 0.625），但 nRMSE 却飙到 <strong>2.30 / 5.28</strong>、峰误差飙到 <strong>1.67 / 6.17</strong>、F1 垫底（0.313 / 0.287）——其物理根因正是 <strong><i>F</i>₀ 基线塌陷</strong>，在下方 <code>P2-11</code> 放大波形图里一目了然！
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            图 C/D 对数坐标顶部截断显示了 <code>I0 Static</code> 的极端爆表值（&gt;3×10⁵）；同时 <code>LP6 PG-DC</code> 放回 1× 时 F1（0.468）和近邻偏移（0.227）不如原生模型，提示后续必须用<strong>多信噪比统一训练</strong>把 1× 和低光打通成单一模型。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/fig_1x_to_10x_functional_vs_baselines.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_tables.md">查看完整 1×–10× 数值表</a>
+        </div>
+      </article>
+
+      <!-- P2-10 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-10 · 补图 F：全长 8,000 帧多神经元全景与 4 个典型 ROI 爆发区间放大核查">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-10 · DEEP ANALYSIS · 图 F</span>
+            <h4>全长 8,000 帧全景 + 4 处典型爆发区间放大：告别压缩画布，逐峰核查真实 ΔF/F 动力学</h4>
+          </div>
+          <span class="pill pill-teal">4 神经元 43.75 s 爆发放大</span>
+          <span class="pill pill-neutral">1× 原生动力学实证</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/charts_and_tables/fig_full8000_and_burst_zooms.png" alt="图 F：全长 8000 帧多神经元全景与 4 个 ROI 爆发区放大" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            传统 8,000 帧整条曲线压进窄画布后，肉眼很难分辨单个钙瞬态的快速上升沿、指数衰减和幅值偏差。本图采用<strong>“上全景定位 + 下 4 处爆发区放大”</strong>结构，在未见测试鼠 <code>02.01</code> 上用物理正荧光 ΔF/F 真口径逐帧核验 4 个不同亮度神经元的爆发波形。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            顶部宽幅大图堆叠展示 4 个预选神经元（<code>ROI 1 / 5 / 3 / 2</code>）在整段 1,000 秒（8,000 帧）内的连续活动，蓝/黄/紫/绿 4 条彩色竖带分别标注 4 个不重叠的 350 帧（43.75 秒）爆发窗口；下方 A–D 四个子图分别把这 4 个爆发窗放大，并排对比 <code>Dense Ref</code>、<code>I0 Static</code>、<code>I0 PSIS-ST</code>、<code>UNet3D PSIS</code> 与 <code>AD-Recon PSIS</code>。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            ① <strong>毫秒级动力学节奏准确</strong>：4 个神经元的快速上升沿、连发脉冲（如图 D 25–35 秒密集连发）与缓慢衰减尾均被 <code>AD-Recon PSIS</code> 紧密追踪（波形相关 <strong>r = 0.96–1.00</strong>）；<br/>
+            ② <strong>常规 UNet 的隐蔽翻车在 1× 就已暴露</strong>：在中等与偏暗神经元（图 B <code>ROI 5</code>、图 C <code>ROI 3</code>、图 D <code>ROI 2</code>）上，<code>UNet3D-L1</code> 虽然相关系数高达 0.97–1.00，却因压低静息基线 <i>F</i>₀ 造成 ΔF/F 严重虚高（峰冲到 <strong>18.3 / 30.1 / 22.0</strong>，nRMSE 达 <strong>1.77 / 2.14 / 0.98</strong>）；<code>AD-Recon</code> 凭借解耦基线锚定与功能损失将该误差压低 <strong>2–5 倍</strong>（nRMSE 降至 0.37 / 0.73 / 0.53）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">客观审视：1× 下 <code>I0 PSIS-ST</code> 为何也贴得很紧？</div>
+            图 A–D 中蓝虚线 <code>I0 PSIS-ST</code> 在 1× 下同样非常准确（nRMSE 0.10–0.32），因为它是线性无偏插值，不会压塌 <i>F</i>₀ 基线，且借用了我们的交错采样几何与大胞体像素平均——这也是为何必须在下一张 <code>P2-11</code> 中进一步切到 6× 低光子看真章。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            图 C/D 中橙线 <code>AD-Recon</code> 在部分偏暗细胞上仍有轻微正幅值偏高（来自约 −0.03~−0.04 的残余负基线偏置），这是后续加入显式 <i>F</i>₀ 无偏约束可以直接消灭的清晰改进点。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/fig_full8000_and_burst_zooms.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">查看功能验证详细解读</a>
+        </div>
+      </article>
+
+      <!-- P2-11 -->
+      <article class="fig-card" data-group="phase2-stress" data-title="P2-11 · 补图 G：高亮胞体 vs 典型偏暗神经元 1× 与 6× ΔF/F 波形机制拆解">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">P2-11 · DEEP ANALYSIS · 图 G</span>
+            <h4>高亮大胞体 vs 典型偏暗神经元（1× vs 6×）：看清插值崩塌、UNet 基线塌陷与 PG-DC 守尺度的物理机制</h4>
+          </div>
+          <span class="pill pill-teal">揭示核心物理机制</span>
+          <span class="pill pill-warn">诚实暴露 6× 约 24% 高亮削峰</span>
+        </div>
+        <div class="fig-media">
+          <img src="../phase2_wave1_analysis_20261217/charts_and_tables/fig_bright_vs_dim_neuron_mechanism.png" alt="图 G：高亮胞体 vs 偏暗神经元 1x 与 6x 波形机制拆解" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            专门把<strong>高亮大胞体（上排 <code>ROI 1</code>，基线 <i>F</i>₀ = 0.313）</strong>和<strong>典型偏暗神经元（下排 <code>ROI 4</code>，基线 <i>F</i>₀ = 0.062）</strong>放到 <strong>1× 原生（左列）</strong>与 <strong>6× 低光子（右列）</strong>的 2×2 对照矩阵里，用真实物理 ΔF/F 彻底拆清各类方法成败的微观机制。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂 4 个子图？</div>
+            左上（1A）看插值在 1× 高亮舒适区的优势；右上（1B）看 6× 高亮峰的去噪与削峰权衡；左下（2A）看常规 L1 UNet 在 1× 偏暗细胞就已经露出的基线塌陷隐患；<strong>右下（2B）是全场最核心的机制图</strong>——看 6× 低光子偏暗细胞上谁能活下来。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论（一眼看懂本研究不可替代的价值）</div>
+            ① <strong>1A（高亮 1× 舒适区）</strong>：大胞体每帧跨 3–5 条扫线，<code>I0 PSIS-ST</code>（nRMSE 0.13）与 <code>AD-Recon</code>（0.32）都能紧贴真实 ΔF/F；<br/>
+            ② <strong>2A（偏暗 1× 隐蔽失效）</strong>：常规 <code>UNet3D-L1</code> 把偏暗胞体基线 <i>F</i>₀ 从 0.062 压塌到 <strong>0.018</strong>，导致 ΔF/F 虚高至 <strong>30.8</strong>（真值 9.3，nRMSE 2.48）；<code>AD-Recon</code> 将误差压低 5× 至 0.47；<br/>
+            ③ <strong>2B（偏暗 6× 分水岭——核心证据）</strong>：低光子下 <code>I0 PSIS-ST</code> 散粒畸变且基线跌至 0.024，满屏毛刺峰冲至 <strong>30.8</strong>（nRMSE 3.23、r 跌至 0.68）；<code>LP6 UNet3D-L1</code> 基线彻底崩至 <strong>0.002</strong>，ΔF/F 爆表至 <strong>184</strong>（nRMSE 16.72，尽管尺度不变 r 仍为 0.87！）；<strong>唯有 <code>LP6 PG-DC</code> 稳住基线 <i>F</i>₀ = 0.058，忠实保住真实脉冲波形（峰 8.05 vs 真值 9.34，nRMSE 0.55，r = 0.85）！</strong>
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">为什么必须把 1B 的“削峰”也清清楚楚标出来？</div>
+            在 1B（高亮胞体 6×）里，<code>LP6 PG-DC</code> 虽然去噪最干净、nRMSE 全场最低（0.34 vs <code>I0</code> 0.46 / <code>UNet</code> 0.58），但最右侧高钙峰从真值 <strong>7.6 被压低到 5.8（约 24% 削峰，全 5 包平均有符号衰减 +0.350）</strong>。正视这一现象，就能清晰推导出下一步“多信噪比统一训练 + 瞬态保峰约束”的精准改进路线。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            2A/2B 中纵轴上限分别设在 17.5 / 18.5，超出上限的 <code>UNet3D</code>（30.8 / 184）与 <code>I0 PSIS-ST 6×</code>（30.8）均已在图例与标注框中明示真实极值，绝不隐藏极端畸变。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/fig_bright_vs_dim_neuron_mechanism.png</code></span>
+          <a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">查看完整机制与压力分析</a>
+        </div>
+      </article>
     </section>
 
     <!-- Section 6: Conclusions & Next Steps -->
@@ -2066,7 +2253,17 @@
         </table>
       </div>
 
-      <h4>6.2 下一步推荐动作（先做独立 R3 复审与口径修整，暂不盲目启动 Wave 2）</h4>
+      <h4>6.2 当前结果到底说明了什么？简单插值边界与本研究的四大硬核价值</h4>
+      <div class="callout">
+        <div class="callout-title">给审稿人与合作者的清醒定位（去伪存真版）</div>
+        <p>
+          <strong>1. 简单插值绝非“全能解”：</strong>它在 3D 脑血管结构上彻底失败（MiniVess 连通断裂 4–5 倍、锐度腰斩），在 4×–10× 低光子钙成像与真机超低光子 3P 上全面崩盘（<code>I0 Static</code> 爆表、<code>I0 PSIS-ST</code> 散粒畸变与近邻串扰恶化 2–7 倍），且不具备任何不确定性风险告警能力。它在原生 1× Neurofinder 上显得很强，本质是吃到了<strong>我们创新 1（PSIS 交错采样）</strong>的红利叠加“已知专家大胞体框内像素平均”的宽松设定，即便如此空间锐度仍落后 31%。<br />
+          <strong>2. 本研究真正立得住的四大贡献：</strong>（①）硬件零改造的 <strong>Staggered-YZ / PSIS 交错采集范式</strong>；（②）首次定量揭示并针对性缓解常规深度 L1 网络的 <strong>“<i>F</i>₀ 基线塌陷 → Δ<i>F</i>/<i>F</i> 爆表与事件漏检”</strong>隐蔽失效机制（<code>P2-10 / P2-11</code>）；（③）在多光子高速低光毒/深层 3P 的真正瓶颈区（<strong>4×–10× 暗光子与真机超低光子 3P</strong>），<code>AD-Recon + PG-DC</code> 守住事件 F1、生理 Δ<i>F</i>/<i>F</i> 尺度、反串扰与去条纹；（④）提供可审计的不确定性排序（<code>U-Calib</code>）并诚实标定 600–900 µm 深层与 <code>03.00 CA1/GCaMP6f</code> 的不可靠边界。<br />
+          <strong>3. 从“立得住”迈向“硬核顶刊”的三项精准升级：</strong>（a）用<strong>多信噪比统一噪声条件训练 + <i>F</i>₀ 无偏/保峰约束</strong>打通 1× 与 6× 模型割裂并消除 6× 约 24% 高亮削峰；（b）补测 <strong><i>k</i><sub>y</sub>=8 极限稀疏（Wave 2）</strong>、<strong>无专家框自动细胞检出</strong>或细树突棘数据，走出 1× 大胞体插值舒适区；（c）完成下方 R3 复审中的物理域校准与低光方差头数值修复。
+        </p>
+      </div>
+
+      <h4>6.3 下一步推荐动作（先做独立 R3 复审与口径修整，暂不盲目启动 Wave 2）</h4>
       <div class="callout callout-warn">
         <div class="callout-title">R3 复审优先解决的 5 项高杠杆问题</div>
         <p>
@@ -2078,7 +2275,7 @@
         </p>
       </div>
 
-      <h4>6.3 相关原始报告与成品快捷入口</h4>
+      <h4>6.4 相关原始报告与成品快捷入口</h4>
       <div class="grid-2">
         <div class="card">
           <h5>Phase 1 &amp; Phase 3 原始报告</h5>
