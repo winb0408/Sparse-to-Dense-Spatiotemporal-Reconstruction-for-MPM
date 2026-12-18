@@ -774,7 +774,7 @@
     <div class="brand">
       <span class="brand-tag">SPUR-MPM v2 · 审阅手册</span>
       <h1>多光子稀疏重建全景审阅</h1>
-      <p>面向结构与功能协同保真 · 截至 2026-12-17（分支 <code>spur-mpm-v2</code>）</p>
+      <p>面向结构与功能协同保真 · 截至 2026-12-18（分支 <code>spur-mpm-v2</code>）</p>
     </div>
 
     <div>
@@ -928,9 +928,9 @@
         <table>
           <thead>
             <tr>
-              <th>代表工作</th>
-              <th>解决的问题与机制</th>
-              <th>局限性（SPUR-MPM v2 的切入点）</th>
+              <th style="width:22%;">代表工作</th>
+              <th style="width:36%;">解决的问题与机制</th>
+              <th style="width:42%;">优势边界与局限性（SPUR-MPM v2 的切入点）</th>
             </tr>
           </thead>
           <tbody>
@@ -938,6 +938,16 @@
               <td><strong>DeepCAD-RT / SUPPORT / SRDTrans</strong></td>
               <td>面向<strong>稠密采样</strong>低信噪比钙/电压视频的自监督去噪</td>
               <td>不处理空间跳行欠采样，无法直接通过减少扫描行数突破扫描速度与剂量瓶颈。</td>
+            </tr>
+            <tr>
+              <td><strong>LIFT</strong><br/><span style="font-size:12px; color:var(--ink-muted);"><em>Nat. Commun.</em> 2026<br/><a href="https://doi.org/10.1038/s41467-026-78585-8" target="_blank" rel="noopener noreferrer">10.1038/s41467-026-78585-8</a></span></td>
+              <td><strong>大视场 3P 定制光学与振镜中继扫描模块</strong>（FOV &gt;3 mm²）+ 现成自监督去噪（<code>DeepCAD-rt</code>），实现小鼠海马 CA1（&gt;1,500 细胞）与大鼠 1.2 mm 深层皮层（&gt;900 细胞）活体大群体 3P 钙成像</td>
+              <td><strong>强项：</strong>顶级实机活体深脑 3P 硬件与生物学示范。<br/><strong>局限与互补：</strong>需搭建定制光路；算法端依赖通用 <code>DeepCAD-rt</code>，无显式稀疏缺行重建、探测器散粒噪声物理一致性（PG-DC）与不确定性审计。<strong>SPUR-MPM v2 免硬件改造且与 LIFT 正交可叠加</strong>，专攻缺行交错、暗细胞 <i>F</i>₀ 保护与风险告警。</td>
+            </tr>
+            <tr>
+              <td><strong>DeepR-SXYZ</strong><br/><span style="font-size:12px; color:var(--ink-muted);"><em>Small Methods</em> 2026<br/><a href="https://doi.org/10.1002/smtd.202501513" target="_blank" rel="noopener noreferrer">10.1002/smtd.202501513</a></span></td>
+              <td>实采配对 3PFM 稀疏/稠密体积（<code>256² @ 1.2 µs, ΔZ=16 µm</code> → <code>512² @ 3.2 µs, ΔZ=2 µm</code>），用 <strong>CNN + 结构动态注意力（SDA）Transformer</strong> 实现 8.8× XY 加速、&gt;60% Z 缩减与 168–380 ns 等效驻留时间</td>
+              <td><strong>强项：</strong>真实 3P 配对硬件采集与高倍数 X-Y-Z 联合加速。<br/><strong>局限与切入：</strong>① 仍用静态均匀粗网格，未利用跨层相位交错增益；② 仅在脑血管与巨噬细胞上测 PSNR/SSIM，未检微血管专家拓扑与快速神经元 Δ<i>F</i>/<i>F</i> 动力学（无法暴露常规网络 <i>F</i>₀ 基线塌陷）；③ 无散粒噪声物理一致性与不确定性输出。</td>
             </tr>
             <tr>
               <td><strong>IRIS (2026)</strong></td>
@@ -951,11 +961,22 @@
             </tr>
             <tr>
               <td><strong>SPUR-MPM v2（本项目）</strong></td>
-              <td><strong>交错稀疏采集（PSIS / Staggered-YZ）+ 解耦轻量化网络（AD-Recon）+ 物理软一致性（PG-DC）+ 双域保真 + 不确定性审计（U-Calib）</strong></td>
-              <td><strong>无需额外预扫参考栈</strong>，硬件零改造（仅改振镜行相位）；同时统一静态三维血管（ZYX）与动态钙成像（TYX），并诚实标定可恢复与不可靠边界。</td>
+              <td><strong>交错稀疏采集（PSIS / Staggered-YZ）+ 解耦轻量化网络（AD-Recon, 0.73–0.89M）+ 物理软一致性（PG-DC）+ 双域保真 + 不确定性审计（U-Calib）</strong></td>
+              <td><strong>无需定制光路与预扫参考栈</strong>（仅改振镜行相位）；统一静态 3D 血管专家拓扑与跨实验室动态神经元 Δ<i>F</i>/<i>F</i>（1×–10×），以物理散粒律与 U-Calib 诚实标定可恢复与失效边界（当前短板：尚无实机活体 3P 闭环与 <i>k</i><sub>y</sub>=8 极限加速，列为后续升级方向）。</td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h5>对标 LIFT（<em>Nat. Commun.</em> 2026）：强互补、可叠加 <span class="pill pill-teal">软件物理层</span></h5>
+          <p>LIFT 用硬件把 3P 视场扩宽 10 倍，但在低重频激光下每像素光子数反而更稀缺；其算法侧直接调用 <code>DeepCAD-rt</code>。SPUR-MPM v2 可零硬件改动直接叠加在商用 2P/3P 或 LIFT 系统上，补齐<strong>交错稀疏行重建 + 泊松–高斯物理融合 + 暗细胞 <i>F</i>₀ 保护 + 不确定性风险图</strong>四项算法短板。</p>
+        </div>
+        <div class="card">
+          <h5>对标 DeepR-SXYZ（<em>Small Methods</em> 2026）：方法学升维 <span class="pill pill-warn">补齐 8× 为后续目标</span></h5>
+          <p>DeepR-SXYZ 展示了 8.8× 真实配对 3P 加速的工程冲击力，但属于静态粗网格黑盒超分且仅看 PSNR/SSIM。SPUR-MPM v2 在<strong>跨层交错几何（+0.80 dB / +5.9 pp 骨架召回）、真实 2P/3P 散粒物理盲估、跨实验室神经元 Δ<i>F</i>/<i>F</i> 与反串扰、以及 U-Calib 不确定性</strong>上显著升维；同时也提醒我们后续 Wave 2 补齐 <i>k</i><sub>y</sub>=8（8×）极具价值。</p>
+        </div>
       </div>
     </section>
 
