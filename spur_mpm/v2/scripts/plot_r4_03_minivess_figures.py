@@ -60,9 +60,10 @@ def main(argv=None):
         "C staggered_yz": (SamplingSpecV2(axes="ZYX", pattern="staggered_yz", ky=2, kz=2),
                            paths["runs"] / "phase1_minivess/unet3d_l1_staggered__f0__s0/best.pt"),
     }
-    z = ref.shape[0] // 2
+    z_odd = ref.shape[0] // 2
+    z_even = max(0, z_odd - 1)
+    # compute predictions once and segment each volume once
     preds, pmasks = {}, {}
-    zmax = float(np.percentile(ref, 99.5))
     for name, (spec, ckpt) in arms.items():
         ck = torch.load(ckpt, map_location="cpu", weights_only=False)
         m = build_v2_model(ck["config"]).to(device).eval()
@@ -74,29 +75,41 @@ def main(argv=None):
         del m
         torch.cuda.empty_cache()
     pm_gt = infer_seg_tiled_axis0(seg, ref, device, window_d=8, overlap_d=2)[0]
-
-    fig, axes = plt.subplots(1, 4, figsize=(16, 4.4), constrained_layout=True)
+    zmax = float(np.percentile(ref, 99.5))
     panels = [("Dense reference", ref, pm_gt)] + [(k, preds[k], pmasks[k]) for k in arms]
-    for ax, (title, img, pm) in zip(axes, panels):
-        ax.imshow(np.clip(img[z], 0, zmax), cmap="inferno", vmin=0, vmax=zmax)
-        # overlay topology: GT skeleton green, predicted skeleton orange; FP red, FN cyan
-        tp = pm[z] & gt[z]
-        fp = pm[z] & ~gt[z]
-        fn = ~pm[z] & gt[z]
-        overlay = np.zeros((*gt[z].shape, 4))
-        overlay[fp] = [1, 0, 0, 0.35]
-        overlay[fn] = [0, 1, 1, 0.35]
-        ax.imshow(overlay)
-        ax.set_title(title, fontsize=9)
-        ax.set_xticks([]); ax.set_yticks([])
-        # scale bar 50 um
-        px_um = float(voxel_um[1])
-        bar_px = int(round(50.0 / max(px_um, 1e-6)))
-        ax.plot([8, 8 + bar_px], [gt[z].shape[0] - 8, gt[z].shape[0] - 8], color="white", lw=2.5)
-        ax.text(8, gt[z].shape[0] - 12, "50 µm", color="white", fontsize=7)
+
+    fig, axes = plt.subplots(2, 4, figsize=(16, 8.8), constrained_layout=True)
+    im = None
+    for row, z in enumerate((z_odd, z_even)):
+        for col, (title, img, pm) in enumerate(panels):
+            ax = axes[row, col]
+            im = ax.imshow(np.clip(img[z], 0, zmax), cmap="inferno", vmin=0, vmax=zmax)
+            fp = pm[z] & ~gt[z]
+            fn = ~pm[z] & gt[z]
+            overlay = np.zeros((*gt[z].shape, 4))
+            overlay[fp] = [1, 0, 0, 0.35]
+            overlay[fn] = [0, 1, 1, 0.35]
+            ax.imshow(overlay)
+            ax.set_title(f"{title}  (z={z})" if row == 0 else f"{title}  (z={z})", fontsize=9)
+            ax.set_xticks([]); ax.set_yticks([])
+            px_um = float(voxel_um[1])
+            bar_px = int(round(50.0 / max(px_um, 1e-6)))
+            ax.plot([8, 8 + bar_px], [gt[z].shape[0] - 8, gt[z].shape[0] - 8], color="white", lw=2.5)
+            ax.text(8, gt[z].shape[0] - 12, "50 µm", color="white", fontsize=7)
+            if col == 0:
+                # thin-vessel zoom inset (central region) on the dense reference
+                h, w = gt[z].shape
+                y0, x0 = int(0.26 * h), int(0.30 * w)
+                box = 64
+                axins = ax.inset_axes([0.62, 0.62, 0.36, 0.36])
+                axins.imshow(np.clip(img[z][y0:y0 + box, x0:x0 + box], 0, zmax), cmap="inferno", vmin=0, vmax=zmax)
+                axins.set_xticks([]); axins.set_yticks([])
+                ax.indicate_inset_zoom(axins, edgecolor="white", linewidth=0.8)
+    fig.colorbar(im, ax=axes.ravel().tolist(), shrink=0.6, pad=0.01, label="normalized fluorescence (shared inferno scale)")
     out_png = assert_v2_writable_path(args.out_png)
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    fig.suptitle(f"MiniVess fold {args.fold} {args.sample_id} z={z} (inferno shared scale; overlay red=FP, cyan=FN, GT skeleton green)")
+    fig.suptitle(f"MiniVess fold {args.fold} {args.sample_id}: odd z={z_odd} (top) & adjacent even z={z_even} (bottom); "
+                 "shared inferno scale; overlay red=FP, cyan=FN; 50 µm scale; zoom inset on dense reference")
     fig.savefig(out_png, dpi=200)
     plt.close(fig)
     print("wrote", out_png)

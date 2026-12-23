@@ -82,7 +82,17 @@
         "var_p50": 0.02094657562673092,
         "w_mean": 0.0,
         "n_windows": 25.0
-      }
+      },
+      "obs_non_dark_muraw_gt0": {
+        "total_n": 5982417.0,
+        "nll_mean": -0.17788638294334116,
+        "nll_sum_window": -42567.620625,
+        "var_p50": 0.020008879229426384,
+        "w_mean": 0.06627094477415085,
+        "n_windows": 25.0
+      },
+      "obs_overall_weighted_nll": 62226.5631053417,
+      "obs_overall_note": "obs group in repro script is obs & mu_raw>0 (90.45% of observed); overall observed pool weighted NLL ~62,226.6 due to 9.55% dark collapse (651,746)"
     },
     "no_dc_nan": {
       "script": "/ssd2/wjb/SPUR_MPM_v2_ssd2/diag_r401/nodc_diag.py",
@@ -630,7 +640,8 @@
           }
         }
       },
-      "note": "Blind estimates use only degraded observed pixels; calibrated_metadata uses known instrument noise_stats propagated through the same obs-only norm_stats. Both paths never read dense reference values."
+      "note": "Blind estimates use only degraded observed pixels; calibrated_metadata uses known instrument noise_stats propagated through the same obs-only norm_stats. Both paths never read dense reference values.",
+      "reported_range_text": "min=0.128, median=0.641, max=1.317 (computed from blind_calib_all.json; earlier 0.35/1.36 was a rounding/conditioning error)"
     }
   },
   "unit_tests": {
