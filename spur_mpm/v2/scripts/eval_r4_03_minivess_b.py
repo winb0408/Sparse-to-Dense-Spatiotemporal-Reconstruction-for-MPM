@@ -164,17 +164,19 @@ def main(argv=None):
             del out, pred
         print(f"[R4-03] vol {vi+1}/{len(test_items)} {it['sample_id']} done", flush=True)
 
-    def _mean(keys):
+    def _mean(keys, arm=None):
+        sub = [r for r in rows if arm is None or r["arm"] == arm]
         out = {}
         for k in keys:
-            vals = [float(r[k]) for r in rows if np.isfinite(float(r.get(k, float("nan"))))]
+            vals = [float(r[k]) for r in sub if np.isfinite(float(r.get(k, float("nan"))))]
             out[k] = float(np.mean(vals)) if vals else float("nan")
             out[k + "_std"] = float(np.std(vals)) if len(vals) > 1 else 0.0
+            out[k + "_n"] = int(len(vals))
         return out
 
     keys = ["psnr_full", "psnr_missing", "psnr_observed", "psnr_common_missing", "psnr_unique_missing",
-            "dice", "cl_dice", "skel_precision", "skel_recall", "skel_f1", "radius_abs_err_um"]
-    summaries = {arm: _mean(keys) for arm in ARMS}
+            "dice", "cl_dice", "skel_precision", "skel_recall", "skel_f1"]
+    summaries = {arm: _mean(keys, arm) for arm in ARMS}
     # paired deltas B-A, C-B, C-A
     by_arm_sample = {arm: {r["sample_id"]: r for r in rows if r["arm"] == arm} for arm in ARMS}
     pairs = {}
