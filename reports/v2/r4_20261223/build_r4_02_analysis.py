@@ -74,9 +74,9 @@ METRICS = {
 def get(row, path):
     x = row
     for p in path:
-        if x is None:
+        if x is None or not isinstance(x, dict):
             return None
-        x = x.get(p) if isinstance(x, dict) else None
+        x = x.get(p)
     return x
 
 
@@ -183,13 +183,19 @@ def main(argv=None):
 
     # per-movie CSV
     with Path(args.out_csv).open("w", newline="", encoding="utf-8") as fh:
-        keys = ["sample_id", "arm", "photon_reduction", *METRICS.keys()]
+        strata_keys = ["strata_bright_f1", "strata_dim_f1", "strata_low_obs_row_f1", "strata_high_obs_row_f1"]
+        keys = ["sample_id", "arm", "photon_reduction", *METRICS.keys(), *strata_keys]
         w = csv.DictWriter(fh, fieldnames=keys)
         w.writeheader()
         for r in sorted(rows, key=lambda x: (float(x["photon_reduction"]), str(x["arm"]), str(x["sample_id"]))):
             rec = {"sample_id": r["sample_id"], "arm": r["arm"], "photon_reduction": r["photon_reduction"]}
             for k, p in METRICS.items():
                 rec[k] = get(r, p)
+            st = r.get("strata") or {}
+            rec["strata_bright_f1"] = get(st, ("by_ref_brightness", "bright", "event_f1"))
+            rec["strata_dim_f1"] = get(st, ("by_ref_brightness", "dim", "event_f1"))
+            rec["strata_low_obs_row_f1"] = get(st, ("by_observed_row_fraction", "low_le_0.25", "event_f1"))
+            rec["strata_high_obs_row_f1"] = get(st, ("by_observed_row_fraction", "high_gt_0.25", "event_f1"))
             w.writerow(rec)
 
     # calibrated path diff summary

@@ -1,0 +1,148 @@
+{
+  "schema": "spur_mpm_v2_r4_02_sqh_v1",
+  "ky": 4,
+  "n_frames": 32,
+  "recordings": {
+    "SQH_M1_128": {
+      "no_fill_prior_up_to_9_frames": {
+        "note": "temporal average prior uses up to 9 frames; static low-photon reference only"
+      },
+      "alpha": 0.17742981778367722,
+      "read_var": 0.0,
+      "dark_offset_norm": 0.0,
+      "norm_stats": {
+        "offset": 8914.0,
+        "scale": 26664.428000000014,
+        "p_low": 1.0,
+        "p_high": 99.8
+      },
+      "reference_metrics": {
+        "sample_period_peak_ratio": 2.8799143891392824
+      },
+      "methods": {
+        "I0_interp": {
+          "psnr": 19.585900502959845,
+          "psnr_missing": 20.179438012982622,
+          "sample_period_peak_ratio": 1.0436623152400546,
+          "gradient_corr": 0.5337940738070668,
+          "gradient_mag_ratio": 1.0457560720987085
+        },
+        "No_fill_prior": {
+          "psnr": 27.158213186266124,
+          "psnr_missing": 27.17288624135709,
+          "sample_period_peak_ratio": 1.0376894504577268,
+          "gradient_corr": 0.5333902206089767,
+          "gradient_mag_ratio": 1.0455652563427895
+        },
+        "Hard_DC": {
+          "psnr": 22.804990960968556,
+          "psnr_missing": 27.17288624135709,
+          "sample_period_peak_ratio": 0.8090409919880881,
+          "gradient_corr": 0.5395815767915095,
+          "gradient_mag_ratio": 1.2600987202782907
+        },
+        "PG_DC_fixed": {
+          "psnr": 25.972853112052793,
+          "psnr_missing": 27.17288624135709,
+          "sample_period_peak_ratio": 0.8743678101835441,
+          "gradient_corr": 0.5480693691158789,
+          "gradient_mag_ratio": 1.108311596493886
+        }
+      }
+    },
+    "SQH_M2_256": {
+      "no_fill_prior_up_to_9_frames": {
+        "note": "temporal average prior uses up to 9 frames; static low-photon reference only"
+      },
+      "alpha": 0.26317151849287673,
+      "read_var": 0.0,
+      "dark_offset_norm": 0.0,
+      "norm_stats": {
+        "offset": 8767.0,
+        "scale": 19614.980000000098,
+        "p_low": 1.0,
+        "p_high": 99.8
+      },
+      "reference_metrics": {
+        "sample_period_peak_ratio": 0.7945138860469577
+      },
+      "methods": {
+        "I0_interp": {
+          "psnr": 19.00183990519566,
+          "psnr_missing": 19.655152793137116,
+          "sample_period_peak_ratio": 1.0472434316282235,
+          "gradient_corr": 0.2057383583766536,
+          "gradient_mag_ratio": 1.6497662556816883
+        },
+        "No_fill_prior": {
+          "psnr": 26.982699978862502,
+          "psnr_missing": 27.028315937387006,
+          "sample_period_peak_ratio": 1.0436677963137089,
+          "gradient_corr": 0.20440802779052167,
+          "gradient_mag_ratio": 1.6665892941060043
+        },
+        "Hard_DC": {
+          "psnr": 22.254223659428497,
+          "psnr_missing": 27.028315937387006,
+          "sample_period_peak_ratio": 2.2266919107902337,
+          "gradient_corr": 0.2367937650121712,
+          "gradient_mag_ratio": 2.1288504917439015
+        },
+        "PG_DC_fixed": {
+          "psnr": 25.356410566755233,
+          "psnr_missing": 27.028315937387006,
+          "sample_period_peak_ratio": 1.451196448550506,
+          "gradient_corr": 0.22635644254821122,
+          "gradient_mag_ratio": 1.8188858491044442
+        }
+      }
+    },
+    "SQH_M3_512": {
+      "no_fill_prior_up_to_9_frames": {
+        "note": "temporal average prior uses up to 9 frames; static low-photon reference only"
+      },
+      "alpha": 0.01135907057164183,
+      "read_var": 0.0,
+      "dark_offset_norm": 0.0,
+      "norm_stats": {
+        "offset": 5314.0,
+        "scale": 8724.599999999977,
+        "p_low": 1.0,
+        "p_high": 99.8
+      },
+      "reference_metrics": {
+        "sample_period_peak_ratio": 1.4511270760561004
+      },
+      "methods": {
+        "I0_interp": {
+          "psnr": 10.266666892756561,
+          "psnr_missing": 10.303422904953736,
+          "sample_period_peak_ratio": 0.9338842463960138,
+          "gradient_corr": 0.02138001907903949,
+          "gradient_mag_ratio": 0.35372813413726095
+        },
+        "No_fill_prior": {
+          "psnr": 10.485753718167825,
+          "psnr_missing": 10.48624702847098,
+          "sample_period_peak_ratio": 0.9360863966723105,
+          "gradient_corr": 0.02115325913620567,
+          "gradient_mag_ratio": 0.3495494863712583
+        },
+        "Hard_DC": {
+          "psnr": 10.401890861725413,
+          "psnr_missing": 10.48624702847098,
+          "sample_period_peak_ratio": 8.392182638941291,
+          "gradient_corr": 0.034530622389254535,
+          "gradient_mag_ratio": 0.4602369317678796
+        },
+        "PG_DC_fixed": {
+          "psnr": 10.41505007425897,
+          "psnr_missing": 10.48624702847098,
+          "sample_period_peak_ratio": 8.23672056883598,
+          "gradient_corr": 0.033941795949056185,
+          "gradient_mag_ratio": 0.4489791804510993
+        }
+      }
+    }
+  }
+}
