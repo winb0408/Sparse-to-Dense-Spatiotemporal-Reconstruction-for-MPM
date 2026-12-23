@@ -42,10 +42,10 @@ def main(argv=None):
     test_recs = [by_id[s] for s in fold["test"]]
     _, norm = load_struct_records(train_recs, norm_stats=None)
     items, _ = load_struct_records(test_recs, norm_stats=norm)
-    item = next(it for it in items if it["sample_id"] == args.sample_id)
-    ref = it["image"]
-    gt = it["gt_mask"]
-    voxel_um = tuple(it["voxel_um"])
+    item = next(x for x in items if x["sample_id"] == args.sample_id)
+    ref = item["image"]
+    gt = item["gt_mask"]
+    voxel_um = tuple(item["voxel_um"])
     # load seg evaluator
     seg_ck = torch.load(paths["runs"] / f"phase1_minivess/frozen_eval_seg/fold_{args.fold}/best.pt",
                         map_location="cpu", weights_only=False)
