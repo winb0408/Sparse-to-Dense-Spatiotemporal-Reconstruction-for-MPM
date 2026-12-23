@@ -104,13 +104,30 @@ def match_somas(pred: list[dict[str, Any]], ref: list[dict[str, Any]], *, iou_th
     used_ref: set[int] = set()
     pred_matched: dict[int, int] = {}
     ref_matched: dict[int, int] = {}
+    if ref:
+        ref_cy = np.asarray([r["centroid_yx"][0] for r in ref], dtype=np.float64)
+        ref_cx = np.asarray([r["centroid_yx"][1] for r in ref], dtype=np.float64)
+        ref_y0 = np.asarray([r["bbox"][0] for r in ref], dtype=np.float64)
+        ref_x0 = np.asarray([r["bbox"][1] for r in ref], dtype=np.float64)
+        ref_y1 = np.asarray([r["bbox"][2] for r in ref], dtype=np.float64)
+        ref_x1 = np.asarray([r["bbox"][3] for r in ref], dtype=np.float64)
+    else:
+        ref_cy = ref_cx = ref_y0 = ref_x0 = ref_y1 = ref_x1 = np.zeros(0)
     for pi, p in enumerate(pred):
         pc = p["centroid_yx"]
         pr = max(1, (p["area"] / np.pi) ** 0.5)
+        py0, px0, py1, px1 = p["bbox"]
+        # vectorized prefilter: bbox overlap OR centroid within distance criterion
+        cand = (px1 > ref_x0) & (px0 < ref_x1) & (py1 > ref_y0) & (py0 < ref_y1)
+        if centroid_dist_px is not None:
+            d_to_ref = np.hypot(pc[0] - ref_cy, pc[1] - ref_cx)
+            cand = cand | (d_to_ref <= float(centroid_dist_px))
         best = None
-        for ri, r in enumerate(ref):
+        for ri in np.flatnonzero(cand):
+            ri = int(ri)
             if ri in used_ref:
                 continue
+            r = ref[ri]
             rc = r["centroid_yx"]
             d = float(np.hypot(pc[0] - rc[0], pc[1] - rc[1]))
             # approximate IoU via bbox overlap of masks placed in common local window
