@@ -116,6 +116,8 @@ def main(argv=None):
     ap.add_argument("--eval-jsons", nargs="*", default=[
         "reports/v2/r4_20261223/r4_02_eval_A.json",
         "reports/v2/r4_20261223/r4_02_eval_B.json",
+        "reports/v2/r4_20261223/r4_02_eval_C.json",
+        "reports/v2/r4_20261223/r4_02_eval_D.json",
     ])
     ap.add_argument("--calibrated-json", default=None)
     ap.add_argument("--old-csv", default="reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/per_movie_metrics.csv")
