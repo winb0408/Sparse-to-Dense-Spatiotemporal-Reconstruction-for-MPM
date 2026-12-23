@@ -226,36 +226,31 @@ class AnatomyGatedSpatialAttention(nn.Module):
         return torch.cat([b, dy, dx], dim=1).to(dtype=out_dtype)
 
     def _aggregate_3x3(self, anat: torch.Tensor, val: torch.Tensor) -> torch.Tensor:
-        # R4-01 P1-2: run the quadratic similarity and 9-neighbor weighted sum in
-        # FP32.  Under AMP float16 autocast, squared anatomy distances and the
-        # 9x attention-weighted feature sum overflow float16 (|val| grows past
-        # ~7k -> 9*val > 65504 -> inf/nan at update ~560 of No-DC runs).  FP32
-        # arithmetic is mathematically equivalent and removes that overflow path
-        # without changing the operating point or clipping any output.
+        """R4-05: mathematically equivalent vectorized 3x3 anatomy-gated aggregation.
+
+        Uses ``F.unfold`` over the (B*T, C, H, W) view with replicate padding,
+        identical to the 9-neighbour loop (verified by ``torch.allclose`` tests).
+        Arithmetic stays in FP32 to avoid float16 overflow of squared anatomy
+        distances and the 9-way weighted feature sum under AMP autocast.
+        """
         out_dtype = val.dtype
         anat32 = anat.float()
         val32 = val.float()
-        h, w = val32.shape[-2], val32.shape[-1]
-        anat_pad = F.pad(anat32, (1, 1, 1, 1, 0, 0), mode="replicate")
-        val_pad = F.pad(val32, (1, 1, 1, 1, 0, 0), mode="replicate")
-        inv_temp = torch.exp(-self.log_temp.float()).clamp(0.1, 10.0) / math.sqrt(float(anat32.shape[1]))
-
-        logits = []
-        for dy in (0, 1, 2):
-            for dx in (0, 1, 2):
-                a_nb = anat_pad[..., dy : dy + h, dx : dx + w]
-                # Negative squared L2 distance in anatomy embedding space:
-                # 0 when identical anatomy (same soma), strongly negative across boundary!
-                sim = -((anat32 - a_nb) ** 2).sum(dim=1, keepdim=True) * inv_temp
-                logits.append(sim)
-
-        attn = torch.softmax(torch.cat(logits, dim=1), dim=1)  # (B, 9, T, H, W)
-        agg = torch.zeros_like(val32)
-        k = 0
-        for dy in (0, 1, 2):
-            for dx in (0, 1, 2):
-                agg = agg + attn[:, k : k + 1] * val_pad[..., dy : dy + h, dx : dx + w]
-                k += 1
+        b, a, t, h, w = anat32.shape
+        c = val32.shape[1]
+        bt = b * t
+        x = anat32.permute(0, 2, 1, 3, 4).reshape(bt, a, h, w)
+        v = val32.permute(0, 2, 1, 3, 4).reshape(bt, c, h, w)
+        x_pad = F.pad(x, (1, 1, 1, 1), mode="replicate")
+        v_pad = F.pad(v, (1, 1, 1, 1), mode="replicate")
+        x_nb = F.unfold(x_pad, kernel_size=3).view(bt, a, 9, h * w)
+        v_nb = F.unfold(v_pad, kernel_size=3).view(bt, c, 9, h * w)
+        inv_temp = torch.exp(-self.log_temp.float()).clamp(0.1, 10.0) / math.sqrt(float(a))
+        diff2 = ((x.view(bt, a, 1, h * w) - x_nb) ** 2).sum(dim=1)  # (bt, 9, hw)
+        logits = -diff2 * inv_temp
+        attn = torch.softmax(logits, dim=1)  # (bt, 9, hw)
+        agg = (attn.unsqueeze(1) * v_nb).sum(dim=2)
+        agg = agg.view(b, t, c, h, w).permute(0, 2, 1, 3, 4)
         return agg.to(dtype=out_dtype)
 
     def forward(self, feat: torch.Tensor, baseline: torch.Tensor) -> torch.Tensor:
