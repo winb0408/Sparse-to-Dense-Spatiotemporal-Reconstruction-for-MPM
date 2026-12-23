@@ -212,7 +212,20 @@ def estimate_obs_noise_blind(
     scale = max(float(st.get("scale", 1.0)), 1e-6)
     dark_offset = (float(st.get("offset", 0.0)) - float(st.get("dark_b0", 0.0))) / scale
     m = np.asarray(mask, dtype=bool)
-    y = np.asarray(y_obs_raw, dtype=np.float64)
+    y_src = np.asarray(y_obs_raw)
+    if y_src.ndim != 3 or m.shape != y_src.shape:
+        raise ValueError(f"Expected 3D y_obs_raw/mask, got {y_src.shape} / {m.shape}")
+    # R4-01 P0-1 performance: bound work with a deterministic temporal stride over
+    # frames BEFORE casting to float64.  Only observed pixels of the sampled frames
+    # are read; unobserved-pixel perturbation invariance is preserved exactly.
+    t_total = int(y_src.shape[0])
+    if t_total > 64:
+        step_t = max(1, t_total // 64)
+        idx_t = np.arange(0, t_total, step_t)[:64]
+        y = np.asarray(y_src[idx_t], dtype=np.float64)
+        m = m[idx_t]
+    else:
+        y = np.asarray(y_src, dtype=np.float64)
     if y.ndim != 3 or m.shape != y.shape:
         raise ValueError(f"Expected 3D y_obs_raw/mask, got {y.shape} / {m.shape}")
 
@@ -232,6 +245,13 @@ def estimate_obs_noise_blind(
         }
     x_vals = np.maximum(mid_x[valid] + dark_offset, 0.0)
     sq_res = lap_x[valid] ** 2
+    # Deterministic strided subsample of observed pixels for bounded CPU/RAM.
+    # The stride depends only on the observed-pixel count; unobserved pixels
+    # never enter x_vals/sq_res, so P0-1 perturbation invariance is preserved.
+    if x_vals.size > 4_000_000:
+        stride = max(1, int(x_vals.size // 4_000_000))
+        x_vals = x_vals[::stride]
+        sq_res = sq_res[::stride]
     if x_vals.size < 64:
         return {
             "alpha": float(fallback_alpha), "read_var": float(fallback_read_var),

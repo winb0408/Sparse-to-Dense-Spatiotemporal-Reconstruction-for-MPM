@@ -80,7 +80,12 @@ def _build_zyx_item(
     i0 = interpolate_sparse(y_obs, mask, axes="ZYX")
 
     dz, dy, _ = voxel_um
-    norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
+    # R4-03: frozen protocol-consistent normalization scale for all 25% budget
+    # geometries A (ky=2,kz=2), B (ky=4,kz=1) and C (staggered_yz ky=2,kz=2).
+    # Using max(2*dy, 2*dz) keeps A and C weights (trained under this value)
+    # 100% consistent while removing the 2x scale confound that would arise
+    # for B from max(ky*dy, kz*dz) = max(4*dy, dz).
+    norm_scale = max(2.0 * float(dy), 2.0 * float(dz), 1e-3)
     dist = distance_to_observed(mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
 
     # Slice-wise physics conditioning: [log(dz / dy), depth_norm] of shape (2, Z)

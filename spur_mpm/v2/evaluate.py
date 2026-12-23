@@ -99,7 +99,9 @@ def infer_tiled_axis0(
         full_y_obs = apply_mask(vol, full_mask)
         full_i0 = interpolate_sparse(full_y_obs, full_mask, axes=spec.axes)
         if spec.axes == "ZYX":
-            norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
+            # R4-03 frozen protocol scale: same value for A (static ky=2,kz=2),
+            # B (static ky=4,kz=1) and C (staggered_yz ky=2,kz=2) at 25% budget.
+            norm_scale = max(2.0 * float(dy), 2.0 * float(dz), 1e-3)
             full_dist = distance_to_observed(full_mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
         else:
             full_dist = distance_to_observed(

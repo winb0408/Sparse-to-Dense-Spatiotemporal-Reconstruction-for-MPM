@@ -120,7 +120,8 @@ def _prepare_sparse_inputs(
     i0 = interpolate_sparse(y_obs, mask, axes=spec.axes)
     dz, dy, _ = voxel_um
     if spec.axes == "ZYX":
-        norm_scale = max(float(spec.ky) * dy, float(spec.kz) * dz, 1e-3)
+        # R4-03 frozen protocol scale for A/B/C at 25% budget.
+        norm_scale = max(2.0 * float(dy), 2.0 * float(dz), 1e-3)
         dist = distance_to_observed(mask, axes="ZYX", sampling_dy_dz=(dz, dy), normalize_by=norm_scale)
     else:
         dist = distance_to_observed(
@@ -581,6 +582,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-volumes", type=int, default=None)
     p.add_argument("--window-d", type=int, default=None, help="Override inference tile depth to reduce peak memory")
     p.add_argument("--dataset", choices=("all", "dryad", "minivess"), default="all")
+    p.add_argument("--no-addendum", action="store_true",
+                   help="R4: skip writing addendum onto historical Phase 1 result markdown files")
     args = p.parse_args(argv)
     device = resolve_v2_device({"run": {"device": args.device}}, purpose="phase1_cnr_r2_closure")
     out_json = assert_v2_writable_path(args.out_json)
@@ -666,7 +669,7 @@ def main(argv: list[str] | None = None) -> int:
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     # Keep the two canonical Phase 1 reports explicit about the R2 closure
     # semantics instead of silently replacing their R1 metrics.
-    for report_name in ("phase1_dryad_3p_results.md", "phase1_minivess_results.md"):
+    for report_name in (() if args.no_addendum else ("phase1_dryad_3p_results.md", "phase1_minivess_results.md")):
         report_path = assert_v2_writable_path(paths["reports"] / report_name)
         existing = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
         marker = "## R2-04/R2-05 closure addendum"

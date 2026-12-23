@@ -38,6 +38,7 @@ from spur_mpm.v2.metrics.cnr import (
 from spur_mpm.v2.metrics.functional import (
     _extract_physical_roi_traces,
     compute_dff,
+    detect_calcium_transients,
     evaluate_functional_movie,
     evaluate_single_neuron_traces,
     extract_roi_traces,
@@ -59,12 +60,14 @@ ALL_ARMS: tuple[str, ...] = (
     "I0_psis_st",
     "I0_gauss_static",
     "I0_gauss_psis",
-    "SPARC_oracle_anchor",
+    "Dense_self_check",
     "iris_static_ky4",
     "unet3d_l1_static_ky4",
     "unet3d_l1_psis_ky4",
     "ad_recon_func_static_ky4",
     "ad_recon_func_psis_ky4",
+    "ad_recon_func_psis_ky4_s0",
+    "ad_recon_func_psis_ky4_s0_last",
     "no_funcloss",
     "no_anat_gate",
     "no_anchor",
@@ -81,7 +84,7 @@ ANALYTIC_ARMS: frozenset[str] = frozenset({
     "I0_psis_st",
     "I0_gauss_static",
     "I0_gauss_psis",
-    "SPARC_oracle_anchor",
+    "Dense_self_check",
 })
 
 TRACK_A_ARMS: frozenset[str] = frozenset({
@@ -484,7 +487,122 @@ def _roi_trace_diagnostics(
     }
 
 
+def _extract_dff_arrays(pred: np.ndarray, ref: np.ndarray, masks: np.ndarray, norm_stats: dict[str, float]):
+    pred_tr = _extract_physical_roi_traces(pred, masks, norm_stats=norm_stats)
+    ref_tr = _extract_physical_roi_traces(ref, masks, norm_stats=norm_stats)
+    dff_p, f0_p = compute_dff(pred_tr)
+    dff_g, f0_g = compute_dff(ref_tr)
+    return dff_p, dff_g, f0_p, f0_g, pred_tr, ref_tr
+
+
+def _matched_precision_at_threshold(dff_p: np.ndarray, dff_g: np.ndarray, *, fps_hz: float, z_thresh: float,
+                                     match_tol_ms: float = 250.0) -> dict[str, float]:
+    """Pooled event precision/recall/F1 when detection threshold z_thresh is fixed."""
+    tp = fp = fn = 0
+    for k in range(dff_p.shape[0]):
+        ev_g = detect_calcium_transients(dff_g[k], z_thresh=z_thresh)
+        ev_p = detect_calcium_transients(dff_p[k], z_thresh=z_thresh)
+        tol = max(1, int(round(float(match_tol_ms) * float(fps_hz) / 1000.0)))
+        used: set[int] = set()
+        for g_pk in ev_g["peaks"]:
+            best_pi, best_d = -1, tol + 1
+            for pi, p_pk in enumerate(ev_p["peaks"]):
+                if pi in used:
+                    continue
+                d = abs(int(p_pk) - int(g_pk))
+                if d <= tol and d < best_d:
+                    best_d, best_pi = d, pi
+            if best_pi >= 0:
+                used.add(best_pi)
+                tp += 1
+            else:
+                fn += 1
+        fp += int(ev_p["peaks"].size) - len(used)
+    prec = float(tp / (tp + fp)) if (tp + fp) > 0 else 1.0
+    rec = float(tp / (tp + fn)) if (tp + fn) > 0 else 1.0
+    f1 = float(2 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+    return {"precision": prec, "recall": rec, "f1": f1, "tp": int(tp), "fp": int(fp), "fn": int(fn)}
+
+
+def _select_threshold_on_val(
+    dff_p: np.ndarray, dff_g: np.ndarray, *, fps_hz: float, target_precision: float = 0.50,
+    cand: tuple[float, ...] = (1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0),
+) -> dict[str, float]:
+    """R4-02: choose detection z_thresh on validation only so precision >= target."""
+    rows = []
+    for z in cand:
+        m = _matched_precision_at_threshold(dff_p, dff_g, fps_hz=fps_hz, z_thresh=float(z))
+        rows.append({"z_thresh": float(z), **m})
+    ok = [r for r in rows if r["precision"] >= float(target_precision)]
+    chosen = min(ok, key=lambda r: r["z_thresh"]) if ok else max(rows, key=lambda r: r["precision"])
+    return {"selected_z_thresh": chosen["z_thresh"], "val_precision": chosen["precision"],
+            "val_recall": chosen["recall"], "val_f1": chosen["f1"], "target_precision": float(target_precision),
+            "grid": rows}
+
+
+def _df_f_stats_by_strata(
+    dff_p: np.ndarray, dff_g: np.ndarray, f0_g: np.ndarray, obs_mask: np.ndarray, masks: np.ndarray,
+    *, fps_hz: float,
+) -> dict[str, Any]:
+    """R4-02: stratified diagnostics by reference brightness and observed-row count per ROI."""
+    n = dff_p.shape[0]
+    if n == 0:
+        return {}
+    row_obs = obs_mask.mean(axis=0)  # (H, W)
+    per_roi = []
+    for k in range(n):
+        rm = masks[k]
+        obs_rows = float(row_obs[rm].mean()) if rm.any() else 0.0
+        mean_row = float(row_obs[rm].mean()) if rm.any() else 0.0
+        ev = evaluate_single_neuron_traces(dff_p[k][None], dff_g[k][None], fps_hz=fps_hz, match_tol_ms=250.0)
+        per_roi.append({
+            "roi": k,
+            "ref_brightness": float(f0_g[k]),
+            "observed_row_fraction": mean_row,
+            "event_f1": float(ev.get("event_f1", float("nan"))),
+            "event_precision": float(ev.get("event_precision", float("nan"))),
+            "event_recall": float(ev.get("event_recall", float("nan"))),
+            "dff_pearson": float(ev.get("dff_pearson_median", float("nan"))),
+            "peak_rel_error": float(ev.get("peak_rel_error_mean", float("nan"))),
+        })
+
+    def _summary(rows):
+        if not rows:
+            return {}
+        def mean(k):
+            v = [r[k] for r in rows if np.isfinite(r[k])]
+            return float(np.mean(v)) if v else float("nan")
+        return {"n": len(rows), "event_f1": mean("event_f1"), "event_precision": mean("event_precision"),
+                "event_recall": mean("event_recall"), "dff_pearson": mean("dff_pearson"),
+                "peak_rel_error": mean("peak_rel_error")}
+
+    bright_vals = np.asarray([r["ref_brightness"] for r in per_roi], dtype=float)
+    med_b = float(np.median(bright_vals)) if bright_vals.size else 0.0
+    bright_rows = [r for r in per_roi if r["ref_brightness"] >= med_b]
+    dim_rows = [r for r in per_roi if r["ref_brightness"] < med_b]
+    # obs row fraction strata (<=0.25 vs >0.25 typical PSIS coverage)
+    low_obs = [r for r in per_roi if r["observed_row_fraction"] <= 0.25]
+    high_obs = [r for r in per_roi if r["observed_row_fraction"] > 0.25]
+    return {
+        "by_ref_brightness": {"bright": _summary(bright_rows), "dim": _summary(dim_rows), "median_f0_ref": med_b},
+        "by_observed_row_fraction": {"low_le_0.25": _summary(low_obs), "high_gt_0.25": _summary(high_obs)},
+        "per_roi": per_roi,
+    }
+
+
 def _resolve_arm_checkpoints(runs_dir: Path, arm: str, *, completed_only: bool = True) -> list[Path]:
+    if arm == "ad_recon_func_psis_ky4_s0":
+        rdir = runs_dir / "ad_recon_func_psis_ky4__s0"
+        ckpt = rdir / "best.pt"
+        if not ckpt.exists() or (completed_only and not (rdir / "summary.json").exists()):
+            return []
+        return [ckpt]
+    if arm == "ad_recon_func_psis_ky4_s0_last":
+        rdir = runs_dir / "ad_recon_func_psis_ky4__s0"
+        ckpt = rdir / "last.pt"
+        if not ckpt.exists() or (completed_only and not (rdir / "summary.json").exists()):
+            return []
+        return [ckpt]
     seeds = (0, 1, 2) if arm == "ad_recon_func_psis_ky4" else (0,)
     found: list[Path] = []
     for s in seeds:
@@ -557,6 +675,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--allow-incomplete", action="store_true", help="Include runs that have best.pt without summary.json")
     p.add_argument("--resume-dir", type=Path, help="Persist each package/factor/arm outcome and resume matching evaluations")
     p.add_argument("--factor-order-first", action="store_true", help="Complete each requested photon factor across all test packages before the next factor")
+    p.add_argument("--arms", default=None,
+                   help="Comma-separated subset of ALL_ARMS to evaluate (default: all arms)")
+    p.add_argument("--eval-native-at-all-factors", action="store_true",
+                   help="R4-02: evaluate native-trained arms at all requested factors (e.g. 1x and 6x)")
+    p.add_argument("--matched-precision-target", type=float, default=0.50,
+                   help="R4-02 equal-precision recall: validation-frozen z_thresh target precision")
     args = p.parse_args(argv)
 
     completed_only = not bool(args.allow_incomplete)
@@ -575,7 +699,15 @@ def main(argv: list[str] | None = None) -> int:
     test_ids = split["test"] if args.max_packages is None else split["test"][: args.max_packages]
     factors = [float(x) for x in args.photon_factors.split(",") if x.strip()]
 
-    neural_arms = [a for a in ALL_ARMS if a not in ANALYTIC_ARMS]
+    selected_arms = list(ALL_ARMS)
+    if args.arms:
+        req = [a.strip() for a in str(args.arms).split(",") if a.strip()]
+        unknown = [a for a in req if a not in ALL_ARMS]
+        if unknown:
+            raise ValueError(f"Unknown arms requested: {unknown}; available: {list(ALL_ARMS)}")
+        selected_arms = req
+    arms_to_eval = selected_arms
+    neural_arms = [a for a in arms_to_eval if a not in ANALYTIC_ARMS]
     checkpoints_by_arm = {
         arm: _resolve_arm_checkpoints(args.runs_dir, arm, completed_only=completed_only)
         for arm in neural_arms
@@ -602,10 +734,11 @@ def main(argv: list[str] | None = None) -> int:
             ck = torch.load(path, map_location="cpu", weights_only=False)
             if not all(torch.isfinite(t).all() for t in ck["model"].values()):
                 raise ValueError(f"Non-finite best checkpoint: {path}")
+            ck_val = ck.get("val") or {}
             checkpoint_audit[arm].append({
                 "run": path.parent.name, "update": int(ck["update"]),
-                "val_func_score": ck["val"].get("val_func_score"),
-                "val_nll": ck["val"].get("val_nll"),
+                "val_func_score": ck_val.get("val_func_score"),
+                "val_nll": ck_val.get("val_nll"),
             })
     resume_dir = assert_v2_writable_path(args.resume_dir) if args.resume_dir else None
     if resume_dir is not None:
@@ -633,6 +766,7 @@ def main(argv: list[str] | None = None) -> int:
             _atomic_json(manifest, identity)
 
     model_cache: dict[str, list[torch.nn.Module]] = {}
+    matched_precision_cache: dict[tuple[str, float], dict[str, float]] = {}
     calibration_cache: dict[str, Any] = {}
     roi_calibration_cache: dict[str, Any] = {}
     gauss_sigma_cache: dict[str, float] = {}
@@ -733,14 +867,15 @@ def main(argv: list[str] | None = None) -> int:
         t_fac = time.perf_counter()
         cached = {}
         if resume_dir is not None:
-            for arm in ALL_ARMS:
+            for arm in arms_to_eval:
                 path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json"
                 if path.is_file():
                     entry = json.loads(path.read_text())
                     preview = entry.get("preview_path")
                     if not preview or Path(preview).is_file():
                         cached[arm] = entry
-            expected = [arm for arm in ALL_ARMS if (factor == 1.0 or arm not in TRACK_A_ARMS)
+            expected = [arm for arm in arms_to_eval
+                        if (args.eval_native_at_all_factors or factor == 1.0 or arm not in TRACK_A_ARMS)
                         and (arm in ANALYTIC_ARMS or checkpoints_by_arm[arm])]
             if all(arm in cached for arm in expected):
                 for arm in expected:
@@ -776,8 +911,8 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
 
-        for arm in ALL_ARMS:
-            if arm in TRACK_A_ARMS and factor != 1.0:
+        for arm in arms_to_eval:
+            if (not args.eval_native_at_all_factors) and arm in TRACK_A_ARMS and factor != 1.0:
                 continue
             if arm not in ANALYTIC_ARMS and not checkpoints_by_arm[arm]:
                 continue
@@ -800,7 +935,7 @@ def main(argv: list[str] | None = None) -> int:
             opt_norm = arm_inputs["norm_stats"]
             opt_cnr_geom = precompute_neurofinder_cnr_geometry(opt_ref, masks, pixel_um=pixel_um)
             opt_peak_ref = reference_peak_frames(opt_ref, masks)
-            if arm == "SPARC_oracle_anchor":
+            if arm == "Dense_self_check":
                 pred = opt_ref
                 var = np.full(opt_ref.shape, 1e-8, dtype=np.float32)
                 name = arm
@@ -887,6 +1022,16 @@ def main(argv: list[str] | None = None) -> int:
                         cal_out["mu"], cal_out["var"], val_target_full, val_masks_cache,  # type: ignore[arg-type]
                         val_prep["norm_stats"],
                     )
+                    # R4-02: validation-frozen detection threshold for equal-precision recall.
+                    try:
+                        vd_p, vd_g, _, _, _, _ = _extract_dff_arrays(
+                            cal_out["mu"], val_target_full, val_masks_cache, val_prep["norm_stats"]
+                        )
+                        matched_precision_cache[cal_key] = _select_threshold_on_val(
+                            vd_p, vd_g, fps_hz=fps_hz, target_precision=float(args.matched_precision_target)
+                        )
+                    except Exception as exc:  # pragma: no cover - defensive
+                        matched_precision_cache[cal_key] = {"error": str(exc)}
                     del cal_out
                 out = _infer_models(
                     models,
@@ -912,6 +1057,7 @@ def main(argv: list[str] | None = None) -> int:
                 invalid_predictions.append(invalid)
                 print(f"INVALID non-finite full-movie prediction: {invalid}", flush=True)
                 continue
+            cal_key = (name, float(factor))
             t_metrics = time.perf_counter()
             print(f"    prediction + validation: {t_metrics - t_arm:.1f}s; image/functional metrics starting", flush=True)
             # R4-01 P1-1/P1-3: evaluation in physical fluorescence domain with the SAME
@@ -926,6 +1072,23 @@ def main(argv: list[str] | None = None) -> int:
                 match_tol_ms=250.0,
             )
             roi_diag = _roi_trace_diagnostics(pred, var, opt_ref, masks, opt_norm, pixel_um=pixel_um, fps_hz=fps_hz)
+            dff_p_t, dff_g_t, f0_p_t, f0_g_t, pred_phys_t, ref_phys_t = _extract_dff_arrays(pred, opt_ref, masks, opt_norm)
+            flat_metrics = _matched_precision_at_threshold(dff_p_t, dff_g_t, fps_hz=fps_hz, z_thresh=3.0)
+            mp_cache = matched_precision_cache.get(cal_key)
+            if mp_cache and "selected_z_thresh" in mp_cache:
+                test_mp = _matched_precision_at_threshold(
+                    dff_p_t, dff_g_t, fps_hz=fps_hz, z_thresh=float(mp_cache["selected_z_thresh"]),
+                )
+                equal_precision_recall = {
+                    "selected_z_thresh": mp_cache["selected_z_thresh"],
+                    "val_precision": mp_cache.get("val_precision"),
+                    "val_recall": mp_cache.get("val_recall"),
+                    "test_at_frozen_threshold": test_mp,
+                    "test_at_z3": flat_metrics,
+                }
+            else:
+                equal_precision_recall = {"test_at_z3": flat_metrics}
+            strata = _df_f_stats_by_strata(dff_p_t, dff_g_t, f0_g_t, arm_inputs["mask"], masks, fps_hz=fps_hz)
             t_cnr = time.perf_counter()
             cnr = compute_neurofinder_cnr(
                 pred,
@@ -939,7 +1102,6 @@ def main(argv: list[str] | None = None) -> int:
             roi_picp90 = roi_risk = None
             roi_extra: dict[str, Any] = {}
             roi_calib_meta = None
-            cal_key = (name, float(factor))
             if cal_key in roi_calibration_cache and masks.shape[0]:
                 roi_bundle = dict(roi_calibration_cache[cal_key])
                 roi_bundle["norm_stats"] = opt_norm
@@ -957,7 +1119,13 @@ def main(argv: list[str] | None = None) -> int:
                 roi_calib_meta["calib"] = roi_bundle["calib"].to_dict()
 
             preview_path = None
-            if factor in {1.0, 6.0} and sample_id == test_ids[0]:
+            preview_arms = {
+                "Dense_self_check", "I0_static", "I0_psis_st", "I0_gauss_psis",
+                "unet3d_l1_psis_ky4", "ad_recon_func_psis_ky4_s0",
+                "lp6x_ad_recon_pg_dc", "lp6x_ad_recon_hard_dc", "lp6x_unet3d_l1_psis",
+            }
+            preview_pkgs = set(test_ids[:1]) | {"neurofinder.03.00"}
+            if factor in {1.0, 6.0} and sample_id in preview_pkgs and name in preview_arms:
                 peak = int(opt_peak_ref[curated_ids[0]]) if curated_ids else int(np.argmax(opt_ref.mean(axis=(1, 2))))
                 roi_subset = masks[curated_ids] if curated_ids else masks[: min(5, masks.shape[0])]
                 tr_pred = extract_roi_traces(pred, roi_subset)
@@ -971,8 +1139,13 @@ def main(argv: list[str] | None = None) -> int:
                     roi_masks=roi_subset.astype(np.uint8),
                     traces_pred=tr_pred.astype(np.float32),
                     traces_ref=tr_ref.astype(np.float32),
+                    trace_phys_pred=_extract_physical_roi_traces(pred, roi_subset, norm_stats=opt_norm).astype(np.float32),
+                    trace_phys_ref=_extract_physical_roi_traces(opt_ref, roi_subset, norm_stats=opt_norm).astype(np.float32),
                     peak_frame=peak,
                     photon_reduction=np.float32(factor),
+                    norm_offset=np.float32(opt_norm.get("offset", 0.0)),
+                    norm_scale=np.float32(opt_norm.get("scale", 1.0)),
+                    norm_dark_b0=np.float32(opt_norm.get("dark_b0", 0.0)),
                 )
                 preview_path = str(preview_file)
 
@@ -990,6 +1163,8 @@ def main(argv: list[str] | None = None) -> int:
                 "roi_n": roi_extra.get("n_roi"),
                 "roi_n_obs": roi_extra.get("n_obs"),
                 "roi_risk_coverage": roi_risk,
+                "equal_precision_recall": equal_precision_recall,
+                "strata": strata,
                 "roi_diagnostics": {
                     "fp_per_min_per_cell": roi_diag["fp_per_min_per_cell"],
                     "unified_ref_denominator_diagnostic": roi_diag["unified_ref_denominator_diagnostic"],
@@ -1039,6 +1214,8 @@ def main(argv: list[str] | None = None) -> int:
         "completed_neural_arms": completed_neural_arms,
         "pending_neural_arms": pending_neural_arms,
         "canonical_arms": list(ALL_ARMS),
+        "arms_evaluated": list(arms_to_eval),
+        "eval_native_at_all_factors": bool(args.eval_native_at_all_factors),
         "max_frames": int(args.max_frames),
         "val_frames": int(args.val_frames),
         "rows": rows,
@@ -1046,7 +1223,7 @@ def main(argv: list[str] | None = None) -> int:
         "package_frames": package_frames,
         "best_checkpoints": checkpoint_audit,
         "inference_tiles": {"window_d": args.window_d, "overlap_d": args.overlap_d, "tile_xy": tile_xy, "overlap_xy": args.overlap_xy},
-        "reference_upper_bound": {"arm_id": "SPARC_oracle_anchor", "label": "Dense Ref", "implemented_sparc": False},
+        "reference_upper_bound": {"arm_id": "Dense_self_check", "label": "Dense self-check", "implemented_sparc": False},
         "n_rows": len(rows),
         "photon_factors": factors,
         "evaluation_order": "factor_first" if args.factor_order_first else "package_first",
@@ -1082,8 +1259,9 @@ def main(argv: list[str] | None = None) -> int:
         "",
         status_note,
         "Protocol S1; no model-output-dependent ROI selection. Missing or invalid rows are not imputed.",
-        "Dense Ref is the exact clean reference, not an implemented SPARC reconstruction.",
-        "ROI PICP and selective MSE/AURC use the same normalized-trace ΔF/F and validation-fitted interval convention as the preview.",
+        "Dense self-check is the exact clean reference (not an implemented SPARC reconstruction); IRIS-style is a self-built approximate baseline.",
+        "ROI PICP and selective MSE/AURC use the same physical-domain ΔF/F transform, non-negative clamp, P20 F0 and F0 floor.",
+        "Equal-precision recall and brightness/observed-row strata are validation-frozen diagnostics (see JSON per row).",
         f"Test frame counts: {package_frames}. Non-finite prediction rows: {len(invalid_predictions)} (see JSON).",
         "6× No-DC: validation loss/PSNR/NLL were non-finite at update 4000; best checkpoint selected at update 400.",
         "6× PG-DC: final validation NLL ≈25,695; best checkpoint selected by functional score at update 800, not by NLL.",
@@ -1095,7 +1273,7 @@ def main(argv: list[str] | None = None) -> int:
     for row in rows:
         if float(row["photon_reduction"]) == 1.0:
             by_arm_f1.setdefault(row["arm"], []).append(row)
-    for arm in ALL_ARMS:
+    for arm in arms_to_eval:
         ar = by_arm_f1.get(arm, [])
         if not ar:
             md.append(f"| `{arm}` | pending | 0 | — | — | — | — | — | — |")
@@ -1107,7 +1285,7 @@ def main(argv: list[str] | None = None) -> int:
         c_err = float(np.nanmean([x["cnr"]["all"]["cnr_gt_err"]["median"] for x in ar]))
         picp = [float(x["roi_picp90"]) for x in ar if x.get("roi_picp90") is not None]
         picp_s = f"{float(np.nanmean(picp)):.4f}" if picp else "NA"
-        label = "Dense Ref" if arm == "SPARC_oracle_anchor" else arm
+        label = "Dense self-check" if arm == "Dense_self_check" else ("IRIS-style (self-built)" if arm == "iris_static_ky4" else arm)
         status = "partial" if len(ar) != len(test_ids) else "done"
         md.append(f"| `{label}` | {status} | {len(ar)} | {r_med:.4f} | {f1:.4f} | {dr:.4f} | {c_pool:.3f} | {c_err:.3f} | {picp_s} |")
 
