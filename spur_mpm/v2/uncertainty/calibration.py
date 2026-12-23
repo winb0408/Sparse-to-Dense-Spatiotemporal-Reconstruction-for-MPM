@@ -11,6 +11,7 @@ Implements Innovation 4 (U-Calib) of SPUR-MPM v2:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from scipy import ndimage, stats
@@ -23,6 +24,7 @@ __all__ = [
     "fit_mondrian_split_conformal",
     "predict_interval",
     "predict_mondrian_interval",
+    "stratify_interval_coverage",
     "evaluate_coverage_grid",
     "risk_coverage_curve",
     "evaluate_uncertainty_calibration",
@@ -185,6 +187,126 @@ def predict_mondrian_interval(
     if np.any(~fg):
         lo[~fg], hi[~fg], hw[~fg] = predict_interval(mu[~fg], var[~fg], calib.bg)
     return lo, hi, hw
+
+
+def stratify_interval_coverage(
+    pred_mu: np.ndarray,
+    pred_var: np.ndarray,
+    target: np.ndarray,
+    ref_mask: np.ndarray,
+    calib: MondrianConformalCalibration,
+    *,
+    obs_mask: np.ndarray | None = None,
+    tol: float = 1e-12,
+) -> dict[str, Any]:
+    """Compute ONE Mondrian interval map and stratify its hit map consistently.
+
+    The interval bounds ``(lo, hi)`` are derived from ``(pred_mu, pred_var, calib)``
+    only: ``predict_mondrian_interval`` applies ``calib.fg`` where
+    ``pred_mu >= calib.fg_threshold`` and ``calib.bg`` elsewhere.  A single hit
+    map ``(target >= lo) & (target <= hi)`` is then partitioned by:
+
+    * ``mondrian``: predicted brightness (``pred_mu >= calib.fg_threshold`` vs below),
+    * ``ref``: reference foreground/background (``ref_mask`` vs ``~ref_mask``),
+    * ``obs`` (optional, when ``obs_mask`` is supplied): observed vs missing voxels.
+
+    For every stratification the global PICP is the denominator-weighted mean of
+    its subgroup PICPs, because all groups share the very same hit map.  Exact
+    weighted reconstruction is asserted to within ``tol`` (default 1e-12).
+    """
+    mu = np.asarray(pred_mu)
+    var = np.asarray(pred_var)
+    y = np.asarray(target)
+    ref = np.asarray(ref_mask, dtype=bool)
+    if mu.shape != var.shape or mu.shape != y.shape or mu.shape != ref.shape:
+        raise ValueError("pred_mu, pred_var, target, and ref_mask must have equal shapes")
+    if obs_mask is not None and np.asarray(obs_mask).shape != mu.shape:
+        raise ValueError("obs_mask must have the same shape as pred_mu")
+
+    lo, hi, _ = predict_mondrian_interval(mu, var, calib)
+    hits = np.asarray((y >= lo) & (y <= hi), dtype=bool)
+    width = np.maximum(hi - lo, 0.0).astype(np.float64, copy=False)
+    pred_fg = mu >= float(calib.fg_threshold)
+
+    def _stats(group_mask: np.ndarray) -> dict[str, Any]:
+        if not np.any(group_mask):
+            return {
+                "n_hit": 0,
+                "n_total": 0,
+                "picp": float("nan"),
+                "mean_width": float("nan"),
+                "median_width": float("nan"),
+                "p90_width": float("nan"),
+                "mean_interval_width": float("nan"),
+                "target_coverage": float(calib.fg.target_coverage),
+            }
+        n_total = int(np.count_nonzero(group_mask))
+        n_hit = int(np.count_nonzero(hits[group_mask]))
+        w = width[group_mask]
+        mean_w = float(np.mean(w, dtype=np.float64))
+        return {
+            "n_hit": n_hit,
+            "n_total": n_total,
+            "picp": float(n_hit / n_total),
+            "mean_width": mean_w,
+            "median_width": float(np.median(w)),
+            "p90_width": float(np.percentile(w, 90)),
+            "mean_interval_width": mean_w,
+            "target_coverage": float(calib.fg.target_coverage),
+        }
+
+    n_total = int(hits.size)
+    n_hit = int(np.count_nonzero(hits))
+    global_picp = float(n_hit / n_total) if n_total > 0 else float("nan")
+    global_stats = {
+        "n_hit": n_hit,
+        "n_total": n_total,
+        "picp": global_picp,
+        "mean_width": float(np.mean(width, dtype=np.float64)) if n_total > 0 else float("nan"),
+        "median_width": float(np.median(width)) if n_total > 0 else float("nan"),
+        "p90_width": float(np.percentile(width, 90)) if n_total > 0 else float("nan"),
+        "mean_interval_width": float(np.mean(width, dtype=np.float64)) if n_total > 0 else float("nan"),
+        "target_coverage": float(calib.fg.target_coverage),
+    }
+
+    stratifications: dict[str, dict[str, dict[str, Any]]] = {
+        "mondrian": {"fg": _stats(pred_fg), "bg": _stats(~pred_fg)},
+        "ref": {"fg": _stats(ref), "bg": _stats(~ref)},
+    }
+    if obs_mask is not None:
+        obs = np.asarray(obs_mask, dtype=bool)
+        stratifications["obs"] = {"observed": _stats(obs), "missing": _stats(~obs)}
+
+    # Exact weighted reconstruction: global picp == sum(n_hit_g) / sum(n_total_g)
+    # == sum(n_total_g * picp_g) / sum(n_total_g) for every partition.
+    weighted_identity: dict[str, float] = {}
+    if n_total > 0:
+        for name, groups in stratifications.items():
+            denom = sum(g["n_total"] for g in groups.values())
+            numer = sum(g["n_hit"] for g in groups.values())
+            assert denom == n_total, f"{name} partition does not cover all voxels"
+            assert numer == n_hit, f"{name} partition hits do not sum to global hits"
+            weighted = sum(g["n_total"] * g["picp"] for g in groups.values() if g["n_total"] > 0) / denom
+            err = abs(global_picp - weighted)
+            weighted_identity[name] = err
+            assert err <= tol, f"{name} stratified PICP weighted identity violated by {err:.3e}"
+
+    return {
+        "lo": lo,
+        "hi": hi,
+        "hits": hits,
+        "global": global_stats,
+        "stratifications": stratifications,
+        "weighted_identity_max_err": max(weighted_identity.values()) if weighted_identity else 0.0,
+        # evaluate_uncertainty_calibration-compatible keys
+        "picp": global_picp,
+        "target_coverage": float(calib.fg.target_coverage),
+        "mean_interval_width": global_stats["mean_interval_width"],
+        "fg_picp": stratifications["ref"]["fg"]["picp"],
+        "bg_picp": stratifications["ref"]["bg"]["picp"],
+        "mondrian_fg_picp": stratifications["mondrian"]["fg"]["picp"],
+        "mondrian_bg_picp": stratifications["mondrian"]["bg"]["picp"],
+    }
 
 
 def evaluate_coverage_grid(

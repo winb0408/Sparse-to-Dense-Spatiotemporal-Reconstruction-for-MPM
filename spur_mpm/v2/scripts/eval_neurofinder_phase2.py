@@ -20,7 +20,13 @@ import numpy as np
 import torch
 
 from spur_mpm.v2.config import save_json
-from spur_mpm.v2.data.func_dataset import load_func_records, simulate_low_photon_movie
+from spur_mpm.v2.data.func_dataset import (
+    estimate_obs_noise_blind,
+    estimate_obs_noise_calibrated,
+    fit_movie_obs_norm,
+    load_func_records,
+    simulate_low_photon_movie,
+)
 from spur_mpm.v2.data.io import apply_robust_norm, read_neurofinder_rois
 from spur_mpm.v2.evaluate import infer_tiled_axis0
 from spur_mpm.v2.isolation import assert_v2_writable_path, resolve_v2_device, v2_paths
@@ -30,9 +36,12 @@ from spur_mpm.v2.metrics.cnr import (
     reference_peak_frames,
 )
 from spur_mpm.v2.metrics.functional import (
+    _extract_physical_roi_traces,
     compute_dff,
     evaluate_functional_movie,
+    evaluate_single_neuron_traces,
     extract_roi_traces,
+    to_physical_positive_fluorescence,
 )
 from spur_mpm.v2.models.registry import build_v2_model
 from spur_mpm.v2.sampling import (
@@ -186,6 +195,126 @@ def _infer_models(
     }
 
 
+def _load_raw_source(
+    rec: dict[str, Any],
+    noise_stats: dict[str, dict[str, float]],
+    *,
+    max_frames: int = 0,
+    frame_start: int = 0,
+) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
+    """Return (raw_native_movie, reference_movie, detector_noise_metadata) slice.
+
+    ``reference_movie`` is the clean dense ground truth used ONLY for scoring
+    and for the simulator path.  It is never passed to observation-only
+    fitting functions (R4-01 P0-1).
+    """
+    rec_copy = dict(rec)
+    rec_copy.setdefault("noise_params", dict(noise_stats.get(str(rec["sample_id"]), {})))
+    raw_path = rec_copy.get("raw_noisy")
+    if raw_path is None:
+        raw_path = rec_copy.get("noisy_path", rec_copy.get("noisy_array"))
+    if isinstance(raw_path, np.ndarray):
+        raw = raw_path
+    else:
+        raw = np.load(raw_path, mmap_mode="r") if str(raw_path).endswith(".npy") else None
+        if raw is None:
+            from spur_mpm.v2.data.io import read_volume
+            raw = read_volume(str(raw_path))[0]
+    sl = slice(frame_start, frame_start + max_frames) if max_frames > 0 else slice(frame_start, None)
+    raw_arr = np.asarray(raw[sl], dtype=np.float32)
+    clean_path = rec_copy.get("clean_path")
+    same = (clean_path is None) or (str(clean_path) == str(raw_path)) or ("clean_array" in rec_copy and rec_copy.get("clean_array") is not None and np.shares_memory(np.asarray(rec_copy.get("clean_array")), np.asarray(rec_copy.get("noisy_array"))))
+    if same:
+        ref_arr = raw_arr
+    else:
+        if isinstance(rec_copy.get("clean_array"), np.ndarray):
+            ref_arr = np.asarray(rec_copy["clean_array"][sl], dtype=np.float32)
+        else:
+            cref = np.load(clean_path, mmap_mode="r") if str(clean_path).endswith(".npy") else None
+            if cref is None:
+                from spur_mpm.v2.data.io import read_volume
+                cref = read_volume(str(clean_path))[0]
+            ref_arr = np.asarray(cref[sl], dtype=np.float32)
+    return raw_arr, ref_arr, dict(rec_copy.get("noise_params", {}))
+
+
+def _degrade_raw(
+    raw_native: np.ndarray,
+    params: dict[str, float],
+    factor: float,
+    *,
+    seed: int = 20261209,
+) -> np.ndarray:
+    """Simulator path: produce degraded raw ADU using known detector parameters."""
+    if float(factor) == 1.0:
+        return raw_native.astype(np.float32, copy=True)
+    out, _ = simulate_low_photon_movie(
+        raw_native,
+        photon_reduction=float(factor),
+        alpha_adu=float(params.get("alpha_adu", 1.0)),
+        read_var_adu=float(params.get("read_var_adu", 1.0)),
+        dark_pedestal_b0=float(params.get("dark_pedestal_b0", 0.0)),
+        seed=int(seed),
+    )
+    return out.astype(np.float32, copy=False)
+
+
+def _prepare_obs_only_degraded_inputs(
+    rec: dict[str, Any],
+    degraded_raw: np.ndarray,
+    spec: SamplingSpecV2,
+    pixel_um: float,
+    *,
+    factor: float,
+    noise_estimation: str = "blind_obs",
+    black_border: int = 16,
+    noise_seed: int = 20261209,
+) -> dict[str, Any]:
+    """R4-01 P0-1 unified obs-only pipeline.
+
+    Order is strict: (1) deterministic sparse mask on the degraded observation,
+    (2) ``norm_stats`` fitted ONLY from pixels with ``mask=1`` of this degraded
+    segment, (3) ``(alpha, read_var)`` estimated either blind from the degraded
+    observed pixels (default) or from independent instrument calibration
+    metadata propagated with the same obs-only normalisation.  No dense
+    reference pixel is read anywhere here.
+    """
+    mask = generate_mask(degraded_raw.shape, spec, axis0_offset=0)
+    st = fit_movie_obs_norm(degraded_raw, obs_mask=mask, black_border=black_border)
+    y_obs_raw = np.where(mask, degraded_raw, np.float32(0.0))
+    rec_for_noise = dict(rec)
+    rec_for_noise["norm_stats"] = st
+    if noise_estimation == "calibrated_metadata":
+        est = estimate_obs_noise_calibrated(rec_for_noise, photon_reduction=float(factor))
+    else:
+        est = estimate_obs_noise_blind(y_obs_raw, mask, st)
+    norm_f = (y_obs_raw - float(st["offset"])) / max(float(st["scale"]), 1e-6)
+    norm_f = np.clip(norm_f, -0.2, 4.0).astype(np.float32, copy=False)
+    i0 = interpolate_sparse(norm_f, mask, axes=spec.axes)
+    dist = distance_to_observed(
+        mask,
+        axes="TYX",
+        sampling_dy_dz=(1.0, float(pixel_um)),
+        normalize_by=max(float(spec.ky) * float(pixel_um), 1e-3),
+    )
+    dark_offset = float((float(st["offset"]) - float(st["dark_b0"])) / max(float(st["scale"]), 1e-6))
+    return {
+        "mask": mask,
+        "y_obs": norm_f,
+        "i0": i0,
+        "dist": dist,
+        "norm_stats": st,
+        "alpha_override": float(est["alpha"]),
+        "read_var_override": float(est["read_var"]),
+        "dark_offset_norm": dark_offset,
+        "noise_source": str(est.get("source", "blind_obs")),
+        "noise_fallback": float(est.get("fallback", 0.0)),
+        "noise_fallback_reason": str(est.get("fallback_reason", "")),
+        "source": str(est.get("source", "blind_obs")),
+        "fallback": float(est.get("fallback", 0.0)),
+    }
+
+
 def _raw_norm_movie(
     rec: dict[str, Any],
     noise_stats: dict[str, dict[str, float]],
@@ -193,20 +322,16 @@ def _raw_norm_movie(
     max_frames: int = 0,
     frame_start: int = 0,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, float], dict[str, float]]:
-    items, _ = load_func_records(
-        [rec],
-        spec=SamplingSpecV2(axes="TYX", pattern="psis", ky=4, kz=1),
-        per_movie_norm=True,
-        black_border=16,
-        noise_stats_by_movie={str(rec["sample_id"]): noise_stats.get(str(rec["sample_id"]), {})},
-    )
-    item = items[0]
-    stats = dict(item["norm_stats"])
-    raw_src = item.get("raw_noisy", item["noisy"])
-    sl = slice(frame_start, frame_start + max_frames) if max_frames > 0 else slice(frame_start, None)
-    raw = np.asarray(raw_src[sl], dtype=np.float32)
-    normalized = apply_robust_norm(raw, stats, clip_min=-0.2, clip_max=4.0)
-    return raw, normalized, stats, dict(item.get("noise_params", {}))
+    """Legacy dense-reference view kept only for scoring/compatibility diagnostics.
+
+    R4-01 P0-1: this function MUST NOT be used to derive observation-side
+    normalization/noise parameters for any evaluation arm.  It returns the
+    dense reference normalized for error scoring (metrics only).
+    """
+    raw, ref, params = _load_raw_source(rec, noise_stats, max_frames=max_frames, frame_start=frame_start)
+    st = fit_movie_obs_norm(raw, obs_mask=None, black_border=16)
+    normalized = apply_robust_norm(raw, st, clip_min=-0.2, clip_max=4.0)
+    return raw, normalized, st, params
 
 
 def _norm_movie(rec: dict[str, Any]) -> tuple[np.ndarray, dict[str, float]]:
@@ -225,17 +350,67 @@ def _pg_overrides(params: dict[str, float], stats: dict[str, float], factor: flo
     )
 
 
-def _fit_roi_calibration(pred: np.ndarray, var: np.ndarray, ref: np.ndarray, masks: np.ndarray):
-    pred_tr = extract_roi_traces(pred, masks)
-    ref_tr = extract_roi_traces(ref, masks)
+def _fit_roi_calibration(pred: np.ndarray, var: np.ndarray, ref: np.ndarray, masks: np.ndarray, norm_stats: dict[str, float]):
+    """R4-01 P1-1/P1-3: fit ROI ΔF/F conformal residual quantile in PHYSICAL domain.
+
+    Scores and calibration share ``_extract_physical_roi_traces`` (physical
+    inverse transform, non-negative clamp, P20 F0, same F0 floor).  Returns the
+    calibration object plus target metadata.
+    """
+    pred_tr = _extract_physical_roi_traces(pred, masks, norm_stats=norm_stats)
+    ref_tr = _extract_physical_roi_traces(ref, masks, norm_stats=norm_stats)
     dff_pred, f0_pred = compute_dff(pred_tr)
     dff_ref, _ = compute_dff(ref_tr)
-    sigma = np.sqrt(np.maximum(extract_roi_traces(var, masks), 1e-8)) / np.maximum(np.abs(f0_pred[:, None]), 1e-6)
+    # ROI-level predictive sigma in physical ΔF/F units: propagate pixel physical
+    # variance through the same scale/shift and F0 floor.
+    scale = float(norm_stats.get("scale", 1.0)) if norm_stats else 1.0
+    var_tr = extract_roi_traces(var, masks) * (scale ** 2)
+    sigma = np.sqrt(np.maximum(var_tr, 1e-12)) / np.maximum(np.abs(f0_pred), 1e-4)[:, None]
     residual = np.abs(dff_pred - dff_ref) / np.maximum(sigma, 1e-6)
-    return fit_split_conformal(np.zeros_like(residual), np.ones_like(residual), residual, alpha=0.10, fit_tau=False)
+    cal = fit_split_conformal(np.zeros_like(residual), np.ones_like(residual), residual, alpha=0.10, fit_tau=False)
+    return {"calib": cal, "target_domain": "physical_dFF_ROI", "f0_percentile": 20.0,
+            "f0_floor": "max(eps=1e-4, 0.05*median(|f0|))", "nonneg_clamp": True,
+            "sigma_physical_scale": scale}
+
+
+def _roi_coverage_and_risk(pred: np.ndarray, var: np.ndarray, ref: np.ndarray, masks: np.ndarray, calib_bundle: dict[str, Any]):
+    """Evaluate ROI-ΔF/F PICP@90 and risk curve using the SAME physical-domain transform as scoring.
+
+    R4-01 P1-1/P1-3: returns a dict with per-ROI/summary diagnostics (PICP@90,
+    half-width median/P90, active-peak coverage, risk curve) instead of only the
+    scalar coverage.  Callers unpack the dict.
+    """
+    norm_stats = calib_bundle.get("norm_stats") if isinstance(calib_bundle, dict) else None
+    cal = calib_bundle["calib"] if isinstance(calib_bundle, dict) else calib_bundle
+    scale = float(norm_stats.get("scale", 1.0)) if norm_stats else float(calib_bundle.get("sigma_physical_scale", 1.0)) if isinstance(calib_bundle, dict) else 1.0
+    pred_tr = _extract_physical_roi_traces(pred, masks, norm_stats=norm_stats)
+    ref_tr = _extract_physical_roi_traces(ref, masks, norm_stats=norm_stats)
+    dff_pred, f0_pred = compute_dff(pred_tr)
+    dff_ref, f0_ref = compute_dff(ref_tr)
+    var_tr = extract_roi_traces(var, masks) * (scale ** 2)
+    sigma = np.sqrt(np.maximum(var_tr, 1e-12)) / np.maximum(np.abs(f0_pred), 1e-4)[:, None]
+    half = float(cal.q_conformal) * sigma
+    err = np.abs(dff_ref - dff_pred)
+    hits = err <= half
+    # Active-peak coverage: at each ROI's reference transient peak frame (p99.5 ref dff),
+    # check if the error lies within the half-width at that frame.
+    active_peak_hits = []
+    for k in range(dff_ref.shape[0]):
+        pk = int(np.argmax(dff_ref[k])) if dff_ref[k].size else 0
+        active_peak_hits.append(bool(hits[k, pk]))
+    return {
+        "picp90": float(np.mean(hits)),
+        "half_width_median": float(np.median(half)),
+        "half_width_p90": float(np.percentile(half, 90)),
+        "active_peak_coverage": float(np.mean(active_peak_hits)),
+        "n_roi": int(dff_ref.shape[0]),
+        "n_obs": int(hits.size),
+        "risk_coverage": risk_coverage_curve(err, half),
+    }
 
 
 def _fit_gauss_sigma(movie: np.ndarray, pattern: str) -> float:
+    """Select Gaussian null sigma on validation dense clip (never test) and return sigma."""
     spec = SamplingSpecV2(axes="TYX", pattern=pattern, ky=4, kz=1)
     mask = generate_mask(movie.shape, spec)
     i0 = interpolate_sparse(apply_mask(movie, mask), mask, axes="TYX")
@@ -248,15 +423,65 @@ def _fit_gauss_sigma(movie: np.ndarray, pattern: str) -> float:
     return best_sigma
 
 
-def _roi_coverage_and_risk(pred: np.ndarray, var: np.ndarray, ref: np.ndarray, masks: np.ndarray, calib):
-    pred_tr = extract_roi_traces(pred, masks)
-    ref_tr = extract_roi_traces(ref, masks)
-    dff_pred, f0_pred = compute_dff(pred_tr)
-    dff_ref, _ = compute_dff(ref_tr)
-    sigma = np.sqrt(np.maximum(extract_roi_traces(var, masks), 1e-8)) / np.maximum(np.abs(f0_pred[:, None]), 1e-6)
-    half = float(calib.q_conformal) * sigma
-    err = np.abs(dff_ref - dff_pred)
-    return float(np.mean(err <= half)), risk_coverage_curve(err, half)
+def _roi_trace_diagnostics(
+    pred: np.ndarray, var: np.ndarray, ref: np.ndarray, masks: np.ndarray,
+    norm_stats: dict[str, float], *, pixel_um: float, fps_hz: float,
+) -> dict[str, Any]:
+    """R4-01 P1-1/P1-3 per-ROI physical-domain diagnostics."""
+    pred_tr = _extract_physical_roi_traces(pred, masks, norm_stats=norm_stats)
+    ref_tr = _extract_physical_roi_traces(ref, masks, norm_stats=norm_stats)
+    dff_p, f0_p = compute_dff(pred_tr)
+    dff_g, f0_g = compute_dff(ref_tr)
+    # Per-ROI event F1 with the unified physical ΔF/F domain; call per ROI to retain
+    # precision/recall per ROI as requested (R4-01 P1-1/P1-3).
+    per_roi = []
+    total_extra = 0
+    total_matched = 0
+    total_gt = 0
+    for k in range(dff_p.shape[0]):
+        base = {
+            "roi_index": k,
+            "f_physical_pred_mean": float(np.mean(pred_tr[k])),
+            "f_physical_ref_mean": float(np.mean(ref_tr[k])),
+            "baseline_pred": float(f0_p[k]),
+            "baseline_ref": float(f0_g[k]),
+            "clamp_bottom_rate_pred": float(np.mean(np.asarray(pred_tr[k]) <= 1e-6)) if pred_tr[k].size else 0.0,
+            "clamp_bottom_rate_ref": float(np.mean(np.asarray(ref_tr[k]) <= 1e-6)) if ref_tr[k].size else 0.0,
+            "peak_pred": float(np.max(dff_p[k])) if dff_p[k].size else float("nan"),
+            "peak_ref": float(np.max(dff_g[k])) if dff_g[k].size else float("nan"),
+        }
+        ev = evaluate_single_neuron_traces(dff_p[k][None], dff_g[k][None], fps_hz=fps_hz, match_tol_ms=250.0)
+        for key in ("event_precision", "event_recall", "event_f1", "dff_pearson_median"):
+            base[key] = float(ev.get(key, float("nan")))
+        per_roi.append(base)
+        n_gt = float(ev.get("n_gt_events", 0.0))
+        tp = round(n_gt * float(ev.get("event_recall", 0.0)))
+        prec = float(ev.get("event_precision", 1.0))
+        fp = round(tp / max(prec, 1e-9) - tp) if tp > 0 else round(float(ev.get("n_pred_events", 0.0)))
+        total_extra += max(int(fp), 0)
+        total_matched += int(tp)
+        total_gt += int(round(n_gt))
+    n_rois = dff_p.shape[0]
+    t_len = dff_p.shape[1] if dff_p.ndim > 1 else 0
+    fps = max(float(fps_hz), 1e-6)
+    dur_min = (t_len / fps) / 60.0 if t_len else 1.0
+    fp_per_min_cell = float(total_extra / max(dur_min * max(n_rois, 1), 1e-9))
+    # unified reference denominator diagnostic (ΔF/F re-normalized to reference F0)
+    dff_p_unified = (pred_tr - f0_g[:, None]) / np.maximum(np.abs(f0_g[:, None]), np.maximum(1e-4, 0.05 * np.median(np.abs(f0_g)) if f0_g.size else 1e-4))
+    ev_unified = evaluate_single_neuron_traces(dff_p_unified, dff_g, fps_hz=fps_hz, match_tol_ms=250.0)
+    return {
+        "per_roi": per_roi,
+        "fp_per_min_per_cell": fp_per_min_cell,
+        "unified_ref_denominator_diagnostic": {
+            "event_f1": float(ev_unified.get("event_f1", float("nan"))),
+            "event_precision": float(ev_unified.get("event_precision", float("nan"))),
+            "event_recall": float(ev_unified.get("event_recall", float("nan"))),
+            "dff_pearson_median": float(ev_unified.get("dff_pearson_median", float("nan"))),
+        },
+        "total_extra_events": int(total_extra),
+        "total_matched_events": int(total_matched),
+        "total_gt_events": int(total_gt),
+    }
 
 
 def _resolve_arm_checkpoints(runs_dir: Path, arm: str, *, completed_only: bool = True) -> list[Path]:
@@ -316,6 +541,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--split", type=Path, default=paths["cache"] / "splits/neurofinder_s1_crosslab.json")
     p.add_argument("--curated", type=Path, default=paths["cache"] / "curated_cnr_rois.json")
     p.add_argument("--noise-stats", type=Path, default=paths["cache"] / "noise_stats.json")
+    p.add_argument("--noise-estimation", choices=("blind_obs", "calibrated_metadata"), default="blind_obs",
+                   help="R4-01 P0-1: blind observation-only noise estimate (default) vs independent calibration metadata path")
     p.add_argument("--out-json", type=Path, default=paths["reports"] / "phase2_neurofinder_results.json")
     p.add_argument("--out-md", type=Path, default=paths["reports"] / "phase2_neurofinder_results.md")
     p.add_argument("--preview-dir", type=Path, default=paths["reports"] / "phase2_neurofinder_previews")
@@ -409,37 +636,53 @@ def main(argv: list[str] | None = None) -> int:
     calibration_cache: dict[str, Any] = {}
     roi_calibration_cache: dict[str, Any] = {}
     gauss_sigma_cache: dict[str, float] = {}
+    # Validation degraded segment cache per (factor, pattern)
+    val_prep_by_factor: dict[tuple[float, str], dict[str, Any]] = {}
 
     val_id = str(split["val"][0]) if split.get("val") else None
     val_clip_cache: np.ndarray | None = None
+    val_ref_norm_cache: np.ndarray | None = None
     val_gauss_clip_cache: np.ndarray | None = None
     val_norm_cache: dict[str, float] | None = None
     val_params_cache: dict[str, float] = {}
     val_masks_cache: np.ndarray | None = None
-    val_sparse_cache: dict[str, dict[str, np.ndarray]] = {}
+    val_px: float = 1.0
+    val_sparse_cache: dict[str, dict[str, Any]] = {}
 
     def _ensure_val_loaded() -> None:
-        nonlocal val_clip_cache, val_gauss_clip_cache, val_norm_cache, val_params_cache, val_masks_cache
+        nonlocal val_clip_cache, val_ref_norm_cache, val_gauss_clip_cache, val_norm_cache, val_params_cache, val_masks_cache, val_px
         if val_clip_cache is not None or val_id is None:
             return
         t0 = time.perf_counter()
         val_rec = by_id[val_id]
-        _, val_clip_cache, val_norm_cache, val_params_cache = _raw_norm_movie(
-            val_rec,
-            noise_stats,
+        # Validation calibration segment: degrade val raw with the simulator (known
+        # params, 1x here for native calibration transfer), then run the STRICT
+        # observation-only pipeline so calibration and test share identical input
+        # semantics (R4-01 P0-1 / P1-1).
+        val_raw, val_ref, val_noise_params = _load_raw_source(
+            val_rec, noise_stats,
             max_frames=int(args.val_frames),
             frame_start=1700,
         )
-        _, val_gauss_clip_cache, _, _ = _raw_norm_movie(
-            val_rec,
-            noise_stats,
-            max_frames=(min(int(args.val_frames), 512) if int(args.val_frames) > 0 else 1600),
-            frame_start=0,
+        val_params_cache = dict(val_noise_params)
+        val_rec = dict(val_rec); val_rec["noise_params"] = dict(val_params_cache)
+        val_prep = _prepare_obs_only_degraded_inputs(
+            rec=val_rec, degraded_raw=val_raw, spec=psis_spec, pixel_um=float(val_rec.get("pixel_um", 1.0)),
+            factor=1.0, noise_estimation=args.noise_estimation, black_border=16, noise_seed=20261209,
+        )
+        val_clip_cache = val_prep["y_obs"]  # observed-only normalized degraded validation segment
+        val_ref_norm_cache = apply_robust_norm(np.asarray(val_ref, dtype=np.float32), val_prep["norm_stats"], clip_min=-0.2, clip_max=4.0)
+        val_norm_cache = val_prep["norm_stats"]
+        val_px = float(val_rec.get("pixel_um", 1.0))
+        # Keep full validation observed stream (not zeroed) for calibration: predict on obs_mask too
+        val_prep["y_obs"] = val_clip_cache
+        val_sparse_cache["psis"] = val_prep
+        val_sparse_cache["static"] = _prepare_obs_only_degraded_inputs(
+            rec=val_rec, degraded_raw=val_raw, spec=static_spec, pixel_um=val_px,
+            factor=1.0, noise_estimation=args.noise_estimation, black_border=16, noise_seed=20261209,
         )
         val_masks_cache = read_neurofinder_rois(val_rec["regions_path"], val_clip_cache.shape[1:])
-        val_px = float(val_rec.get("pixel_um", 1.0))
-        val_sparse_cache["psis"] = _prepare_sparse_inputs(val_clip_cache, psis_spec, val_px)
-        val_sparse_cache["static"] = _prepare_sparse_inputs(val_clip_cache, static_spec, val_px)
+        val_gauss_clip_cache = np.asarray(val_ref_norm_cache, dtype=np.float32)
         print(f"Loaded val package {val_id}: cal_clip={val_clip_cache.shape} in {time.perf_counter() - t0:.1f}s", flush=True)
 
     t_start = time.perf_counter()
@@ -454,7 +697,6 @@ def main(argv: list[str] | None = None) -> int:
     for sample_id, factor in package_order:
         if sample_id != current_pkg:
             if current_pkg is not None:
-                # Only a factor's scratch arrays stay alive; per-package refs can be freed.
                 if "sparse_inputs" in locals():
                     del sparse_inputs
                 if "stressed" in locals():
@@ -463,26 +705,24 @@ def main(argv: list[str] | None = None) -> int:
                 current_pkg_data = None
             t_pkg = time.perf_counter()
             rec = by_id[sample_id]
-            raw_movie, movie, norm, movie_params = _raw_norm_movie(
-                rec,
-                noise_stats,
-                max_frames=int(args.max_frames),
-                frame_start=0,
+            # Raw native + dense reference (reference used ONLY for scoring / simulation).
+            raw_movie, ref, movie_params = _load_raw_source(
+                rec, noise_stats, max_frames=int(args.max_frames), frame_start=0,
             )
-            package_frames[sample_id] = int(movie.shape[0])
-            h, w = movie.shape[1:]
+            raw_reference = ref
+            package_frames[sample_id] = int(ref.shape[0])
+            h, w = ref.shape[1:]
             pixel_um = float(rec.get("pixel_um", 1.0))
             fps_hz = float(rec.get("fps_hz", 7.5))
             masks = read_neurofinder_rois(rec["regions_path"], (h, w))
             curated_ids = curated.get(sample_id, {}).get("top5_isolated_active_roi_indices", [])
-            ref = movie
             cnr_geom = precompute_neurofinder_cnr_geometry(ref, masks, pixel_um=pixel_um)
             peak_frames_ref = reference_peak_frames(ref, masks)
             seen_pkgs += 1
             current_pkg = sample_id
             current_pkg_data = ("loaded",)
             print(
-                f"[{seen_pkgs}/{len(test_ids)}] {sample_id}: shape={movie.shape}, rois={masks.shape[0]}, "
+                f"[{seen_pkgs}/{len(test_ids)}] {sample_id}: shape={ref.shape}, rois={masks.shape[0]}, "
                 f"prep={time.perf_counter() - t_pkg:.1f}s",
                 flush=True,
             )
@@ -490,224 +730,300 @@ def main(argv: list[str] | None = None) -> int:
             pixel_um = float(by_id[sample_id].get("pixel_um", 1.0))
             fps_hz = float(by_id[sample_id].get("fps_hz", 7.5))
 
-        if True:
-            t_fac = time.perf_counter()
-            cached = {}
-            if resume_dir is not None:
-                for arm in ALL_ARMS:
-                    path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json"
-                    if path.is_file():
-                        entry = json.loads(path.read_text())
-                        preview = entry.get("preview_path")
-                        if not preview or Path(preview).is_file():
-                            cached[arm] = entry
-                expected = [arm for arm in ALL_ARMS if (factor == 1.0 or arm not in TRACK_A_ARMS)
-                            and (arm in ANALYTIC_ARMS or checkpoints_by_arm[arm])]
-                if all(arm in cached for arm in expected):
-                    for arm in expected:
-                        entry = cached[arm]
-                        (invalid_predictions if entry.get("invalid") else rows).append(entry)
-                    print(f"  {sample_id} f={factor:g}x: resumed all {len(expected)} outcomes", flush=True)
-                    continue
-            if factor == 1.0:
-                stressed = movie
-            else:
-                stressed_raw = simulate_low_photon_movie(
-                    raw_movie,
-                    photon_reduction=factor,
-                    alpha_adu=float(movie_params.get("alpha_adu", 1.0)),
-                    read_var_adu=float(movie_params.get("read_var_adu", 1.0)),
-                    dark_pedestal_b0=float(movie_params.get("dark_pedestal_b0", norm.get("dark_b0", 0.0))),
-                    seed=20261209,
-                )[0]
-                stressed = apply_robust_norm(stressed_raw, norm, clip_min=-0.2, clip_max=4.0)
-                del stressed_raw
-            t_sparse = time.perf_counter()
-            alpha_override, read_var_override = _pg_overrides(movie_params, norm, factor)
-            sparse_inputs = {
-                "psis": _prepare_sparse_inputs(stressed, psis_spec, pixel_um),
-                "static": _prepare_sparse_inputs(stressed, static_spec, pixel_um),
-            }
-
-            print(f"  {sample_id} f={factor:g}x prep: detector={t_sparse - t_fac:.1f}s sparse={time.perf_counter() - t_sparse:.1f}s", flush=True)
+        t_fac = time.perf_counter()
+        cached = {}
+        if resume_dir is not None:
             for arm in ALL_ARMS:
-                if arm in TRACK_A_ARMS and factor != 1.0:
-                    continue
-                if arm not in ANALYTIC_ARMS and not checkpoints_by_arm[arm]:
-                    continue
-                if arm in cached:
+                path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json"
+                if path.is_file():
+                    entry = json.loads(path.read_text())
+                    preview = entry.get("preview_path")
+                    if not preview or Path(preview).is_file():
+                        cached[arm] = entry
+            expected = [arm for arm in ALL_ARMS if (factor == 1.0 or arm not in TRACK_A_ARMS)
+                        and (arm in ANALYTIC_ARMS or checkpoints_by_arm[arm])]
+            if all(arm in cached for arm in expected):
+                for arm in expected:
                     entry = cached[arm]
                     (invalid_predictions if entry.get("invalid") else rows).append(entry)
-                    print(f"  {sample_id} f={factor:g}x {arm}: resumed", flush=True)
-                    continue
-                row_path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json" if resume_dir else None
-                t_arm = time.perf_counter()
-                print(f"  {sample_id} f={factor:g}x {arm}: started", flush=True)
-                if arm == "SPARC_oracle_anchor":
-                    pred = ref
-                    var = np.full(stressed.shape, 1e-8, dtype=np.float32)
-                    name = arm
-                elif arm in {"I0_static", "I0_gauss_static"}:
-                    i0 = sparse_inputs["static"]["i0"]
-                    if arm == "I0_gauss_static":
-                        if "static" not in gauss_sigma_cache and val_id is not None:
-                            _ensure_val_loaded()
-                            gauss_sigma_cache["static"] = _fit_gauss_sigma(val_gauss_clip_cache, "static")  # type: ignore[arg-type]
-                        pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get("static", 0.8),) * 3)
-                    else:
-                        pred = i0
-                    var = np.full(stressed.shape, 1e-4 if arm == "I0_gauss_static" else 1e-6, dtype=np.float32)
-                    name = arm
-                elif arm in {"I0_psis_st", "I0_gauss_psis"}:
-                    mask = sparse_inputs["psis"]["mask"]
-                    if arm == "I0_psis_st":
-                        pred = interpolate_sparse(sparse_inputs["psis"]["y_obs"], mask, axes="TYX", temporal_blend=0.5)
-                    else:
-                        i0 = sparse_inputs["psis"]["i0"]
-                        if "psis" not in gauss_sigma_cache and val_id is not None:
-                            _ensure_val_loaded()
-                            gauss_sigma_cache["psis"] = _fit_gauss_sigma(val_gauss_clip_cache, "psis")  # type: ignore[arg-type]
-                        pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get("psis", 0.8),) * 3)
-                    var = np.full(stressed.shape, 1e-4 if arm == "I0_gauss_psis" else 1e-6, dtype=np.float32)
-                    name = arm
-                else:
-                    ckpts = checkpoints_by_arm[arm]
-                    if not ckpts:
-                        continue
-                    if arm not in model_cache:
-                        model_cache[arm] = [_load_model(path) for path in ckpts]
-                    models = model_cache[arm]
-                    pat = _model_spec(models[0]).pattern
-                    if arm not in calibration_cache and val_id is not None:
+                print(f"  {sample_id} f={factor:g}x: resumed all {len(expected)} outcomes", flush=True)
+                continue
+
+        # R4-01 P0-1: simulator degrades the raw observation (known params) FIRST; then
+        # all observation-side quantities (norm_stats, i0, dist, alpha, read_var) are
+        # derived strictly from the degraded sparse (Y_obs, M) with zero reference access.
+        degraded_raw = _degrade_raw(raw_movie, movie_params, factor, seed=20261209)
+        rec_with_noise = dict(by_id[sample_id])
+        rec_with_noise["noise_params"] = dict(movie_params)
+        prep_psis = _prepare_obs_only_degraded_inputs(
+            rec=rec_with_noise, degraded_raw=degraded_raw, spec=psis_spec,
+            pixel_um=pixel_um, factor=factor, noise_estimation=args.noise_estimation,
+            black_border=16, noise_seed=20261209,
+        )
+        prep_static = _prepare_obs_only_degraded_inputs(
+            rec=rec_with_noise, degraded_raw=degraded_raw, spec=static_spec,
+            pixel_um=pixel_um, factor=factor, noise_estimation=args.noise_estimation,
+            black_border=16, noise_seed=20261209,
+        )
+        # NOTE (R4-01 P0-1): each arm has its own obs-only norm_stats (psis vs static
+        # mask partitions give different observed pixel sets!).  The scoring reference
+        # MUST be normalized with the SAME arm norm_stats so predictions and target
+        # share one normalized domain.  Built lazily inside the arm loop below.
+        sparse_inputs = {"psis": prep_psis, "static": prep_static}
+        print(
+            f"  {sample_id} f={factor:g}x prep in {time.perf_counter() - t_fac:.1f}s "
+            f"(noise={prep_psis['noise_source']}, fallback={prep_psis['noise_fallback']})",
+            flush=True,
+        )
+
+        for arm in ALL_ARMS:
+            if arm in TRACK_A_ARMS and factor != 1.0:
+                continue
+            if arm not in ANALYTIC_ARMS and not checkpoints_by_arm[arm]:
+                continue
+            if arm in cached:
+                entry = cached[arm]
+                (invalid_predictions if entry.get("invalid") else rows).append(entry)
+                print(f"  {sample_id} f={factor:g}x {arm}: resumed", flush=True)
+                continue
+            row_path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json" if resume_dir else None
+            t_arm = time.perf_counter()
+            print(f"  {sample_id} f={factor:g}x {arm}: started", flush=True)
+            arm_inputs = sparse_inputs["static"] if arm in {"I0_static", "I0_gauss_static"} else sparse_inputs["psis"]
+            alpha_override = float(arm_inputs["alpha_override"])
+            read_var_override = float(arm_inputs["read_var_override"])
+            dark_offset_norm = float(arm_inputs["dark_offset_norm"])
+            opt_ref = apply_robust_norm(
+                np.asarray(raw_reference, dtype=np.float32), arm_inputs["norm_stats"],
+                clip_min=-0.2, clip_max=4.0,
+            )
+            opt_norm = arm_inputs["norm_stats"]
+            opt_cnr_geom = precompute_neurofinder_cnr_geometry(opt_ref, masks, pixel_um=pixel_um)
+            opt_peak_ref = reference_peak_frames(opt_ref, masks)
+            if arm == "SPARC_oracle_anchor":
+                pred = opt_ref
+                var = np.full(opt_ref.shape, 1e-8, dtype=np.float32)
+                name = arm
+            elif arm in {"I0_static", "I0_gauss_static"}:
+                i0 = arm_inputs["i0"]
+                if arm == "I0_gauss_static":
+                    if "static" not in gauss_sigma_cache and val_id is not None:
                         _ensure_val_loaded()
-                        val_alpha, val_read_var = _pg_overrides(val_params_cache, val_norm_cache or {}, 1.0)
-                        val_px = float(by_id[val_id].get("pixel_um", 1.0))
-                        cal_out = _infer_models(
-                            models,
-                            val_clip_cache,  # type: ignore[arg-type]
-                            device,
-                            window_d=args.window_d,
-                            overlap_d=args.overlap_d,
-                            tile_xy=tile_xy,
-                            overlap_xy=args.overlap_xy,
-                            voxel_um=(1.0, val_px, val_px),
-                            alpha_override=val_alpha,
-                            read_var_override=val_read_var,
-                            precomputed_inputs=val_sparse_cache.get(pat),
+                        gauss_sigma_cache["static"] = _fit_gauss_sigma(val_gauss_clip_cache, "static")  # type: ignore[arg-type]
+                    pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get("static", 0.8),) * 3)
+                else:
+                    pred = i0
+                var = np.full(arm_inputs["i0"].shape, 1e-4 if arm == "I0_gauss_static" else 1e-6, dtype=np.float32)
+                name = arm
+            elif arm in {"I0_psis_st", "I0_gauss_psis"}:
+                mask = arm_inputs["mask"]
+                if arm == "I0_psis_st":
+                    pred = interpolate_sparse(arm_inputs["y_obs"], mask, axes="TYX", temporal_blend=0.5)
+                else:
+                    i0 = arm_inputs["i0"]
+                    if "psis" not in gauss_sigma_cache and val_id is not None:
+                        _ensure_val_loaded()
+                        gauss_sigma_cache["psis"] = _fit_gauss_sigma(val_gauss_clip_cache, "psis")  # type: ignore[arg-type]
+                    pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get("psis", 0.8),) * 3)
+                var = np.full(arm_inputs["i0"].shape, 1e-4 if arm == "I0_gauss_psis" else 1e-6, dtype=np.float32)
+                name = arm
+            else:
+                ckpts = checkpoints_by_arm[arm]
+                if not ckpts:
+                    continue
+                if arm not in model_cache:
+                    model_cache[arm] = [_load_model(path) for path in ckpts]
+                models = model_cache[arm]
+                pat = _model_spec(models[0]).pattern
+                arm_prep = sparse_inputs.get(pat, sparse_inputs["psis"])
+                cal_key = (arm, float(factor))
+                if cal_key not in calibration_cache and val_id is not None:
+                    _ensure_val_loaded()
+                    # Validation calibration uses the SAME observation-only pipeline on the
+                    # validation segment degraded with the SAME photon factor (no dense leak).
+                    vfpp = (float(factor), pat)
+                    if vfpp not in val_prep_by_factor:
+                        val_rec2 = dict(by_id[val_id])
+                        val_raw2, val_ref2, val_params2 = _load_raw_source(
+                            val_rec2, noise_stats, max_frames=int(args.val_frames), frame_start=1700,
                         )
-                        if not all(np.isfinite(cal_out[k]).all() for k in ("mu", "var")):
-                            raise ValueError(f"Non-finite validation prediction from {arm}; cannot fit calibration")
-                        stride = max(1, int(np.prod(cal_out["mu"].shape) // 200_000))
-                        calibration_cache[arm] = fit_split_conformal(
-                            cal_out["mu"].ravel()[::stride],
-                            cal_out["var"].ravel()[::stride],
-                            val_clip_cache.ravel()[::stride],  # type: ignore[union-attr]
-                            alpha=0.10,
+                        val_rec2["noise_params"] = dict(val_params2)
+                        val_deg = _degrade_raw(val_raw2, val_params2, factor, seed=20261209)
+                        val_prep_f = _prepare_obs_only_degraded_inputs(
+                            rec=val_rec2, degraded_raw=val_deg, spec=psis_spec if pat == "psis" else static_spec,
+                            pixel_um=float(val_rec2.get("pixel_um", 1.0)), factor=float(factor),
+                            noise_estimation=args.noise_estimation, black_border=16, noise_seed=20261209,
                         )
-                        roi_calibration_cache[arm] = _fit_roi_calibration(
-                            cal_out["mu"], cal_out["var"], val_clip_cache, val_masks_cache  # type: ignore[arg-type]
+                        val_prep_f["ref_norm"] = apply_robust_norm(
+                            np.asarray(val_ref2, dtype=np.float32), val_prep_f["norm_stats"],
+                            clip_min=-0.2, clip_max=4.0,
                         )
-                        del cal_out
-                    out = _infer_models(
+                        val_prep_by_factor[vfpp] = val_prep_f
+                    val_prep = val_prep_by_factor[vfpp]
+                    cal_out = _infer_models(
                         models,
-                        stressed,
+                        val_clip_cache,  # type: ignore[arg-type]
                         device,
                         window_d=args.window_d,
                         overlap_d=args.overlap_d,
                         tile_xy=tile_xy,
                         overlap_xy=args.overlap_xy,
-                        voxel_um=(1.0, pixel_um, pixel_um),
-                        alpha_override=alpha_override,
-                        read_var_override=read_var_override,
-                        precomputed_inputs=sparse_inputs.get(pat),
+                        voxel_um=(1.0, val_px, val_px),
+                        alpha_override=float(val_prep["alpha_override"]),
+                        read_var_override=float(val_prep["read_var_override"]),
+                        precomputed_inputs=val_prep,
                     )
-                    pred, var = out["mu"], out["var"]
-                    name = arm
-
-                if not (np.isfinite(pred).all() and np.isfinite(var).all()):
-                    invalid = {"sample_id": sample_id, "arm": name, "photon_reduction": factor}
-                    invalid["invalid"] = True
-                    if row_path:
-                        _atomic_json(row_path, invalid)
-                    invalid_predictions.append(invalid)
-                    print(f"INVALID non-finite full-movie prediction: {invalid}", flush=True)
-                    continue
-                t_metrics = time.perf_counter()
-                print(f"    prediction + validation: {t_metrics - t_arm:.1f}s; image/functional metrics starting", flush=True)
-                functional = evaluate_functional_movie(
-                    pred,
-                    ref,
-                    masks,
-                    pixel_um=pixel_um,
-                    fps_hz=fps_hz,
-                    norm_stats=norm,
-                    match_tol_ms=250.0,
-                )
-                t_cnr = time.perf_counter()
-                cnr = compute_neurofinder_cnr(
-                    pred,
-                    ref,
-                    masks,
-                    pixel_um=pixel_um,
-                    curated_indices=curated_ids,
-                    precomputed=cnr_geom,
-                )
-                t_roi = time.perf_counter()
-                roi_picp90 = roi_risk = None
-                if name in roi_calibration_cache and masks.shape[0]:
-                    roi_picp90, roi_risk = _roi_coverage_and_risk(pred, var, ref, masks, roi_calibration_cache[name])
-
-                preview_path = None
-                if factor in {1.0, 6.0} and sample_id == test_ids[0]:
-                    peak = int(peak_frames_ref[curated_ids[0]]) if curated_ids else int(np.argmax(ref.mean(axis=(1, 2))))
-                    roi_subset = masks[curated_ids] if curated_ids else masks[: min(5, masks.shape[0])]
-                    tr_pred = extract_roi_traces(pred, roi_subset)
-                    tr_ref = extract_roi_traces(ref, roi_subset)
-                    factor_tag = f"f{factor:g}"
-                    preview_file = preview_dir / f"{sample_id.replace('.', '_')}__{name}__{factor_tag}.npz"
-                    np.savez_compressed(
-                        preview_file,
-                        pred_frame=pred[peak].astype(np.float32),
-                        ref_frame=ref[peak].astype(np.float32),
-                        roi_masks=roi_subset.astype(np.uint8),
-                        traces_pred=tr_pred.astype(np.float32),
-                        traces_ref=tr_ref.astype(np.float32),
-                        peak_frame=peak,
-                        photon_reduction=np.float32(factor),
+                    if not all(np.isfinite(cal_out[k]).all() for k in ("mu", "var")):
+                        raise ValueError(f"Non-finite validation prediction from {arm}; cannot fit calibration")
+                    stride = max(1, int(np.prod(cal_out["mu"].shape) // 200_000))
+                    val_target_full = np.asarray(val_prep["ref_norm"], dtype=np.float32)
+                    calibration_cache[cal_key] = fit_split_conformal(
+                        cal_out["mu"].ravel()[::stride],
+                        cal_out["var"].ravel()[::stride],
+                        val_target_full.ravel()[::stride],
+                        alpha=0.10,
                     )
-                    preview_path = str(preview_file)
+                    roi_calibration_cache[cal_key] = _fit_roi_calibration(
+                        cal_out["mu"], cal_out["var"], val_target_full, val_masks_cache,  # type: ignore[arg-type]
+                        val_prep["norm_stats"],
+                    )
+                    del cal_out
+                out = _infer_models(
+                    models,
+                    opt_ref,
+                    device,
+                    window_d=args.window_d,
+                    overlap_d=args.overlap_d,
+                    tile_xy=tile_xy,
+                    overlap_xy=args.overlap_xy,
+                    voxel_um=(1.0, pixel_um, pixel_um),
+                    alpha_override=alpha_override,
+                    read_var_override=read_var_override,
+                    precomputed_inputs=arm_prep,
+                )
+                pred, var = out["mu"], out["var"]
+                name = arm
 
-                row = {
-                    "sample_id": sample_id,
-                    "arm": name,
-                    "photon_reduction": factor,
-                    "tier": "same_lab_unseen" if sample_id == "neurofinder.02.01" else "external_lab",
-                    "metrics": functional,
-                    "cnr": cnr,
-                    "roi_picp90": roi_picp90,
-                    "roi_risk_coverage": roi_risk,
-                    "preview_path": preview_path,
-                    "pg_alpha_override": alpha_override,
-                    "pg_read_var_override": read_var_override,
-                    "calibration": calibration_cache[name].to_dict() if name in calibration_cache else None,
-                }
+            if not (np.isfinite(pred).all() and np.isfinite(var).all()):
+                invalid = {"sample_id": sample_id, "arm": name, "photon_reduction": factor}
+                invalid["invalid"] = True
                 if row_path:
-                    _atomic_json(row_path, row)
-                rows.append(row)
-                print(f"    image/functional={t_cnr - t_metrics:.1f}s CNR={t_roi - t_cnr:.1f}s ROI+write={time.perf_counter() - t_roi:.1f}s", flush=True)
-                pred = var = out = None
-                print(
-                    f"  {sample_id} f={factor:g}x {name:26s}: F1={functional.get('event_f1', float('nan')):.3f}, "
-                    f"r={functional.get('dff_pearson_median', float('nan')):.3f}, "
-                    f"CNR_err={cnr['all']['cnr_gt_err']['median']:.2f}, "
-                    f"PICP90={f'{roi_picp90:.3f}' if roi_picp90 is not None else 'NA'} ({time.perf_counter() - t_arm:.1f}s)",
-                    flush=True,
+                    _atomic_json(row_path, invalid)
+                invalid_predictions.append(invalid)
+                print(f"INVALID non-finite full-movie prediction: {invalid}", flush=True)
+                continue
+            t_metrics = time.perf_counter()
+            print(f"    prediction + validation: {t_metrics - t_arm:.1f}s; image/functional metrics starting", flush=True)
+            # R4-01 P1-1/P1-3: evaluation in physical fluorescence domain with the SAME
+            # inverse transform / non-negative clamp / P20 F0 / F0 floor as ROI calibration.
+            functional = evaluate_functional_movie(
+                pred,
+                opt_ref,
+                masks,
+                pixel_um=pixel_um,
+                fps_hz=fps_hz,
+                norm_stats=opt_norm,
+                match_tol_ms=250.0,
+            )
+            roi_diag = _roi_trace_diagnostics(pred, var, opt_ref, masks, opt_norm, pixel_um=pixel_um, fps_hz=fps_hz)
+            t_cnr = time.perf_counter()
+            cnr = compute_neurofinder_cnr(
+                pred,
+                opt_ref,
+                masks,
+                pixel_um=pixel_um,
+                curated_indices=curated_ids,
+                precomputed=opt_cnr_geom,
+            )
+            t_roi = time.perf_counter()
+            roi_picp90 = roi_risk = None
+            roi_extra: dict[str, Any] = {}
+            roi_calib_meta = None
+            cal_key = (name, float(factor))
+            if cal_key in roi_calibration_cache and masks.shape[0]:
+                roi_bundle = dict(roi_calibration_cache[cal_key])
+                roi_bundle["norm_stats"] = opt_norm
+                cov = _roi_coverage_and_risk(pred, var, opt_ref, masks, roi_bundle)
+                roi_picp90 = float(cov["picp90"])
+                roi_risk = cov["risk_coverage"]
+                roi_extra = {
+                    "half_width_median": cov["half_width_median"],
+                    "half_width_p90": cov["half_width_p90"],
+                    "active_peak_coverage": cov["active_peak_coverage"],
+                    "n_roi": cov["n_roi"],
+                    "n_obs": cov["n_obs"],
+                }
+                roi_calib_meta = {k: v for k, v in roi_bundle.items() if k != "calib"}
+                roi_calib_meta["calib"] = roi_bundle["calib"].to_dict()
+
+            preview_path = None
+            if factor in {1.0, 6.0} and sample_id == test_ids[0]:
+                peak = int(opt_peak_ref[curated_ids[0]]) if curated_ids else int(np.argmax(opt_ref.mean(axis=(1, 2))))
+                roi_subset = masks[curated_ids] if curated_ids else masks[: min(5, masks.shape[0])]
+                tr_pred = extract_roi_traces(pred, roi_subset)
+                tr_ref = extract_roi_traces(opt_ref, roi_subset)
+                factor_tag = f"f{factor:g}"
+                preview_file = preview_dir / f"{sample_id.replace('.', '_')}__{name}__{factor_tag}.npz"
+                np.savez_compressed(
+                    preview_file,
+                    pred_frame=pred[peak].astype(np.float32),
+                    ref_frame=opt_ref[peak].astype(np.float32),
+                    roi_masks=roi_subset.astype(np.uint8),
+                    traces_pred=tr_pred.astype(np.float32),
+                    traces_ref=tr_ref.astype(np.float32),
+                    peak_frame=peak,
+                    photon_reduction=np.float32(factor),
                 )
-            del sparse_inputs
-            if factor != 1.0:
-                del stressed
-            i0 = mask = None
-            print(f"  [{sample_id} f={factor:g}x done in {time.perf_counter() - t_fac:.1f}s]", flush=True)
+                preview_path = str(preview_file)
+
+            row = {
+                "sample_id": sample_id,
+                "arm": name,
+                "photon_reduction": factor,
+                "tier": "same_lab_unseen" if sample_id == "neurofinder.02.01" else "external_lab",
+                "metrics": functional,
+                "cnr": cnr,
+                "roi_picp90": roi_picp90,
+                "roi_half_width_median": roi_extra.get("half_width_median"),
+                "roi_half_width_p90": roi_extra.get("half_width_p90"),
+                "roi_active_peak_coverage": roi_extra.get("active_peak_coverage"),
+                "roi_n": roi_extra.get("n_roi"),
+                "roi_n_obs": roi_extra.get("n_obs"),
+                "roi_risk_coverage": roi_risk,
+                "roi_diagnostics": {
+                    "fp_per_min_per_cell": roi_diag["fp_per_min_per_cell"],
+                    "unified_ref_denominator_diagnostic": roi_diag["unified_ref_denominator_diagnostic"],
+                    "total_extra_events": roi_diag["total_extra_events"],
+                    "total_matched_events": roi_diag["total_matched_events"],
+                    "total_gt_events": roi_diag["total_gt_events"],
+                    "per_roi_csv": None,
+                },
+                "roi_calibration": roi_calib_meta,
+                "preview_path": preview_path,
+                "pg_alpha_override": alpha_override,
+                "pg_read_var_override": read_var_override,
+                "dark_offset_norm": dark_offset_norm,
+                "noise_source": arm_inputs["noise_source"],
+                "noise_fallback": arm_inputs["noise_fallback"],
+                "noise_fallback_reason": arm_inputs["noise_fallback_reason"],
+                "norm_stats": {k: float(v) for k, v in opt_norm.items() if isinstance(v, (int, float))},
+                "calibration": calibration_cache[cal_key].to_dict() if cal_key in calibration_cache else None,
+            }
+            if row_path:
+                _atomic_json(row_path, row)
+            rows.append(row)
+            print(f"    image/functional={t_cnr - t_metrics:.1f}s CNR={t_roi - t_cnr:.1f}s ROI+write={time.perf_counter() - t_roi:.1f}s", flush=True)
+            pred = var = out = None
+            print(
+                f"  {sample_id} f={factor:g}x {name:26s}: F1={functional.get('event_f1', float('nan')):.3f}, "
+                f"r={functional.get('dff_pearson_median', float('nan')):.3f}, "
+                f"CNR_err={cnr['all']['cnr_gt_err']['median']:.2f}, "
+                f"PICP90={f'{roi_picp90:.3f}' if roi_picp90 is not None else 'NA'} ({time.perf_counter() - t_arm:.1f}s)",
+                flush=True,
+            )
+        del degraded_raw, prep_psis, prep_static, sparse_inputs
+        i0 = mask = None
+        print(f"  [{sample_id} f={factor:g}x done in {time.perf_counter() - t_fac:.1f}s]", flush=True)
 
     if current_pkg_data is not None:
         current_pkg_data = None
@@ -736,6 +1052,14 @@ def main(argv: list[str] | None = None) -> int:
         "evaluation_order": "factor_first" if args.factor_order_first else "package_first",
         "evaluated_factors": sorted({float(row["photon_reduction"]) for row in rows}),
         "curated_roi_policy": "reference_only_deterministic",
+        "r4_01_input_independence": {
+            "pipeline": "mask_first_then_obs_only_norm_and_noise_estimate",
+            "noise_estimation": str(args.noise_estimation),
+            "simulator_uses_known_noise_stats_for_observation_generation_only": True,
+            "reconstruction_inputs": "strictly (Y_obs, M, i0, dist) from degraded sparse stream only",
+            "roi_target_domain": "physical_positive_fluorescence_DeltaF/F",
+            "calibration_scope": "per-(arm,factor) validation segment with same obs-only pipeline",
+        },
     }
     save_json(assert_v2_writable_path(args.out_json), result)
 

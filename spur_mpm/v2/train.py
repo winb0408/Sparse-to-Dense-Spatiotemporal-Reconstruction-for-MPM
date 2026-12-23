@@ -120,12 +120,27 @@ def build_cosine_warmup_scheduler(
     return torch.optim.lr_scheduler.LambdaLR(optimizer, _lr_lambda)
 
 
+def _autocast_dtype(amp_dtype: str | torch.dtype | None = None) -> torch.dtype:
+    """Resolve AMP autocast dtype.  ``bf16`` (default for stability) or ``fp16``."""
+    if amp_dtype is None:
+        return torch.bfloat16
+    if isinstance(amp_dtype, torch.dtype):
+        return amp_dtype
+    name = str(amp_dtype).lower()
+    if name in ("bf16", "bfloat16"):
+        return torch.bfloat16
+    if name in ("fp16", "float16", "half"):
+        return torch.float16
+    raise ValueError(f"Unsupported amp_dtype {amp_dtype!r}; use 'bf16' or 'fp16'")
+
+
 def _forward_batch(
     model: torch.nn.Module,
     batch: dict[str, Any],
     device: torch.device,
     *,
     amp: bool,
+    amp_dtype: str | torch.dtype | None = None,
 ) -> tuple[dict[str, torch.Tensor], torch.Tensor, torch.Tensor]:
     y_obs = batch["y_obs"].to(device, non_blocking=True)
     mask = batch["mask"].to(device, non_blocking=True)
@@ -135,16 +150,24 @@ def _forward_batch(
     cond = batch["cond"].to(device, non_blocking=True) if "cond" in batch else None
     alpha_override = batch.get("alpha_override")
     read_var_override = batch.get("read_var_override")
+    dark_offset_norm = batch.get("dark_offset_norm", 0.0)
     if torch.is_tensor(alpha_override):
         alpha_override = alpha_override.to(device, non_blocking=True)
     if torch.is_tensor(read_var_override):
         read_var_override = read_var_override.to(device, non_blocking=True)
+    if torch.is_tensor(dark_offset_norm):
+        dark_offset_norm = dark_offset_norm.to(device, non_blocking=True)
 
-    with torch.autocast(device_type=device.type, enabled=amp and device.type == "cuda"):
+    with torch.autocast(
+        device_type=device.type,
+        dtype=_autocast_dtype(amp_dtype),
+        enabled=amp and device.type == "cuda",
+    ):
         out = model(
             y_obs, mask, i0, dist_map, cond=cond,
             alpha_override=alpha_override,
             read_var_override=read_var_override,
+            dark_offset_norm=dark_offset_norm,
         )
     # Cast outputs to float32 for numerically exact loss & variance evaluation
     out_f32 = {k: v.float() for k, v in out.items()}
@@ -206,6 +229,40 @@ def _active_patch_func_metrics(mu: torch.Tensor, target: torch.Tensor, patch_siz
     )
 
 
+def _nll_decomposition(mu: np.ndarray, var: np.ndarray, target: np.ndarray, obs_mask: np.ndarray) -> dict[str, float]:
+    """R4-01 P1-2: decompose UNCLIPPED evaluation Gaussian NLL into bright/dark and obs/missing."""
+    mu = np.asarray(mu, dtype=np.float64)
+    var = np.maximum(np.asarray(var, dtype=np.float64), 1e-8)
+    target = np.asarray(target, dtype=np.float64)
+    obs = np.asarray(obs_mask, dtype=bool)
+    sq = (mu - target) ** 2
+    nll = 0.5 * (sq / var + np.log(2.0 * np.pi * var))
+    dark = mu <= 0.0
+    out: dict[str, float] = {"nll_all": float(np.mean(nll)) if nll.size else float("nan")}
+    groups = {
+        "obs": obs,
+        "missing": ~obs,
+        "obs_bright": obs & ~dark,
+        "obs_dark": obs & dark,
+        "missing_bright": (~obs) & ~dark,
+        "missing_dark": (~obs) & dark,
+    }
+    for name, sel in groups.items():
+        if sel.any():
+            out[f"nll_{name}"] = float(np.mean(nll[sel]))
+            out[f"frac_{name}"] = float(np.mean(sel))
+            out[f"var_p50_{name}"] = float(np.median(var[sel]))
+            out[f"var_min_{name}"] = float(np.min(var[sel]))
+            out[f"sq_mean_{name}"] = float(np.mean(sq[sel]))
+        else:
+            out[f"nll_{name}"] = float("nan")
+            out[f"frac_{name}"] = 0.0
+            out[f"var_p50_{name}"] = float("nan")
+            out[f"var_min_{name}"] = float("nan")
+            out[f"sq_mean_{name}"] = float("nan")
+    return out
+
+
 @torch.no_grad()
 def validate_v2(
     model: torch.nn.Module,
@@ -217,16 +274,24 @@ def validate_v2(
     amp: bool = True,
     max_batches: int | None = None,
     seg_head: torch.nn.Module | None = None,
+    amp_dtype: str | torch.dtype | None = None,
 ) -> dict[str, float]:
-    """Evaluate validation loss, full & missing-only PSNR, NLL, and TYX active-patch ΔF/F score."""
+    """Evaluate validation loss, full & missing-only PSNR, NLL, and TYX active-patch ΔF/F score.
+
+    R4-01 P1-2: the training objective ``val_loss`` is reported separately from the
+    unclipped evaluation Gaussian NLL ``val_nll`` (computed on the raw model output
+    variance, never clipped), together with bright/dark and observed/missing
+    decomposition so a dark-region variance collapse cannot hide inside a mean.
+    """
     model.eval()
     losses, psnr_full, psnr_miss, nll_vals = [], [], [], []
     func_corrs, func_pfids = [], []
+    decomp: dict[str, list[float]] = {}
 
     for bi, batch in enumerate(val_loader):
         if max_batches is not None and bi >= max_batches:
             break
-        out, target, mask = _forward_batch(model, batch, device, amp=amp)
+        out, target, mask = _forward_batch(model, batch, device, amp=amp, amp_dtype=amp_dtype)
         if axes == "ZYX":
             gt_mask = batch["gt_mask"].to(device) if batch.get("has_gt_mask", torch.tensor(False)).any() else None
             res = criterion(out, target, mask, gt_seg_mask=gt_mask, seg_head=seg_head)
@@ -249,6 +314,9 @@ def validate_v2(
                 psnr_miss.append(psnr_np(mu_np[i, 0], tgt_np[i, 0], mask=miss, data_range=1.0))
             sq = (mu_np[i, 0] - tgt_np[i, 0]) ** 2
             nll_vals.append(float(np.mean(0.5 * (sq / var_np[i, 0] + np.log(2.0 * np.pi * var_np[i, 0])))))
+            d = _nll_decomposition(mu_np[i, 0], var_np[i, 0], tgt_np[i, 0], msk_np[i, 0])
+            for k, v in d.items():
+                decomp.setdefault(k, []).append(v)
 
     model.train()
     out_m = {
@@ -256,6 +324,7 @@ def validate_v2(
         "val_psnr_full": float(np.mean(psnr_full)) if psnr_full else float("nan"),
         "val_psnr_missing": float(np.mean(psnr_miss)) if psnr_miss else float("nan"),
         "val_nll": float(np.mean(nll_vals)) if nll_vals else float("nan"),
+        "val_nll_decomposition": {k: float(np.nanmean(v)) if np.isfinite(v).any() else float("nan") for k, v in decomp.items()},
         "n_val_batches": float(len(losses)),
     }
     if axes == "TYX":
@@ -308,6 +377,8 @@ def train_v2_from_datasets(
     weight_decay = float(tcfg.get("weight_decay", 1e-4))
     grad_clip = float(tcfg.get("grad_clip", 1.0))
     amp = bool(tcfg.get("amp", True)) and (device.type == "cuda")
+    amp_dtype_name = str(tcfg.get("amp_dtype", "bf16")).lower()
+    amp_dtype = _autocast_dtype(amp_dtype_name)
     log_every = max(1, int(tcfg.get("log_every_updates", 20)))
     val_every = max(1, int(tcfg.get("val_every_updates", 100)))
     ckpt_every = max(1, int(tcfg.get("ckpt_every_updates", 250)))
@@ -329,6 +400,7 @@ def train_v2_from_datasets(
                 "total_micro_steps": total_updates * grad_accum,
                 "device": str(device),
                 "amp_active": amp,
+                "amp_dtype": amp_dtype_name,
             }
         },
     )
@@ -363,7 +435,9 @@ def train_v2_from_datasets(
         warmup_updates=warmup_updates,
         min_lr_ratio=min_lr_ratio,
     )
-    scaler = torch.amp.GradScaler("cuda", enabled=amp)
+    # GradScaler is only meaningful for float16 autocast; bfloat16 has FP32 exponent range.
+    use_grad_scaler = bool(amp and amp_dtype == torch.float16)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_grad_scaler)
 
     start_update = 0
     best_psnr_miss = float("-inf")
@@ -395,8 +469,12 @@ def train_v2_from_datasets(
 
     t_start = time.monotonic()
     lr_history: list[float] = []
+    effective_updates = start_update
+    amp_skipped_steps = 0
     optimizer_steps_executed = start_update
     micro_steps_executed = start_update * grad_accum
+    nan_stop_update: int | None = None
+    nan_stop_reason: str | None = None
     model.train()
 
     for update in range(start_update + 1, total_updates + 1):
@@ -405,7 +483,7 @@ def train_v2_from_datasets(
 
         for _ in range(grad_accum):
             batch = next(stream)
-            out, target, mask = _forward_batch(model, batch, device, amp=amp)
+            out, target, mask = _forward_batch(model, batch, device, amp=amp, amp_dtype=amp_dtype)
             if axes == "ZYX":
                 has_gt = batch.get("has_gt_mask", torch.tensor(False))
                 gt_mask = batch["gt_mask"].to(device) if bool(torch.as_tensor(has_gt).any()) else None
@@ -424,21 +502,55 @@ def train_v2_from_datasets(
         if grad_clip > 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
 
-        scale_before = scaler.get_scale() if amp else 1.0
+        scale_before = scaler.get_scale() if use_grad_scaler else 1.0
         scaler.step(opt)
         scaler.update()
-        scale_after = scaler.get_scale() if amp else 1.0
+        scale_after = scaler.get_scale() if use_grad_scaler else 1.0
+        # R4-01 P1-2: a step counts as an EFFECTIVE optimizer update only when
+        # AMP did not skip it (scale unchanged and positive).  A skipped step
+        # (scale_after < scale_before, or scale collapsed to 0) must NOT advance
+        # the cosine LR schedule and MUST be counted separately.  With
+        # scale==0, GradScaler skips every future step; count those explicitly
+        # and stop rather than burning GPU cycles on NaN weights.
+        amp_skipped = bool(use_grad_scaler and ((scale_after < scale_before) or (scale_after <= 0.0)))
+        step_finite = bool(np.isfinite(float(accum_scalars.get("loss", float("nan")))))
+        if amp_skipped or not step_finite:
+            amp_skipped_steps += 1
+        else:
+            effective_updates += 1
+            optimizer_steps_executed = effective_updates
+            if (not use_grad_scaler) or (scale_after >= scale_before and scale_after > 0.0):
+                sched.step()
         # Release the final micro-batch graph before starting the next
         # optimizer update. Keeping these references alive across updates can
         # cause allocator growth with batch_size=1.
         del out, target, mask, res, loss, batch
 
-        # Record LR used for this optimizer update, then advance scheduler once
+        # Record LR used for this optimizer update
         lr_used = float(opt.param_groups[0]["lr"])
         lr_history.append(lr_used)
-        if (not amp) or (scale_after >= scale_before):
-            sched.step()
-        optimizer_steps_executed += 1
+
+        if not step_finite or scale_after <= 0.0 or not all(
+            torch.isfinite(p).all() for p in model.parameters()
+        ):
+            nan_stop_update = update
+            nan_stop_reason = (
+                "non_finite_loss" if not step_finite
+                else ("amp_scale_zero" if amp and scale_after <= 0.0 else "non_finite_parameters")
+            )
+            _append_jsonl(run_dir / "train_log.jsonl", {
+                "update": update,
+                "micro_steps": micro_steps_executed,
+                "lr": lr_used,
+                "lr_next": float(opt.param_groups[0]["lr"]),
+                "elapsed_s": round(time.monotonic() - t_start, 2),
+                "effective_updates": effective_updates,
+                "amp_skipped_steps": amp_skipped_steps,
+                "nan_stop": nan_stop_reason,
+                **{k: (round(v, 6) if isinstance(v, float) and np.isfinite(v) else v) for k, v in accum_scalars.items()},
+            })
+            print(f"EARLY STOP at update {update}: {nan_stop_reason}; effective_updates={effective_updates}, amp_skipped={amp_skipped_steps}", flush=True)
+            break
 
         if update == 1 or update % log_every == 0 or update == total_updates:
             row = {
@@ -447,12 +559,18 @@ def train_v2_from_datasets(
                 "lr": lr_used,
                 "lr_next": float(opt.param_groups[0]["lr"]),
                 "elapsed_s": round(time.monotonic() - t_start, 2),
+                "effective_updates": effective_updates,
+                "amp_skipped_steps": amp_skipped_steps,
+                "scale": scale_after,
                 **{k: round(v, 6) for k, v in accum_scalars.items()},
             }
             _append_jsonl(run_dir / "train_log.jsonl", row)
 
-        if update % val_every == 0 or update == total_updates:
-            vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head)
+        # R4-01 P1-2: dense validation during the first 800 updates to catch
+        # early divergence/NaN cascades that coarse 400-step logging misses.
+        dense_val = update <= 800 and (update % 100 == 0)
+        if update % val_every == 0 or dense_val or update == total_updates:
+            vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head, amp_dtype=amp_dtype)
             vm["update"] = float(update)
             _append_jsonl(run_dir / "val_log.jsonl", vm)
             if axes == "TYX" and "val_func_score" in vm and np.isfinite(vm["val_func_score"]):
@@ -492,11 +610,20 @@ def train_v2_from_datasets(
             "config": resolved_cfg,
             "norm_stats": norm_stats,
             "update": optimizer_steps_executed,
+            "effective_updates": effective_updates,
+            "amp_skipped_steps": amp_skipped_steps,
+            "nan_stop_update": nan_stop_update,
+            "nan_stop_reason": nan_stop_reason,
         },
         run_dir / "last.pt",
     )
 
-    final_val = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head)
+    # Recompute final validation report; if training stopped early on NaN the
+    # weights are invalid, so report NaN rather than pretending a finite score.
+    if nan_stop_update is not None and nan_stop_reason in ("non_finite_parameters", "amp_scale_zero"):
+        final_val = {"val_loss": float("nan"), "val_nll": float("nan"), "nan_stop": True}
+    else:
+        final_val = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head, amp_dtype=amp_dtype)
     summary: dict[str, Any] = {
         "run_dir": str(run_dir),
         "run_name": name,
@@ -504,8 +631,11 @@ def train_v2_from_datasets(
         "model": cfg["model"]["name"],
         "n_parameters": n_params,
         "sampling": spec.tag,
+        "amp_dtype": amp_dtype_name if amp else "fp32",
         "config_hash": config_hash(resolved_cfg),
         "optimizer_updates_target": total_updates,
+        "effective_updates": effective_updates,
+        "amp_skipped_steps": amp_skipped_steps,
         "optimizer_updates_executed": optimizer_steps_executed,
         "micro_steps_executed": micro_steps_executed,
         "grad_accum": grad_accum,
@@ -513,6 +643,8 @@ def train_v2_from_datasets(
         "lr_initial": lr_history[0] if lr_history else lr,
         "lr_final": float(opt.param_groups[0]["lr"]),
         "best_val_psnr_missing": best_psnr_miss,
+        "nan_stop_update": nan_stop_update,
+        "nan_stop_reason": nan_stop_reason,
         "final_val": final_val,
         "elapsed_s": round(time.monotonic() - t_start, 2),
     }

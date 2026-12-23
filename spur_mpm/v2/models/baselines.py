@@ -79,8 +79,9 @@ class UNet3DBaseline(nn.Module):
         cond: torch.Tensor | None = None,
         alpha_override: float | torch.Tensor | None = None,
         read_var_override: float | torch.Tensor | None = None,
+        dark_offset_norm: float | torch.Tensor = 0.0,
     ) -> dict[str, torch.Tensor]:
-        del y_obs, cond, alpha_override, read_var_override
+        del y_obs, cond, alpha_override, read_var_override, dark_offset_norm
         x_in = torch.cat([i0, mask.to(dtype=i0.dtype), dist_map.to(dtype=i0.dtype)], dim=1)
         x_pad, pads = pad_to_multiple_xy(x_in, mult=4)
         e1 = self.enc1(self.stem(x_pad))
@@ -161,8 +162,9 @@ class IRISStaticBaseline(nn.Module):
         cond: torch.Tensor | None = None,
         alpha_override: float | torch.Tensor | None = None,
         read_var_override: float | torch.Tensor | None = None,
+        dark_offset_norm: float | torch.Tensor = 0.0,
     ) -> dict[str, torch.Tensor]:
-        del y_obs, cond, alpha_override, read_var_override
+        del y_obs, cond, alpha_override, read_var_override, dark_offset_norm
         b, _, t, h, w = i0.shape
         x_in = torch.cat([i0, mask.to(dtype=i0.dtype), dist_map.to(dtype=i0.dtype)], dim=1)
         x_pad, pads = pad_to_multiple_xy(x_in, mult=4)

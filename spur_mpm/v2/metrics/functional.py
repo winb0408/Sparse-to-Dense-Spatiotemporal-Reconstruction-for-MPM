@@ -192,6 +192,22 @@ def detect_calcium_transients(
     }
 
 
+def _local_peak_amplitude(
+    x: np.ndarray, pk: int, min_distance_frames: int
+) -> tuple[float, float]:
+    """Amplitude of a detected peak under the exact rule of ``detect_calcium_transients``.
+
+    Returns ``(amplitude, local_baseline)`` where ``amplitude = x[pk] - local_baseline``
+    and ``local_baseline = min(x[max(0, pk - max(6, min_distance_frames*2)) : pk + 1])``.
+    Crucially the peak value is taken at ``pk`` itself, never as a window maximum
+    (which could pick up a neighbouring rising transient).
+    """
+    i = int(pk)
+    lo = max(0, i - max(6, int(min_distance_frames) * 2))
+    local_base = float(np.min(x[lo : i + 1]))
+    return float(x[i] - local_base), local_base
+
+
 def _pearson(a: np.ndarray, b: np.ndarray) -> float:
     aa = a - a.mean()
     bb = b - b.mean()
@@ -230,9 +246,11 @@ def evaluate_single_neuron_traces(
     if p.shape != g.shape:
         raise ValueError(f"pred_dff shape {p.shape} != gt_dff shape {g.shape}")
 
-    k_rois, t_len = p.shape
+    k_rois = p.shape[0]
     rs, nrmses, cos_sims = [], [], []
     peak_rel_errs, peak_attens = [], []
+    peak_fixed_ref_rel_errs, peak_all_gt_rel_errs = [], []
+    n_peak_matched = n_peak_missed = n_peak_extra = n_peak_skipped_small = 0
     onset_abs_lags, onset_signed_lags = [], []
     tp_total, fp_total, fn_total = 0, 0, 0
 
@@ -248,21 +266,10 @@ def evaluate_single_neuron_traces(
         ev_g = detect_calcium_transients(gk, z_thresh=z_thresh, min_distance_frames=min_distance_frames)
         ev_p = detect_calcium_transients(pk, z_thresh=z_thresh, min_distance_frames=min_distance_frames)
 
-        # Peak amplitude & attenuation measured at every GT transient window
-        for g_pk, g_amp in zip(ev_g["peaks"], ev_g["amplitudes"]):
-            if g_amp <= 1e-6:
-                continue
-            w_lo = max(0, int(g_pk) - match_tol_frames)
-            w_hi = min(t_len, int(g_pk) + match_tol_frames + 1)
-            b_lo = max(0, int(g_pk) - max(6, min_distance_frames * 2))
-            p_base = float(np.min(pk[b_lo : g_pk + 1]))
-            p_peak_val = float(np.max(pk[w_lo:w_hi])) - p_base
-            peak_rel_errs.append(abs(p_peak_val - float(g_amp)) / float(g_amp))
-            # Positive attenuation = predicted peak is smaller than GT peak (damped/clipped)
-            peak_attens.append((float(g_amp) - p_peak_val) / float(g_amp))
-
-        # 1-to-1 event matching for detection F1 & onset lag
+        # 1-to-1 event matching for detection F1 & onset lag (unchanged rule:
+        # ±match_tol_frames, closest unused predicted peak, ties broken by order).
         used_p: set[int] = set()
+        matched_pi_by_gi: dict[int, int] = {}
         for gi, g_pk in enumerate(ev_g["peaks"]):
             best_pi = -1
             best_dist = match_tol_frames + 1
@@ -275,6 +282,7 @@ def evaluate_single_neuron_traces(
                     best_pi = pi
             if best_pi >= 0:
                 used_p.add(best_pi)
+                matched_pi_by_gi[gi] = best_pi
                 tp_total += 1
                 lag = float(ev_p["onsets"][best_pi] - ev_g["onsets"][gi])
                 onset_signed_lags.append(lag)
@@ -282,6 +290,40 @@ def evaluate_single_neuron_traces(
             else:
                 fn_total += 1
         fp_total += int(ev_p["peaks"].size) - len(used_p)
+        n_peak_extra += int(ev_p["peaks"].size) - len(used_p)
+
+        # Peak amplitude & attenuation on 1-to-1 MATCHED pairs only.
+        # Both sides use the identical rule from detect_calcium_transients:
+        # local baseline min over [max(0, pk - max(6, min_distance*2)), pk],
+        # and amplitude is the trace value at that peak minus that baseline
+        # (never a window maximum, which can steal a neighbouring rising peak).
+        for gi, (g_pk, g_amp) in enumerate(zip(ev_g["peaks"], ev_g["amplitudes"])):
+            g_amp = float(g_amp)
+            if g_amp <= 1e-6:
+                n_peak_skipped_small += 1
+                continue
+            g_pk = int(g_pk)
+            # Fixed-reference-time diagnostic: predicted amplitude measured at
+            # the GT peak time g_pk (no re-matching), using the same baseline rule.
+            p_amp_fixed, _ = _local_peak_amplitude(pk, g_pk, min_distance_frames)
+            fixed_err = abs(p_amp_fixed - g_amp) / g_amp
+            peak_fixed_ref_rel_errs.append(fixed_err)
+
+            pi = matched_pi_by_gi.get(gi)
+            if pi is not None:
+                p_pk = int(ev_p["peaks"][pi])
+                p_amp, _ = _local_peak_amplitude(pk, p_pk, min_distance_frames)
+                err = abs(p_amp - g_amp) / g_amp
+                peak_rel_errs.append(err)
+                # Positive attenuation = predicted peak is smaller than GT peak (damped/clipped)
+                peak_attens.append((g_amp - p_amp) / g_amp)
+                peak_all_gt_rel_errs.append(err)
+                n_peak_matched += 1
+            else:
+                # Missed GT events are NOT silently dropped in the all-GT summary:
+                # score them using the fixed-reference-time predicted amplitude.
+                peak_all_gt_rel_errs.append(fixed_err)
+                n_peak_missed += 1
 
     ev_prec = float(tp_total / (tp_total + fp_total)) if (tp_total + fp_total) > 0 else 1.0
     ev_rec = float(tp_total / (tp_total + fn_total)) if (tp_total + fn_total) > 0 else 1.0
@@ -297,8 +339,22 @@ def evaluate_single_neuron_traces(
         "dff_pearson_mean": float(np.mean(rs)) if rs else float("nan"),
         "dff_nrmse_median": float(np.median(nrmses)) if nrmses else float("nan"),
         "dff_cosine_median": float(np.median(cos_sims)) if cos_sims else float("nan"),
+        # Backwards-compatible keys: matched-only primary peak amplitude metrics.
         "peak_rel_error_mean": float(np.mean(peak_rel_errs)) if peak_rel_errs else float("nan"),
         "peak_attenuation_mean": float(np.mean(peak_attens)) if peak_attens else float("nan"),
+        # 固定参考时刻误差 (diagnostic; no event re-matching) and matched-only bias diagnostics.
+        "peak_rel_error_fixed_ref_time_mean": (
+            float(np.mean(peak_fixed_ref_rel_errs)) if peak_fixed_ref_rel_errs else float("nan")
+        ),
+        # All non-negligible GT events: matched pairs use matched error, missed GT
+        # events use the fixed-reference-time error, so missed peaks are not dropped.
+        "peak_rel_error_all_gt_mean": (
+            float(np.mean(peak_all_gt_rel_errs)) if peak_all_gt_rel_errs else float("nan")
+        ),
+        "n_peak_matched": float(n_peak_matched),
+        "n_peak_missed": float(n_peak_missed),
+        "n_peak_extra": float(n_peak_extra),
+        "n_peak_skipped_small": float(n_peak_skipped_small),
         "onset_lag_abs_frames": mean_abs_lag,
         "onset_lag_abs_ms": mean_abs_lag * ms_per_frame,
         "onset_lag_signed_frames": mean_signed_lag,

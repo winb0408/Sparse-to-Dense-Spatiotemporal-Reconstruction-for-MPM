@@ -102,6 +102,7 @@ class ADReconStruct(nn.Module):
         cond: torch.Tensor | None = None,
         alpha_override: float | torch.Tensor | None = None,
         read_var_override: float | torch.Tensor | None = None,
+        dark_offset_norm: float | torch.Tensor = 0.0,
     ) -> dict[str, torch.Tensor]:
         """Forward pass on 5D structural volumes ``(B, 1, Z, Y, X)``."""
         if y_obs.ndim != 5:
@@ -144,6 +145,7 @@ class ADReconStruct(nn.Module):
             mask,
             alpha_override=alpha_override,
             read_var_override=read_var_override,
+            dark_offset_norm=dark_offset_norm,
         )
         return {
             "mu": dc_out["mu"],

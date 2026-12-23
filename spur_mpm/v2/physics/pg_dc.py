@@ -19,6 +19,7 @@ Properties:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
@@ -30,6 +31,7 @@ import torch.nn.functional as F
 __all__ = [
     "NoiseModelParams",
     "estimate_poisson_gaussian_params",
+    "expected_positive_part",
     "pg_soft_dc",
     "hard_dc",
     "PoissonGaussianDC",
@@ -165,6 +167,21 @@ def hard_dc(mu: torch.Tensor, y_obs: torch.Tensor, mask: torch.Tensor) -> torch.
     return m * y_obs.to(dtype=mu.dtype) + (1.0 - m) * mu
 
 
+def expected_positive_part(mu_phys: torch.Tensor, sigma: torch.Tensor) -> torch.Tensor:
+    """Analytic ``E[max(X, 0)]`` for ``X ~ N(mu_phys, sigma^2)``.
+
+    With standardized ``z = mu_phys / sigma``:
+        ``E[max(X, 0)] = mu_phys * Phi(z) + sigma * phi(z)``
+    which is strictly positive for any ``sigma > 0`` (even when ``mu_phys <= 0``),
+    removing the zero-variance dark-region hole of ``clamp(mu, 0)``.
+    """
+    s = torch.clamp(sigma, min=1e-12)
+    z = mu_phys / s
+    cdf = torch.special.ndtr(z)
+    pdf = torch.exp(-0.5 * z * z) / math.sqrt(2.0 * math.pi)
+    return (mu_phys * cdf + s * pdf).clamp_min(0.0)
+
+
 def pg_soft_dc(
     mu: torch.Tensor,
     prior_var: torch.Tensor,
@@ -173,10 +190,24 @@ def pg_soft_dc(
     *,
     alpha: float | torch.Tensor,
     read_var: float | torch.Tensor,
+    dark_offset_norm: float | torch.Tensor = 0.0,
     eps: float = 1e-6,
     detach_shot_mean: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Differentiable Poisson-Gaussian Bayesian MMSE Soft Data Consistency.
+
+    Physical convention (R4-01 P1-2): the network outputs ``mu`` and ``y_obs``
+    in normalized units ``x = (F - offset) / scale``.  The physical fluorescence
+    above detector dark pedestal is ``F - b0 = scale * (x + (offset - b0)/scale)``,
+    so the mean physical signal in normalized units is
+    ``mu_phys = mu + dark_offset_norm`` with ``dark_offset_norm = (offset - b0) / scale``.
+
+    The Poisson shot variance uses the analytic expectation over the Gaussian
+    prior ``X ~ N(mu_phys, sigma_prior^2)``:
+        ``E[max(X, 0)] = mu_phys * Phi(z) + sigma_prior * phi(z)``
+    and ``shot_var = alpha * E[max(X, 0)] + read_var`` (clamped at ``eps`` so a
+    fitted ``read_var = 0`` never collapses the observation variance to zero in
+    dark regions).
 
     Returns
     -------
@@ -200,7 +231,8 @@ def pg_soft_dc(
     pvar = prior_var.to(device=mu.device, dtype=calc_dtype).clamp_min(float(eps))
 
     mu_for_shot = mu32.detach() if detach_shot_mean else mu32
-    mu_pos = torch.clamp(mu_for_shot, min=0.0)
+    pvar_for_shot = pvar.detach() if detach_shot_mean else pvar
+    dark_offset = torch.as_tensor(dark_offset_norm, device=mu.device, dtype=calc_dtype)
     alpha_t = torch.as_tensor(alpha, device=mu.device, dtype=calc_dtype).clamp_min(0.0)
     rvar_t = torch.as_tensor(read_var, device=mu.device, dtype=calc_dtype).clamp_min(0.0)
     # DataLoader collates per-record overrides as shape (B,); make them
@@ -209,8 +241,13 @@ def pg_soft_dc(
         alpha_t = alpha_t.view(-1, *([1] * (mu.ndim - 1)))
     if rvar_t.ndim == 1 and rvar_t.shape[0] == mu.shape[0]:
         rvar_t = rvar_t.view(-1, *([1] * (mu.ndim - 1)))
+    if dark_offset.ndim == 1 and dark_offset.shape[0] == mu.shape[0]:
+        dark_offset = dark_offset.view(-1, *([1] * (mu.ndim - 1)))
 
-    shot_var = alpha_t * mu_pos + rvar_t
+    mu_phys = mu_for_shot + dark_offset
+    prior_sigma = torch.sqrt(pvar_for_shot)
+    expected_pos = expected_positive_part(mu_phys, prior_sigma)
+    shot_var = (alpha_t * expected_pos + rvar_t).clamp_min(float(eps))
     denom = pvar + shot_var + float(eps)
     w = pvar / denom  # in (0, 1)
     w_obs = m * w
@@ -278,6 +315,7 @@ class PoissonGaussianDC(nn.Module):
         *,
         alpha_override: float | torch.Tensor | None = None,
         read_var_override: float | torch.Tensor | None = None,
+        dark_offset_norm: float | torch.Tensor = 0.0,
     ) -> dict[str, torch.Tensor]:
         prior_var = torch.exp(log_var.clamp(-12.0, 6.0))
         if self.mode == "none":
@@ -305,6 +343,7 @@ class PoissonGaussianDC(nn.Module):
             mask,
             alpha=alpha,
             read_var=rvar,
+            dark_offset_norm=dark_offset_norm,
             eps=self.eps,
         )
         return {

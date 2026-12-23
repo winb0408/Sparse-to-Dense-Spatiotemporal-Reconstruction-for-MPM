@@ -72,6 +72,7 @@ def infer_tiled_axis0(
     alpha_override: float | torch.Tensor | None = None,
     read_var_override: float | torch.Tensor | None = None,
     precomputed_inputs: dict[str, np.ndarray] | None = None,
+    dark_offset_norm: float | torch.Tensor = 0.0,
 ) -> dict[str, np.ndarray]:
     """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array.
 
@@ -91,6 +92,8 @@ def infer_tiled_axis0(
         full_y_obs = precomputed_inputs["y_obs"]
         full_i0 = precomputed_inputs["i0"]
         full_dist = precomputed_inputs["dist"]
+        if "dark_offset_norm" in precomputed_inputs:
+            dark_offset_norm = precomputed_inputs["dark_offset_norm"]
     else:
         full_mask = generate_mask((d_tot, h, w), spec, axis0_offset=0)
         full_y_obs = apply_mask(vol, full_mask)
@@ -165,6 +168,7 @@ def infer_tiled_axis0(
                         y_t, m_t, i0_t, dist_t, cond=cond_t,
                         alpha_override=alpha_override,
                         read_var_override=read_var_override,
+                        dark_offset_norm=dark_offset_norm,
                     )
 
                 mu_tile = out["mu"].float().squeeze(0).squeeze(0).cpu().numpy()

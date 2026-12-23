@@ -1,0 +1,661 @@
+{
+  "schema": "spur_mpm_v2_r4_01_audit_v1",
+  "stage": "R4-01 zero-training reliability fixes",
+  "code_changes": {
+    "P0-1": [
+      "spur_mpm/v2/data/func_dataset.py: fit_movie_obs_norm(obs_mask=...), estimate_obs_noise_blind, estimate_obs_noise_calibrated, _prepare_tyx_clip_obs_only, _extract_degraded_raw_clip, noise_fallback metadata",
+      "spur_mpm/v2/scripts/eval_neurofinder_phase2.py: _load_raw_source, _degrade_raw, _prepare_obs_only_degraded_inputs; per-arm opt-only normalization/normalization-consistent reference and per-(arm,factor) validation calibration segment with same obs-only pipeline; --noise-estimation blind_obs|calibrated_metadata",
+      "spur_mpm/v2/models/ad_recon_func.py, ad_recon_struct.py, spur_mpm/v2/evaluate.py, spur_mpm/v2/train.py: thread dark_offset_norm through model/DC",
+      "structural entry check: struct_dataset.load_struct_records fits norm_stats only on train fold; no test-reference stats feed the model"
+    ],
+    "P0-2": [
+      "spur_mpm/v2/uncertainty/calibration.py: stratify_interval_coverage (single interval map -> exactly partitioned hits; weighted identity asserted)",
+      "spur_mpm/v2/scripts/eval_phase1_cnr_and_r2_closure.py: uses stratified coverage from one Mondrian interval map for global/fg/bg + widths + obs/missing stratification"
+    ],
+    "P0-3": [
+      "spur_mpm/v2/scripts/eval_phase1_cnr_and_r2_closure.py: _choose_gauss_sigma(test ref) removed; select_gauss_sigma_on_val(val I0/ref/mask) only; per-fold frozen sigma recorded"
+    ],
+    "P0-4": [
+      "spur_mpm/v2/metrics/functional.py: 1-to-1 event matching first; matched pairs use same local-baseline/peak detector rule on both sides; added fixed-reference-time error, missed/extra peak counts; event_f1 unchanged"
+    ],
+    "P1-1/P1-3": [
+      "spur_mpm/v2/scripts/eval_neurofinder_phase2.py: _extract_physical_roi_traces-based scoring and _fit_roi_calibration share the physical inverse transform / non-negative clamp / P20 F0 / F0 floor; _roi_coverage_and_risk returns PICP@90, half-width median/P90, active-peak coverage, risk curve; per-ROI diagnostics with physical fluorescence, baseline, clamp-bottom rate, precision, recall, per-min-per-cell FP rate, unified-reference-denominator diagnostic",
+      "per-(arm,factor) validation-segment calibration (native transfer vs per-factor recalibration reported separately via roi_calibration rows)"
+    ],
+    "P1-2": [
+      "spur_mpm/v2/physics/pg_dc.py: expected_positive_part + dark_offset_norm restored (offset-b0)/scale; shot_var = alpha*E[max(X,0)] + read_var clamped positive",
+      "spur_mpm/v2/models/blocks.py: AnatomyGatedSpatialAttention FP32 aggregation and gradient features",
+      "spur_mpm/v2/train.py: effective_updates/amp_skipped_steps counters; scheduler advances only on non-skipped steps; NaN/scale-zero early stop; dense validation first 800 updates; val_nll_decomposition (bright/dark x obs/missing) with unclipped evaluation NLL; configurable amp_dtype default bf16",
+      "spur_mpm/v2/models/baselines.py: UNet3DBaseline/IRISStaticBaseline accept and ignore dark_offset_norm (uniform inference signature)",
+      "spur_mpm/configs/v2/{base_func,base_struct,phase2_neurofinder}.yaml: amp_dtype: bf16 documented"
+    ]
+  },
+  "reproductions": {
+    "pg_dc_nll_14200_74": {
+      "best_update": 800,
+      "val_nll": 14200.7437109375,
+      "val_dict": "loaded update 800 val {'val_loss': 2.523084487915039, 'val_psnr_full': 11.786254044134092, 'val_psnr_missing': 13.95910377991262, 'val_nll': 14200.7437109375, 'n_val_batches': 25.0, 'val_active_patch_corr': 0.23293817973303704, 'val_peak_fidelity': 0.7694376181841683, 'val_func_score': 0.4475379551134896, 'update': 800.0}",
+      "all": {
+        "total_n": 26214400.0,
+        "nll_mean": 14200.7437109375,
+        "nll_sum_window": 14890559037.44,
+        "var_p50": 0.020741628780961037,
+        "w_mean": 0.0365639191865921,
+        "n_windows": 25.0
+      },
+      "obs": {
+        "total_n": 5982417.0,
+        "nll_mean": -0.17788638294334116,
+        "nll_sum_window": -42567.620625,
+        "var_p50": 0.020008879229426384,
+        "w_mean": 0.06627094477415085,
+        "n_windows": 25.0
+      },
+      "obs_muraw_le0": {
+        "total_n": 571183.0,
+        "nll_mean": 651745.9580516446,
+        "nll_sum_window": 14890648453.12,
+        "var_p50": 9.999999974752427e-07,
+        "w_mean": 0.983987214565277,
+        "n_windows": 25.0
+      },
+      "miss": {
+        "total_n": 19660800.0,
+        "nll_mean": -0.05940301015973091,
+        "nll_sum_window": -46716.42765625,
+        "var_p50": 0.020944939851760866,
+        "w_mean": 0.0,
+        "n_windows": 25.0
+      },
+      "miss_muraw_le0": {
+        "total_n": 120707.0,
+        "nll_mean": 0.8069741735886437,
+        "nll_sum_window": 3896.297236328125,
+        "var_p50": 0.019364857375621797,
+        "w_mean": 0.0,
+        "n_windows": 25.0
+      },
+      "miss_muraw_gt0": {
+        "total_n": 19540093.0,
+        "nll_mean": -0.06475496701621804,
+        "nll_sum_window": -50612.72296875,
+        "var_p50": 0.02094657562673092,
+        "w_mean": 0.0,
+        "n_windows": 25.0
+      }
+    },
+    "no_dc_nan": {
+      "script": "/ssd2/wjb/SPUR_MPM_v2_ssd2/diag_r401/nodc_diag.py",
+      "config": "lp6x_ad_recon_no_dc config, seed 0, 620 max updates, AMP fp16",
+      "first_non_finite_update_in_repro": 572,
+      "first_non_finite_loss": NaN,
+      "scale_drops_count": 13,
+      "scale_drops": [
+        [
+          1,
+          65536.0,
+          32768.0
+        ],
+        [
+          2,
+          32768.0,
+          16384.0
+        ],
+        [
+          3,
+          16384.0,
+          8192.0
+        ],
+        [
+          4,
+          8192.0,
+          4096.0
+        ],
+        [
+          6,
+          4096.0,
+          2048.0
+        ],
+        [
+          7,
+          2048.0,
+          1024.0
+        ],
+        [
+          8,
+          1024.0,
+          512.0
+        ],
+        [
+          559,
+          512.0,
+          256.0
+        ],
+        [
+          561,
+          256.0,
+          128.0
+        ],
+        [
+          562,
+          128.0,
+          64.0
+        ],
+        [
+          568,
+          64.0,
+          32.0
+        ],
+        [
+          570,
+          32.0,
+          16.0
+        ],
+        [
+          572,
+          16.0,
+          8.0
+        ]
+      ],
+      "peak_val_absmax": 63584.0,
+      "peak_val_absmax_update": 570,
+      "peak_anat_absmax_at_bad": 78.5625,
+      "peak_sim_absmax_at_bad": 17565.7109,
+      "peak_agg_absmax_at_bad": 52704.0,
+      "historical_run_first_nan_update": 560
+    },
+    "no_dc_replay_dtype_comparison": {
+      "fp32": {
+        "batch_losses": [
+          0.6641196608543396,
+          0.49384650588035583,
+          0.7141124606132507
+        ],
+        "non_finite_grads": 0,
+        "status": "finite"
+      },
+      "bf16": {
+        "batch_losses": [
+          0.679284930229187,
+          0.5049006342887878,
+          0.7368311882019043
+        ],
+        "non_finite_grads": 0,
+        "status": "finite"
+      },
+      "fp16": {
+        "batch0_loss": 0.6659091114997864,
+        "batch2_loss": "nan",
+        "non_finite_grads": 296,
+        "status": "nan"
+      },
+      "layer_first_overflow": "gate_out.out_proj -> head_norm -> delta_head -> logvar_head (batch 2); upstream decoder residual feature growth 1.6 -> 14.5 -> 108 -> 1559 -> 5616 -> 16384 -> 63520",
+      "dump": "/ssd2/wjb/SPUR_MPM_v2_ssd2/diag_r401/nan_dump_fp16.pt",
+      "reproduced_fix": "FP32 arithmetic in AnatomyGatedSpatialAttention._aggregate_3x3 and _anatomy_grad_features; trainer default amp_dtype=bf16 (bf16 replay finite, FP32 replay finite)"
+    },
+    "pg_dc_fixed_old_weights": {
+      "old_weights_update": 800,
+      "evaluated_on": "neurofinder.00.08 val frames 0:256 degraded 6x, obs-only norm+blind params",
+      "norm_stats": {
+        "offset": 0.0,
+        "scale": 3058.949951171875,
+        "dark_b0": 0.0
+      },
+      "blind_alpha": 0.30477287381716883,
+      "calibrated_metadata_alpha": 0.5000000128348593,
+      "fixed_pg_dc_with_calibrated_params": {
+        "nll_all": 689.921,
+        "nll_obs": 2762.7314,
+        "nll_miss": -1.0158,
+        "obs_dark_frac": 0.0177,
+        "nll_obs_dark": 38983.99,
+        "var_min_dark": 1e-06,
+        "var_p50_obs": 0.01243,
+        "w_obs_max": 1.0
+      },
+      "fixed_pg_dc_with_blind_params": {
+        "nll_all": 731.9708,
+        "nll_obs": 2930.9304,
+        "nll_miss": -1.0158,
+        "obs_dark_frac": 0.0177,
+        "nll_obs_dark": 41360.06,
+        "var_min_dark": 1e-06,
+        "var_p50_obs": 0.01048,
+        "w_obs_max": 1.0
+      },
+      "interpretation": "Same old weights (trained under the buggy clamp(mu,0) PG-DC) still contain a poisoned dark tail: mu_raw reaches -3.1 normalized units (~-9500 ADU) on ~1.8% observed dark voxels, so E[max(X,0)] -> 0 and var_post clamps at eps=1e-6 even with the analytic expectation formula. The formula is verified sound on physically plausible dark prior means (e.g. mu_phys=-0.5, sigma=0.14 gives shot_var>0 and w_obs in (0,1)); the remaining dark tail is a property of the old weights, not the formula, and requires retraining under the fixed PG-DC (R4-05)."
+    },
+    "blind_vs_calibrated_noise_estimation": {
+      "n_movies": 11,
+      "n_conditions": 22,
+      "fallback_count": 0,
+      "blind_over_calibrated_alpha_min": 0.12772063291100233,
+      "blind_over_calibrated_alpha_median": 0.6410385917247736,
+      "blind_over_calibrated_alpha_max": 1.317315801668201,
+      "per_movie": {
+        "neurofinder.00.00": {
+          "1x": {
+            "norm_stats": {
+              "offset": 7.0,
+              "scale": 1284.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.11513324221432591,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.13065934385149733,
+            "calibrated_read_var": 0.0007831583539263744,
+            "dark_offset_norm": 0.005451713395638629
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": -487.6663818359375,
+              "scale": 3626.3323974609375,
+              "dark_b0": -497.4005432128906,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.13364304464035823,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.2775806171923815,
+            "calibrated_read_var": 0.0035346540423231198,
+            "dark_offset_norm": 0.0026842992616365586
+          }
+        },
+        "neurofinder.00.01": {
+          "1x": {
+            "norm_stats": {
+              "offset": 8.0,
+              "scale": 1165.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.12935548181442688,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.14857283059353982,
+            "calibrated_read_var": 0.0007490216372417621,
+            "dark_offset_norm": 0.0068669527896995704
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": -434.3252868652344,
+              "scale": 3554.2315368652344,
+              "dark_b0": -443.9553527832031,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.1380955195124094,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.2921937063123361,
+            "calibrated_read_var": 0.00289705861931114,
+            "dark_offset_norm": 0.002709464990697339
+          }
+        },
+        "neurofinder.00.04": {
+          "1x": {
+            "norm_stats": {
+              "offset": 6.0,
+              "scale": 886.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.1854422008346361,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.24461115875223283,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.006772009029345372
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 2600.705810546875,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.3105134080776276,
+            "blind_read_var": 0.0003390827214795021,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.5000000056344058,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.00.05": {
+          "1x": {
+            "norm_stats": {
+              "offset": 6.0,
+              "scale": 966.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.17265478405984486,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.2391101316986807,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.006211180124223602
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 2771.7646484375,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.3305251869332407,
+            "blind_read_var": 0.0007765427738104253,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.49999999967775166,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.00.08": {
+          "1x": {
+            "norm_stats": {
+              "offset": 6.0,
+              "scale": 658.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.2561183472593201,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.38740501895823953,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.00911854103343465
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 3058.949951171875,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.30990060622298365,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.5000000128348593,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.01.00": {
+          "1x": {
+            "norm_stats": {
+              "offset": 18.0,
+              "scale": 8173.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.03824410477756204,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.29943560336262276,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0022023736693992414
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 29367.4453125,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.30466565562612585,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.5000000157128511,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.01.01": {
+          "1x": {
+            "norm_stats": {
+              "offset": 14.0,
+              "scale": 2638.0,
+              "dark_b0": 10.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.019368301971736168,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.11454756037148657,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.001516300227445034
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 4.0,
+              "scale": 5439.17626953125,
+              "dark_b0": 4.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.3443057814784733,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.33333333867411863,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.02.00": {
+          "1x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 1051.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.26992050815434043,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.4961709579645542,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 3128.85400390625,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.7966056600191284,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 1.0000000182233586,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.02.01": {
+          "1x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 813.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.29633883210944173,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.6756910202095197,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 3296.020751953125,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 1.317315819504973,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 1.00000001354024,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        },
+        "neurofinder.03.00": {
+          "1x": {
+            "norm_stats": {
+              "offset": 530.0,
+              "scale": 7661.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.04433777362102079,
+            "blind_read_var": 0.01138493400145443,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.16596410606636647,
+            "calibrated_read_var": 0.006462905724529892,
+            "dark_offset_norm": 0.06918156898577209
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": -8077.81982421875,
+              "scale": 38784.11474609375,
+              "dark_b0": -8134.15869140625,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.1049893990533379,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.19669666690574514,
+            "calibrated_read_var": 0.009078069017042365,
+            "dark_offset_norm": 0.0014526273851119503
+          }
+        },
+        "neurofinder.04.00": {
+          "1x": {
+            "norm_stats": {
+              "offset": 24.0,
+              "scale": 891.0,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.019681216378843625,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.026331159607398753,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.026936026936026935
+          },
+          "6x": {
+            "norm_stats": {
+              "offset": 0.0,
+              "scale": 1126.1309814453125,
+              "dark_b0": 0.0,
+              "black_border": 16.0,
+              "p_low": 1.0,
+              "p_high": 99.8
+            },
+            "blind_alpha": 0.13796951431151058,
+            "blind_read_var": 0.0,
+            "blind_source": "blind_obs_x_laplacian",
+            "blind_fallback": 0.0,
+            "calibrated_alpha": 0.12500000584344964,
+            "calibrated_read_var": 0.0,
+            "dark_offset_norm": 0.0
+          }
+        }
+      },
+      "note": "Blind estimates use only degraded observed pixels; calibrated_metadata uses known instrument noise_stats propagated through the same obs-only norm_stats. Both paths never read dense reference values."
+    }
+  },
+  "unit_tests": {
+    "new_files": [
+      "spur_mpm/v2/tests/test_r4_01_input_independence.py",
+      "spur_mpm/v2/tests/test_r4_01_blocks_amp.py",
+      "spur_mpm/v2/tests/test_r4_01_peak_amplitude.py",
+      "spur_mpm/v2/tests/test_r4_01_structural_picp_gauss.py",
+      "spur_mpm/v2/tests/test_r4_01_roi_physical.py"
+    ],
+    "new_test_count_passed": 37,
+    "old_suite_passed": "137 collected (100 pre-existing incl. archive safety + 37 new R4-01); all passed; test_trainer_sync.py 3/3 passed separately",
+    "gate0": "run_phase0_check",
+    "module_counts": {
+      "test_r4_01_blocks_amp": 4,
+      "test_r4_01_input_independence": 10,
+      "test_r4_01_peak_amplitude": 7,
+      "test_r4_01_roi_physical": 3,
+      "test_r4_01_structural_picp_gauss": 13
+    },
+    "total_collected": 137
+  },
+  "honest_negative_results": [
+    "Old lp6x_ad_recon_pg_dc__s0 weights remain poisoned by the pre-fix PG-DC bug: 1.8% dark observed voxels still collapse to var_post=1e-6 under fixed PG-DC because their mu_raw reaches ~-3 normalized units; the physical formula is verified but retraining is required (R4-05).",
+    "Blind observation-only alpha underestimates calibrated alpha on many movies (median ratio 0.641 of calibrated); this is a real limitation of the observation-only estimator, not masked.",
+    "The lp6x_ad_recon_no_dc__s0 best checkpoint was taken at update 400 (10% budget) because functional selection used a noisy single-stream peak fidelity; recorded as historical selection bias."
+  ]
+}

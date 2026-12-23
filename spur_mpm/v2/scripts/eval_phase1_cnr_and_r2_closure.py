@@ -32,6 +32,7 @@ from spur_mpm.v2.sampling import (
     SamplingSpecV2,
     apply_mask,
     distance_to_observed,
+    fit_gaussian_null_sigma,
     gaussian_smooth_baseline,
     generate_mask,
     interpolate_sparse,
@@ -40,8 +41,14 @@ from spur_mpm.v2.uncertainty.calibration import (
     evaluate_coverage_grid,
     evaluate_uncertainty_calibration,
     fit_mondrian_split_conformal,
-    predict_mondrian_interval,
+    stratify_interval_coverage,
 )
+
+# Fixed Gaussian selection grid on training-internal validation folds (P0-3):
+# never selected per test volume, never using test reference answers.
+GAUSS_SIGMA_Z_GRID = (0.0, 0.3, 0.6, 1.0)
+GAUSS_SIGMA_XY_GRID = (0.0, 0.4, 0.7, 1.0, 1.4, 1.8, 2.4)
+GAUSS_SELECTION_SPLIT = "val"
 
 
 def _load_model(path: Path, device: torch.device) -> torch.nn.Module:
@@ -162,34 +169,43 @@ def _mean_dict(rows: list[dict[str, Any]], keys: tuple[str, ...]) -> dict[str, f
     return out
 
 
-def _choose_gauss_sigma(
-    i0: np.ndarray,
-    ref: np.ndarray,
-    mask: np.ndarray,
-    *,
-    return_smoothed: bool = False,
-) -> tuple[float, float, float] | tuple[tuple[float, float, float], np.ndarray]:
-    sigmas = (0.5, 0.8, 1.0, 1.4, 2.0)
-    miss = ~np.asarray(mask, dtype=bool)
-    has_miss = bool(miss.any())
+def select_gauss_sigma_on_val(
+    val_i0s: list[np.ndarray],
+    val_refs: list[np.ndarray],
+    val_masks: list[np.ndarray],
+) -> dict[str, Any]:
+    """Select the I0+Gaussian null-baseline sigma strictly on validation folds.
 
-    def _eval_one(sigma: float) -> tuple[float, tuple[float, float, float], np.ndarray]:
-        sig_t = (sigma, sigma, sigma)
-        pred = gaussian_smooth_baseline(i0, sig_t)
-        if has_miss:
-            diff = pred[miss] - ref[miss]
-            mse = float(np.mean(diff * diff, dtype=np.float64))
-        else:
-            diff = pred - ref
-            mse = float(np.mean(diff * diff, dtype=np.float64))
-        return mse, sig_t, pred
+    P0-3 fix: this function accepts only validation-side inputs; test references
+    cannot be passed in, and no test volume participates in sigma selection.
+    """
+    if not val_i0s or len(val_i0s) != len(val_refs) or len(val_i0s) != len(val_masks):
+        raise ValueError("val_i0s, val_refs, and val_masks must be non-empty and of equal length")
+    fit = fit_gaussian_null_sigma(
+        val_i0s,
+        val_refs,
+        mask_list=val_masks,
+        sigma_z_grid=GAUSS_SIGMA_Z_GRID,
+        sigma_xy_grid=GAUSS_SIGMA_XY_GRID,
+        missing_only=True,
+    )
+    return {
+        "gauss_sigma": tuple(float(s) for s in fit["sigma"]),
+        "gauss_val_mse": float(fit["val_mse"]),
+        "gauss_val_psnr": float(fit["val_psnr"]),
+        "gauss_selection_split": GAUSS_SELECTION_SPLIT,
+        "gauss_sigma_grid": [
+            [float(sz), float(sxy), float(sxy)]
+            for sz in GAUSS_SIGMA_Z_GRID
+            for sxy in GAUSS_SIGMA_XY_GRID
+        ],
+        "gauss_n_val": len(val_i0s),
+    }
 
-    with ThreadPoolExecutor(max_workers=len(sigmas)) as ex:
-        candidates = list(ex.map(_eval_one, sigmas))
-    _, best_sigma, best_pred = min(candidates, key=lambda item: item[0])
-    if return_smoothed:
-        return best_sigma, best_pred
-    return best_sigma
+
+def gaussian_baseline_from_i0(i0: np.ndarray, sigma: tuple[float, float, float]) -> np.ndarray:
+    """Apply the fold-selected Gaussian smoothing to test ``i0`` only (never reads test ref)."""
+    return gaussian_smooth_baseline(i0, tuple(float(s) for s in sigma))
 
 
 def _infer_one(
@@ -304,6 +320,7 @@ def evaluate_dataset(
     split = json.loads(split_path.read_text(encoding="utf-8"))
     by_id = {str(r["sample_id"]): r for r in records}
     fold_rows: list[dict[str, Any]] = []
+    fold_gauss_meta: dict[int, dict[str, Any]] = {}
     pattern = "staggered_yz" if name == "dryad_3p" else "staggered_yz"
     spec = SamplingSpecV2(axes="ZYX", pattern=pattern, ky=2, kz=2)
     window_d, overlap_d = ((32, 8) if name == "dryad_3p" else (16, 4))
@@ -356,6 +373,17 @@ def evaluate_dataset(
                 )
                 for val_item in val_items
             ]
+            # P0-3: fit the Gaussian null baseline once per fold using only
+            # validation I0 vs validation reference; test references are never read.
+            gauss_sel = select_gauss_sigma_on_val(
+                [v_inp["i0"] for v_inp in val_inputs],
+                [np.asarray(val_item["image"], dtype=np.float32) for val_item in val_items],
+                [v_inp["mask"] for v_inp in val_inputs],
+            )
+            gauss_sel["val_sample_ids"] = [str(val_rec["sample_id"]) for val_rec in val_recs]
+            fold_gauss_meta[fold_id] = dict(gauss_sel)
+            fold_gauss_sigma = list(gauss_sel["gauss_sigma"])
+            gauss_sigma_tuple = tuple(float(s) for s in gauss_sel["gauss_sigma"])
             arm_calib: dict[str, Any] = {}
             arm_cal_data: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
             for arm, models in arm_models.items():
@@ -395,7 +423,7 @@ def evaluate_dataset(
                 _, ref_mask = segment_reference_anchored(ref, ref, gt_mask=item.get("gt_mask"))
                 test_inputs = _prepare_sparse_inputs(ref, spec, voxel_um)
                 i0 = test_inputs["i0"]
-                _, i0_gauss = _choose_gauss_sigma(i0, ref, test_inputs["mask"], return_smoothed=True)
+                i0_gauss = gaussian_baseline_from_i0(i0, gauss_sigma_tuple)
                 cnr_geom = _precompute_structural_cnr_geometry(ref_mask)
                 cnr_base = {
                     "dense": _structural_cnr(ref, ref_mask, voxel_um=voxel_um, precomputed=cnr_geom),
@@ -412,15 +440,72 @@ def evaluate_dataset(
                     calib = arm_calib.get(arm)
                     if calib is None:
                         continue
-                    lo, hi, _ = predict_mondrian_interval(pred["mu"], pred["var"], calib)
-                    picp90 = float(np.mean((ref >= lo) & (ref <= hi)))
-                    del lo, hi
+                    # P0-2: one Mondrian interval map -> one hit map -> all stratifications.
+                    strat = stratify_interval_coverage(
+                        pred["mu"], pred["var"], ref, ref_mask, calib,
+                        obs_mask=test_inputs["mask"],
+                    )
+                    picp90 = float(strat["picp"])
+                    fg_picp90 = float(strat["stratifications"]["ref"]["fg"]["picp"])
+                    bg_picp90 = float(strat["stratifications"]["ref"]["bg"]["picp"])
+                    mondrian_fg_picp90 = float(strat["stratifications"]["mondrian"]["fg"]["picp"])
+                    mondrian_bg_picp90 = float(strat["stratifications"]["mondrian"]["bg"]["picp"])
+                    # Guarded weighted reconstruction (tolerance 1e-9) for each stratification.
+                    for strat_name, groups in strat["stratifications"].items():
+                        denom = sum(int(g["n_total"]) for g in groups.values())
+                        weighted = sum(int(g["n_total"]) * float(g["picp"]) for g in groups.values() if g["n_total"] > 0) / denom
+                        assert abs(picp90 - weighted) <= 1e-9, (
+                            f"{name}/{item['sample_id']}/{arm}: {strat_name} weighted PICP mismatch"
+                        )
                     unc_fg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.fg, mask=ref_mask)
                     unc_bg = evaluate_uncertainty_calibration(pred["mu"], pred["var"], ref, calib=calib.bg, mask=~ref_mask)
-                    unc = {"fg": unc_fg, "bg": unc_bg, "fg_picp": unc_fg["picp"], "bg_picp": unc_bg["picp"], "fg_ece": unc_fg["ece"], "bg_ece": unc_bg["ece"]}
+                    unc = {
+                        "fg": unc_fg,
+                        "bg": unc_bg,
+                        "fg_picp": fg_picp90,
+                        "bg_picp": bg_picp90,
+                        "fg_picp90": fg_picp90,
+                        "bg_picp90": bg_picp90,
+                        "fg_ece": unc_fg["ece"],
+                        "bg_ece": unc_bg["ece"],
+                        "picp": picp90,
+                        "mean_interval_width": strat["global"]["mean_width"],
+                        "global": strat["global"],
+                        "stratifications": strat["stratifications"],
+                        "weighted_identity_max_err": strat["weighted_identity_max_err"],
+                    }
                     cal_mu, cal_var, cal_target = arm_cal_data[arm]
                     coverage = evaluate_coverage_grid(pred["mu"], pred["var"], ref, calibration_pred_mean=cal_mu, calibration_pred_var=cal_var, calibration_target=cal_target)
-                    rows.append({"dataset": name, "fold": fold_id, "sample_id": item["sample_id"], "arm": arm, "cnr": arm_cnr, "coverage": coverage, "picp90": picp90, "fg_ece": float(unc["fg_ece"]), "bg_ece": float(unc["bg_ece"]), "fg_picp90": float(unc["fg_picp"]), "bg_picp90": float(unc["bg_picp"]), "uncertainty": unc, "calibration": calib.to_dict()})
+                    rows.append({
+                        "dataset": name,
+                        "fold": fold_id,
+                        "sample_id": item["sample_id"],
+                        "arm": arm,
+                        "cnr": arm_cnr,
+                        "coverage": coverage,
+                        "picp90": picp90,
+                        "fg_ece": float(unc["fg_ece"]),
+                        "bg_ece": float(unc["bg_ece"]),
+                        "fg_picp90": fg_picp90,
+                        "bg_picp90": bg_picp90,
+                        "mondrian_fg_picp90": mondrian_fg_picp90,
+                        "mondrian_bg_picp90": mondrian_bg_picp90,
+                        "picp_stratified": {
+                            "global": strat["global"],
+                            "stratifications": strat["stratifications"],
+                            "weighted_identity_max_err": strat["weighted_identity_max_err"],
+                        },
+                        "interval_width": {
+                            "mean": strat["global"]["mean_width"],
+                            "median": strat["global"]["median_width"],
+                            "p90": strat["global"]["p90_width"],
+                        },
+                        "uncertainty": unc,
+                        "calibration": calib.to_dict(),
+                        "gauss_sigma": gauss_sigma_tuple,
+                        "fold_gauss_sigma": fold_gauss_sigma,
+                        "gauss_selection_split": GAUSS_SELECTION_SPLIT,
+                    })
                 print(
                     f"[{name}] fold {fold_id} test {idx_item}/{len(test_items)} ({item['sample_id']}, shape={tuple(ref.shape)}): {time.perf_counter() - t_vol:.1f}s",
                     flush=True,
@@ -442,8 +527,41 @@ def evaluate_dataset(
     for arm in sorted({str(r["arm"]) for r in fold_rows}):
         ar = [r for r in fold_rows if r["arm"] == arm]
         if ar:
-            summaries[arm] = {"n": len(ar), "picp90": float(np.mean([r["picp90"] for r in ar])), "cnr": {k: _mean_dict([r["cnr"][k] for r in ar], ("cnr_vessel_bg", "cnr_vessel_pool")) for k in ("dense", "i0_staggered", "i0_gauss", "model")}}
-    return {"dataset": name, "arms": summaries, "rows": fold_rows}
+            summaries[arm] = {
+                "n": len(ar),
+                "picp90": float(np.mean([r["picp90"] for r in ar])),
+                "fg_picp90": float(np.nanmean([r["fg_picp90"] for r in ar])),
+                "bg_picp90": float(np.nanmean([r["bg_picp90"] for r in ar])),
+                "mondrian_fg_picp90": float(np.nanmean([r["mondrian_fg_picp90"] for r in ar])),
+                "mondrian_bg_picp90": float(np.nanmean([r["mondrian_bg_picp90"] for r in ar])),
+                "interval_width_mean": float(np.nanmean([r["interval_width"]["mean"] for r in ar])),
+                "interval_width_median": float(np.nanmean([r["interval_width"]["median"] for r in ar])),
+                "interval_width_p90": float(np.nanmean([r["interval_width"]["p90"] for r in ar])),
+                "gauss_selection_split": GAUSS_SELECTION_SPLIT,
+                "fold_gauss_sigma": {str(r["fold"]): list(r["fold_gauss_sigma"]) for r in ar},
+                "cnr": {k: _mean_dict([r["cnr"][k] for r in ar], ("cnr_vessel_bg", "cnr_vessel_pool")) for k in ("dense", "i0_staggered", "i0_gauss", "model")},
+            }
+    fold_gauss_sigma_summary = {
+        str(fold_id): {
+            "fold": fold_id,
+            "gauss_sigma": list(meta["gauss_sigma"]),
+            "fold_gauss_sigma": list(meta["gauss_sigma"]),
+            "gauss_selection_split": meta["gauss_selection_split"],
+            "gauss_sigma_grid": meta["gauss_sigma_grid"],
+            "val_sample_ids": meta["val_sample_ids"],
+            "gauss_n_val": meta["gauss_n_val"],
+            "gauss_val_mse": meta["gauss_val_mse"],
+            "gauss_val_psnr": meta["gauss_val_psnr"],
+        }
+        for fold_id, meta in sorted(fold_gauss_meta.items())
+    }
+    return {
+        "dataset": name,
+        "arms": summaries,
+        "rows": fold_rows,
+        "gauss_selection_split": GAUSS_SELECTION_SPLIT,
+        "fold_gauss_sigma": fold_gauss_sigma_summary,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -481,19 +599,56 @@ def main(argv: list[str] | None = None) -> int:
     all_rows = [row for ds in datasets for row in ds.get("rows", [])]
     if all_rows:
         _plot_cnr(all_rows, fig_dir / "fig_phase1_vessel_cnr.png", "Phase 1 reference-anchored vessel CNR")
-    result = {"schema": "spur_mpm_v2_phase1_cnr_r2_closure_v1", "zero_retraining": True, "weights_dtype": "float32", "datasets": datasets, "coverage_grid": [1.0, 0.95, 0.90, 0.85, 0.80], "trivial_risk_at_90": "reported by evaluate_coverage_grid"}
+    result = {
+        "schema": "spur_mpm_v2_phase1_cnr_r2_closure_v2",
+        "zero_retraining": True,
+        "weights_dtype": "float32",
+        "datasets": datasets,
+        "coverage_grid": [1.0, 0.95, 0.90, 0.85, 0.80],
+        "trivial_risk_at_90": "reported by evaluate_coverage_grid",
+        "gauss_selection_split": GAUSS_SELECTION_SPLIT,
+        "picp_stratification": "single Mondrian interval map -> one hit map -> weighted-consistent ref/mondrian/obs partitions",
+    }
     save_json(out_json, result)
-    lines = ["# Phase 1 CNR and R2-04/R2-05 closure", "", "Zero retraining; existing frozen checkpoints only. All ROI masks are reference/GT-defined.", ""]
+    lines = [
+        "# Phase 1 CNR and R2-04/R2-05 closure",
+        "",
+        "Zero retraining; existing frozen checkpoints only. All ROI masks are reference/GT-defined.",
+        "P0-2: global, reference FG/BG, Mondrian predicted-brightness FG/BG, and observed/missing PICP all come from the same interval hit map, so each stratification reconstructs the global coverage by denominator-weighted mean; width (mean/median/P90) is reported alongside.",
+        f"P0-3: `I0 + opt Gauss` sigma is selected once per fold on validation volumes only (`gauss_selection_split={GAUSS_SELECTION_SPLIT}`); no test reference is used for Gaussian parameter selection.",
+        "",
+    ]
     for ds in datasets:
         lines.append(f"## {ds['dataset']}")
+        fold_gauss = ds.get("fold_gauss_sigma", {})
+        if fold_gauss:
+            lines.append(
+                "- Fold validation-selected Gaussian sigma (`sigma_z, sigma_xy, sigma_xy`, selection split `val`): "
+                + "; ".join(
+                    f"fold {info['fold']}={tuple(round(float(s), 3) for s in info['gauss_sigma'])} "
+                    f"(val n={info['gauss_n_val']}, val PSNR={info['gauss_val_psnr']:.2f})"
+                    for info in fold_gauss.values()
+                )
+            )
         for arm, row in ds["arms"].items():
             arm_rows = [r for r in ds.get("rows", []) if r.get("arm") == arm]
             mean_metric = lambda key: float(np.nanmean([float(r.get(key, np.nan)) for r in arm_rows])) if arm_rows else float("nan")
             lines.append(
                 f"- `{arm}`: n={row['n']}, PICP@90={row['picp90']:.4f}, "
                 f"FG-PICP@90={mean_metric('fg_picp90'):.4f}, BG-PICP@90={mean_metric('bg_picp90'):.4f}, "
+                f"Mondrian-FG={mean_metric('mondrian_fg_picp90'):.4f}, Mondrian-BG={mean_metric('mondrian_bg_picp90'):.4f}, "
+                f"width mean/median/P90={row['interval_width_mean']:.4f}/{row['interval_width_median']:.4f}/{row['interval_width_p90']:.4f}, "
                 f"FG-ECE={mean_metric('fg_ece'):.4f}, BG-ECE={mean_metric('bg_ece'):.4f}"
             )
+            obs_stats = {}
+            for r in arm_rows:
+                for name, val in r.get("picp_stratified", {}).get("stratifications", {}).get("obs", {}).items():
+                    obs_stats.setdefault(name, []).append(float(val["picp"]))
+            if obs_stats:
+                lines.append(
+                    "  - observed/missing PICP@90: "
+                    + ", ".join(f"{k}={float(np.nanmean(v)):.4f}" for k, v in sorted(obs_stats.items()))
+                )
             for k, vals in row["cnr"].items():
                 lines.append(f"  - {k}: vessel-bg={vals['cnr_vessel_bg']:.4f}±{vals['cnr_vessel_bg_std']:.4f}; vessel-pool={vals['cnr_vessel_pool']:.4f}±{vals['cnr_vessel_pool_std']:.4f}")
             # Preserve the depth-stratified CNR already computed in JSON, rather
@@ -519,8 +674,8 @@ def main(argv: list[str] | None = None) -> int:
             report_path.write_text(
                 existing.rstrip() + "\n\n" + marker + "\n\n"
                 "This addendum is a zero-retraining post-processing evaluation. "
-                "Vessel CNR is reported for the expert/reference-defined ROI and is always paired with `Dense Ref` and `I0 + opt Gauss`; no predicted output is used for ROI selection. "
-                "Conformal FG/BG membership is defined by reconstructed mean $\\hat\\mu$ and is reported separately from GT-stratified diagnostics. "
+                "Vessel CNR is reported for the expert/reference-defined ROI and is always paired with `Dense Ref` and `I0 + opt Gauss` (sigma selected on training-internal validation folds only, never on test references); no predicted output is used for ROI selection. "
+                "Conformal FG/BG membership is defined by reconstructed mean $\\hat\\mu$; a single interval hit map is stratified by both the Mondrian partition and GT/reference mask (plus observed/missing), with per-group hit counts and denominators satisfying the weighted global coverage identity. "
                 "Coverage is evaluated on the complete 100/95/90/85/80% grid, including `trivial_risk_at_90`.\n",
                 encoding="utf-8",
             )

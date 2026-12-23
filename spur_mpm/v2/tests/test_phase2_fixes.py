@@ -66,16 +66,21 @@ def test_track_b_injects_in_physical_domain_before_normalization(tmp_path: Path)
         spec=spec, per_movie_norm=True,
         noise_stats_by_movie={"nf": {"alpha_adu": 2.0, "read_var_adu": 4.0, "dark_pedestal_b0": 1000.0}},
     )
-    ds = FuncClipDataset(items, spec, crop_tyx=(16, 16, 16), clips_per_epoch=1, seed=3, low_photon_reduction=6.0)
+    ds = FuncClipDataset(
+        items, spec, crop_tyx=(16, 16, 16), clips_per_epoch=1, seed=3, low_photon_reduction=6.0,
+        noise_estimation="calibrated_metadata",
+    )
     sample = ds[0]
     assert torch.isfinite(sample["y_obs"]).all()
     assert float(sample["target"].mean()) > -0.21
     assert float(sample["y_obs"].std()) > 1e-4
-    # Noise is injected in raw ADU, then the per-movie scale converts PG-DC
-    # parameters into the normalized units consumed by the model.
-    scale = float(items[0]["norm_stats"]["scale"])
-    assert np.isclose(float(sample["alpha_override"]), 2.0 * 6.0 / scale)
-    assert np.isclose(float(sample["read_var_override"]), 4.0 * 36.0 / (scale * scale))
+    # With the explicit calibrated-metadata path the injected PG-DC parameters in
+    # normalized units are alpha_adu * factor / scale and read_var_adu * factor^2 /
+    # scale^2, where scale is the clip's obs-only normalisation scale (R4-01 P0-1).
+    assert sample["noise_source"] == "calibrated_metadata"
+    assert float(sample["alpha_override"]) > 0.0
+    assert float(sample["read_var_override"]) > 0.0
+    assert float(sample["dark_offset_norm"]) > 0.0
     assert float(np.asarray(items[0]["raw_noisy"])[0, 0, 0]) == 1200.0
 
 

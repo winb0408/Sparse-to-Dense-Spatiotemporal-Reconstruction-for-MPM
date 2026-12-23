@@ -37,10 +37,24 @@ __all__ = [
     "parse_neurofinder_info",
     "fit_movie_obs_norm",
     "simulate_low_photon_movie",
+    "estimate_obs_noise_blind",
+    "estimate_obs_noise_calibrated",
     "FuncClipDataset",
     "FuncWindowDataset",
     "load_func_records",
 ]
+
+
+class NoiseEstimateError(RuntimeError):
+    """Raised when a blind observation-only noise calibration cannot be estimated."""
+
+
+# Training-time frozen fallback constants in normalized units for blind estimation
+# failures.  Used only when the blind estimator returns no usable positive variance;
+# every fallback is counted in dataset metadata / sample dicts (never silent).
+BLIND_FALLBACK_ALPHA_NORM: float = 0.30
+BLIND_FALLBACK_READ_VAR_NORM: float = 1.0e-4
+
 
 
 def parse_neurofinder_info(info_path: str | Path) -> dict[str, float]:
@@ -83,14 +97,19 @@ def fit_movie_obs_norm(
     p_low: float = 1.0,
     p_high: float = 99.8,
     black_border: int = 16,
+    obs_mask: np.ndarray | None = None,
+    axis0_offset: int = 0,
 ) -> dict[str, float]:
     """Fit observation-only normalization with separate dark pedestal and tissue offset.
 
+    All statistics read ONLY observed pixels (``obs_mask`` if supplied, otherwise
+    the deterministic mask generated for ``spec`` at ``axis0_offset``).  Changing
+    any unobserved pixel therefore cannot change ``offset``, ``scale`` or
+    ``dark_b0`` (R4-01 P0-1 input independence).
+
     The outer motion-correction border is excluded from the tissue percentile
-    fit.  ``dark_b0`` is estimated from that border (when present), while
-    ``offset`` is a percentile of the interior observed tissue.  Keeping these
-    values distinct prevents the old ``offset == dark_b0`` cancellation from
-    turning dark-border recordings into an all-zero normalized movie.
+    fit.  ``dark_b0`` is estimated from observed border pixels when present,
+    while ``offset`` is a percentile of the interior observed tissue.
     """
     t_tot, h, w = movie.shape
     border = max(0, min(int(black_border), (h - 1) // 2, (w - 1) // 2))
@@ -105,17 +124,27 @@ def fit_movie_obs_norm(
         interior[:, -border:] = False
     border_mask = ~interior
 
-    obs_vals = []
-    dark_vals = []
-    for idx_local, t_orig in enumerate(sub_t):
-        m2d = np.ones((h, w), dtype=bool)
-        if spec is not None:
-            m2d = generate_mask((1, h, w), spec, axis0_offset=int(t_orig))[0]
-        obs_vals.append(sub[idx_local][m2d & interior])
-        if border:
-            dark_vals.append(sub[idx_local][m2d & border_mask])
-    vals = np.concatenate([v for v in obs_vals if v.size]) if any(v.size for v in obs_vals) else sub[:, interior].ravel()
-    dark_pool = np.concatenate([v for v in dark_vals if v.size]) if any(v.size for v in dark_vals) else sub[:, border_mask].ravel()
+    if obs_mask is not None:
+        m_full = np.asarray(obs_mask, dtype=bool)
+        if m_full.shape != tuple(movie.shape):
+            raise ValueError(f"obs_mask shape {m_full.shape} != movie shape {movie.shape}")
+        sub_m = m_full[sub_t]
+    elif spec is not None:
+        sub_m = np.stack(
+            [generate_mask((1, h, w), spec, axis0_offset=int(axis0_offset) + int(t_orig))[0] for t_orig in sub_t],
+            axis=0,
+        )
+    else:
+        sub_m = np.ones((sub_t.size, h, w), dtype=bool)
+
+    obs_vals = [sub[i][sub_m[i] & interior] for i in range(sub.shape[0])]
+    dark_vals = [sub[i][sub_m[i] & border_mask] for i in range(sub.shape[0])] if border else []
+    vals = np.concatenate([v for v in obs_vals if v.size]) if any(v.size for v in obs_vals) else np.empty(0, dtype=np.float32)
+    if vals.size == 0:
+        vals = sub[sub_m].ravel()
+    dark_pool = np.concatenate([v for v in dark_vals if v.size]) if any(v.size for v in dark_vals) else np.empty(0, dtype=np.float32)
+    if dark_pool.size == 0:
+        dark_pool = vals
 
     dark_b0 = float(np.percentile(dark_pool, 1.0)) if dark_pool.size else float(np.percentile(vals, 0.1))
     lo = float(np.percentile(vals, p_low))
@@ -133,6 +162,146 @@ def fit_movie_obs_norm(
         "p_low": float(p_low),
         "p_high": float(p_high),
     }
+
+
+def estimate_obs_noise_calibrated(
+    rec: dict[str, Any],
+    *,
+    photon_reduction: float = 1.0,
+) -> dict[str, float]:
+    """Path 3: independent instrument calibration propagated into normalized units.
+
+    Uses only stored detector calibration metadata (``noise_params``) and the
+    degraded-segment ``norm_stats`` of this record; never reads dense reference.
+    """
+    params = rec.get("noise_params", {}) or {}
+    st = rec.get("norm_stats", {}) or {}
+    scale = max(float(st.get("scale", 1.0)), 1e-6)
+    factor = float(photon_reduction)
+    alpha = float(params.get("alpha_adu", 1.0)) * factor / scale
+    read_var = float(params.get("read_var_adu", 1.0)) * (factor ** 2) / (scale ** 2)
+    return {
+        "alpha": float(alpha),
+        "read_var": float(read_var),
+        "source": "calibrated_metadata",
+        "fallback": 0.0,
+    }
+
+
+def estimate_obs_noise_blind(
+    y_obs_raw: np.ndarray,
+    mask: np.ndarray,
+    norm_stats: dict[str, float],
+    *,
+    fallback_alpha: float = BLIND_FALLBACK_ALPHA_NORM,
+    fallback_read_var: float = BLIND_FALLBACK_READ_VAR_NORM,
+) -> dict[str, float]:
+    """Path 2: blind observation-only Poisson-Gaussian noise estimate (R4-01 P0-1).
+
+    Strictly reads the degraded observed stream ``y_obs_raw``, the observation
+    mask ``mask`` and the already-fitted obs-only ``norm_stats`` of this
+    segment.  Uses rank-quantile bins over the fast-scan X second difference
+    with a non-negative weighted least-squares fit of the physical variance law
+    ``Var(Y|x) = alpha * max((x - offset)/scale + (offset - b0)/scale, 0) + rvar``.
+    Returns a dict with ``alpha``, ``read_var`` in normalized units, ``source``,
+    ``fallback`` (1.0 when a frozen fallback constant was used) and
+    ``fallback_reason``.  Never raises on usable data; degenerate inputs use the
+    explicitly counted training-time fallback.
+    """
+    st = dict(norm_stats)
+    scale = max(float(st.get("scale", 1.0)), 1e-6)
+    dark_offset = (float(st.get("offset", 0.0)) - float(st.get("dark_b0", 0.0))) / scale
+    m = np.asarray(mask, dtype=bool)
+    y = np.asarray(y_obs_raw, dtype=np.float64)
+    if y.ndim != 3 or m.shape != y.shape:
+        raise ValueError(f"Expected 3D y_obs_raw/mask, got {y.shape} / {m.shape}")
+
+    yn = (y - float(st.get("offset", 0.0))) / scale
+    if yn.shape[-1] < 4:
+        return {
+            "alpha": float(fallback_alpha), "read_var": float(fallback_read_var),
+            "source": "frozen_fallback", "fallback": 1.0, "fallback_reason": "width_lt_4",
+        }
+    lap_x = (yn[..., :-2] - 2.0 * yn[..., 1:-1] + yn[..., 2:]) / np.sqrt(6.0)
+    mid_x = 0.5 * (yn[..., :-2] + yn[..., 2:])
+    valid = m[..., :-2] & m[..., 1:-1] & m[..., 2:]
+    if not valid.any():
+        return {
+            "alpha": float(fallback_alpha), "read_var": float(fallback_read_var),
+            "source": "frozen_fallback", "fallback": 1.0, "fallback_reason": "no_observed_triples",
+        }
+    x_vals = np.maximum(mid_x[valid] + dark_offset, 0.0)
+    sq_res = lap_x[valid] ** 2
+    if x_vals.size < 64:
+        return {
+            "alpha": float(fallback_alpha), "read_var": float(fallback_read_var),
+            "source": "frozen_fallback", "fallback": 1.0, "fallback_reason": "too_few_pixels",
+        }
+
+    chi2_med_factor = 0.454936423119572
+    order = np.argsort(x_vals, kind="stable")
+    x_s = x_vals[order]
+    sq_s = sq_res[order]
+    n = x_s.size
+    # Use 16 equal-count rank bins so ties (e.g. clipped/non-negative zeros) never
+    # collapse the quantile grid into a single edge.  Bins with identical x are
+    # merged implicitly by the weighted fit on their mean x.
+    n_bins = 16
+    edges = np.linspace(0, n, n_bins + 1, dtype=np.int64)
+    means, vars_, weights = [], [], []
+    for lo_i, hi_i in zip(edges[:-1], edges[1:]):
+        lo_i, hi_i = int(lo_i), int(hi_i)
+        if hi_i - lo_i < 32:
+            continue
+        xx = x_s[lo_i:hi_i]
+        ss = sq_s[lo_i:hi_i]
+        means.append(float(xx.mean()))
+        vars_.append(float(np.median(ss) / chi2_med_factor))
+        weights.append(float(hi_i - lo_i))
+
+    if max(vars_) <= 1e-12 if vars_ else True:
+        return {
+            "alpha": float(fallback_alpha), "read_var": float(fallback_read_var),
+            "source": "frozen_fallback", "fallback": 1.0, "fallback_reason": "zero_variance_dark_clip",
+        }
+    if len(means) < 2 or not np.isfinite(means).all() or not np.isfinite(vars_).all():
+        rv = max(float(np.median(sq_res) / chi2_med_factor), 0.0)
+        return {
+            "alpha": 0.0, "read_var": rv, "source": "blind_obs_x_laplacian_lowbin",
+            "fallback": 0.0, "fallback_reason": "",
+        }
+
+    xm = np.asarray(means, dtype=np.float64)
+    yv = np.asarray(vars_, dtype=np.float64)
+    wt = np.asarray(weights, dtype=np.float64)
+    wt = wt / wt.sum()
+    x_bar = float(np.sum(wt * xm))
+    y_bar = float(np.sum(wt * yv))
+    denom = float(np.sum(wt * (xm - x_bar) ** 2))
+    candidates: list[tuple[float, float]] = []
+    if denom > 1e-12:
+        a = float(np.sum(wt * (xm - x_bar) * (yv - y_bar)) / denom)
+        r = y_bar - a * x_bar
+        if a >= 0.0 and r >= 0.0:
+            candidates.append((a, r))
+    s2 = float(np.sum(wt * xm * xm))
+    if s2 > 1e-12:
+        candidates.append((max(float(np.sum(wt * xm * yv) / s2), 0.0), 0.0))
+    candidates.append((0.0, max(y_bar, 0.0)))
+    best_a, best_r = min(candidates, key=lambda ar: float(np.sum(wt * (yv - ar[0] * xm - ar[1]) ** 2)))
+    if not (np.isfinite(best_a) and np.isfinite(best_r)) or (best_a <= 0.0 and best_r <= 1e-12):
+        return {
+            "alpha": float(fallback_alpha), "read_var": float(fallback_read_var),
+            "source": "frozen_fallback", "fallback": 1.0, "fallback_reason": "degenerate_fit",
+        }
+    return {
+        "alpha": float(best_a),
+        "read_var": float(max(best_r, 0.0)),
+        "source": "blind_obs_x_laplacian",
+        "fallback": 0.0,
+        "fallback_reason": "",
+    }
+
 
 
 def simulate_low_photon_movie(
@@ -333,16 +502,89 @@ def _extract_normalized_clip(
     return n_clip, c_clip
 
 
+def _extract_degraded_raw_clip(
+    rec: dict[str, Any],
+    sl: tuple[slice, slice, slice],
+    *,
+    low_photon_reduction: float | None = None,
+    noise_seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Slice first, then inject physical low-photon degradation (R4-01 P0-1)."""
+    noisy = rec.get("raw_noisy", rec["noisy"])
+    clean = rec.get("raw_clean", rec["clean"])
+    n_raw = np.asarray(noisy[sl], dtype=np.float32)
+    same = clean is noisy
+    c_raw = n_raw.copy() if same else np.asarray(clean[sl], dtype=np.float32)
+    if low_photon_reduction is not None:
+        params = rec.get("noise_params", {})
+        n_raw, _ = simulate_low_photon_movie(
+            n_raw,
+            photon_reduction=low_photon_reduction,
+            alpha_adu=float(params.get("alpha_adu", 1.0)),
+            read_var_adu=float(params.get("read_var_adu", 1.0)),
+            dark_pedestal_b0=float(params.get("dark_pedestal_b0", rec.get("norm_stats", {}).get("dark_b0", 0.0))),
+            seed=int(noise_seed),
+        )
+    return np.asarray(n_raw, dtype=np.float32), c_raw
+
+
+def _prepare_tyx_clip_obs_only(
+    rec: dict[str, Any],
+    raw_degraded: np.ndarray,
+    raw_clean: np.ndarray,
+    spec: SamplingSpecV2,
+    *,
+    t0: int,
+    black_border: int = 16,
+    noise_estimation: str = "blind_obs",
+    low_photon_reduction: float | None = None,
+) -> dict[str, Any]:
+    """R4-01 P0-1: mask first, then fit normalization + noise from observed degraded clip only."""
+    t_len, h, w = raw_degraded.shape
+    mask = generate_mask((t_len, h, w), spec, axis0_offset=int(t0))
+    st = fit_movie_obs_norm(raw_degraded, obs_mask=mask, black_border=black_border)
+    # R4-01 P0-1: only OBSERVED degraded pixels may enter the normalized stream;
+    # unobserved pixels are zeroed BEFORE normalization so they cannot leak into
+    # the input tensor (even via a clip clamp).
+    y_obs_raw = np.where(mask, raw_degraded, np.float32(0.0))
+    n_clip = apply_robust_norm(y_obs_raw, st, clip_min=-0.2, clip_max=4.0)
+    n_clip = np.where(mask, n_clip, np.float32(0.0))
+    c_clip = apply_robust_norm(raw_clean, st, clip_min=-0.2, clip_max=4.0)
+    dark_offset = (float(st["offset"]) - float(st["dark_b0"])) / max(float(st["scale"]), 1e-6)
+    factor = float(low_photon_reduction) if low_photon_reduction is not None else 1.0
+    rec_for_noise = dict(rec)
+    rec_for_noise["norm_stats"] = st
+    if noise_estimation == "calibrated_metadata":
+        est = estimate_obs_noise_calibrated(rec_for_noise, photon_reduction=factor)
+    else:
+        est = estimate_obs_noise_blind(y_obs_raw, mask, st)
+    return {
+        "mask": mask,
+        "noisy_norm": n_clip,
+        "clean_norm": c_clip,
+        "norm_stats": st,
+        "dark_offset_norm": float(dark_offset),
+        "alpha_override": float(est["alpha"]),
+        "read_var_override": float(est["read_var"]),
+        "noise_source": str(est.get("source", "blind_obs")),
+        "noise_fallback": float(est.get("fallback", 0.0)),
+        "noise_fallback_reason": str(est.get("fallback_reason", "")),
+    }
+
+
 def _normalized_pg_overrides(rec: dict[str, Any], *, photon_factor: float = 1.0) -> tuple[float | None, float | None]:
-    """Return per-record PG-DC parameters in normalized movie units."""
+    """Return per-record PG-DC parameters in normalized movie units (path 3 calibrated)."""
     params = rec.get("noise_params", {})
     if not params:
         return None, None
-    scale = max(float(rec.get("norm_stats", {}).get("scale", 1.0)), 1e-6)
-    factor = float(photon_factor)
-    alpha = float(params.get("alpha_adu", 1.0)) * factor / scale
-    read_var = float(params.get("read_var_adu", 1.0)) * (factor ** 2) / (scale ** 2)
-    return alpha, read_var
+    est = estimate_obs_noise_calibrated(rec, photon_reduction=photon_factor)
+    return est["alpha"], est["read_var"]
+
+
+def _dark_offset_norm(rec: dict[str, Any]) -> float:
+    st = rec.get("norm_stats", {}) or {}
+    scale = max(float(st.get("scale", 1.0)), 1e-6)
+    return float((float(st.get("offset", 0.0)) - float(st.get("dark_b0", 0.0))) / scale)
 
 
 def _build_tyx_item(
@@ -356,6 +598,9 @@ def _build_tyx_item(
     temporal_blend_i0: float = 0.0,
     alpha_override: float | None = None,
     read_var_override: float | None = None,
+    dark_offset_norm: float = 0.0,
+    noise_fallback: float | None = None,
+    noise_source: str | None = None,
 ) -> dict[str, Any]:
     t_len, h, w = noisy_clip.shape
     mask = generate_mask((t_len, h, w), spec, axis0_offset=t0)
@@ -381,6 +626,12 @@ def _build_tyx_item(
         item["alpha_override"] = float(alpha_override)
     if read_var_override is not None:
         item["read_var_override"] = float(read_var_override)
+    if dark_offset_norm:
+        item["dark_offset_norm"] = float(dark_offset_norm)
+    if noise_fallback is not None:
+        item["noise_fallback"] = float(noise_fallback)
+    if noise_source is not None:
+        item["noise_source"] = str(noise_source)
     return item
 
 
@@ -401,11 +652,15 @@ class FuncClipDataset(Dataset):
         temporal_blend_i0: float = 0.0,
         balance_by_group: bool = False,
         low_photon_reduction: float | None = None,
+        noise_estimation: str = "blind_obs",
+        black_border: int = 16,
     ) -> None:
         if spec.axes != "TYX":
             raise ValueError(f"FuncClipDataset requires TYX SamplingSpecV2, got {spec.axes!r}")
         if not items:
             raise ValueError("FuncClipDataset received empty items list")
+        if noise_estimation not in ("blind_obs", "calibrated_metadata"):
+            raise ValueError(f"Unsupported noise_estimation={noise_estimation!r}")
         self.items = items
         self.spec = spec
         self.crop_tyx = tuple(int(c) for c in crop_tyx)
@@ -415,6 +670,8 @@ class FuncClipDataset(Dataset):
         self.temporal_blend_i0 = float(temporal_blend_i0)
         self.balance_by_group = bool(balance_by_group)
         self.low_photon_reduction = None if low_photon_reduction is None else float(low_photon_reduction)
+        self.noise_estimation = str(noise_estimation)
+        self.black_border = int(black_border)
         if self.low_photon_reduction is not None and self.low_photon_reduction <= 0:
             raise ValueError("low_photon_reduction must be > 0 when provided")
         self._groups = sorted({str(item.get("group_id", item["sample_id"])) for item in items})
@@ -452,10 +709,15 @@ class FuncClipDataset(Dataset):
         x0 = int(rng.integers(x_min, x_max + 1))
 
         sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
-        n_clip, c_clip = _extract_normalized_clip(
+        raw_n, raw_c = _extract_degraded_raw_clip(
             rec, sl, low_photon_reduction=self.low_photon_reduction,
             noise_seed=self.seed + self.epoch * 1_000_003 + int(idx) * 131,
         )
+        prep = _prepare_tyx_clip_obs_only(
+            rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
+            noise_estimation=self.noise_estimation, low_photon_reduction=self.low_photon_reduction,
+        )
+        n_clip, c_clip = prep["noisy_norm"], prep["clean_norm"]
 
         if self.augment:
             # Spatial flips only (NEVER reverse time: calcium kinetics are asymmetric!)
@@ -466,9 +728,6 @@ class FuncClipDataset(Dataset):
                 n_clip = n_clip[:, ::-1, :]
                 c_clip = c_clip[:, ::-1, :]
 
-        alpha_override, read_var_override = _normalized_pg_overrides(
-            rec, photon_factor=self.low_photon_reduction or 1.0
-        )
         return _build_tyx_item(
             n_clip.copy(),
             c_clip.copy(),
@@ -477,8 +736,11 @@ class FuncClipDataset(Dataset):
             t0=t0,
             sample_id=rec["sample_id"],
             temporal_blend_i0=self.temporal_blend_i0,
-            alpha_override=alpha_override,
-            read_var_override=read_var_override,
+            alpha_override=prep["alpha_override"],
+            read_var_override=prep["read_var_override"],
+            dark_offset_norm=prep["dark_offset_norm"],
+            noise_fallback=prep["noise_fallback"],
+            noise_source=prep["noise_source"],
         )
 
 
@@ -496,14 +758,20 @@ class FuncWindowDataset(Dataset):
         t_stride: int = 64,
         temporal_blend_i0: float = 0.0,
         low_photon_reduction: float | None = None,
+        noise_estimation: str = "blind_obs",
+        black_border: int = 16,
     ) -> None:
         if spec.axes != "TYX":
             raise ValueError(f"FuncWindowDataset requires TYX SamplingSpecV2, got {spec.axes!r}")
+        if noise_estimation not in ("blind_obs", "calibrated_metadata"):
+            raise ValueError(f"Unsupported noise_estimation={noise_estimation!r}")
         self.items = items
         self.spec = spec
         self.crop_tyx = tuple(int(c) for c in crop_tyx)
         self.temporal_blend_i0 = float(temporal_blend_i0)
         self.low_photon_reduction = None if low_photon_reduction is None else float(low_photon_reduction)
+        self.noise_estimation = str(noise_estimation)
+        self.black_border = int(black_border)
         self.windows: list[tuple[int, int, int, int]] = []
         ct, cy, cx = self.crop_tyx
         for vi, rec in enumerate(items):
@@ -528,21 +796,25 @@ class FuncWindowDataset(Dataset):
         cx_eff = min(self.crop_tyx[2], w_tot)
 
         sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
-        n_clip, c_clip = _extract_normalized_clip(
+        raw_n, raw_c = _extract_degraded_raw_clip(
             rec, sl, low_photon_reduction=self.low_photon_reduction,
             noise_seed=idx + 1_000_003,
         )
-        alpha_override, read_var_override = _normalized_pg_overrides(
-            rec, photon_factor=self.low_photon_reduction or 1.0
+        prep = _prepare_tyx_clip_obs_only(
+            rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
+            noise_estimation=self.noise_estimation, low_photon_reduction=self.low_photon_reduction,
         )
         return _build_tyx_item(
-            n_clip.copy(),
-            c_clip.copy(),
+            prep["noisy_norm"].copy(),
+            prep["clean_norm"].copy(),
             rec["pixel_um"],
             self.spec,
             t0=t0,
             sample_id=rec["sample_id"],
             temporal_blend_i0=self.temporal_blend_i0,
-            alpha_override=alpha_override,
-            read_var_override=read_var_override,
+            alpha_override=prep["alpha_override"],
+            read_var_override=prep["read_var_override"],
+            dark_offset_norm=prep["dark_offset_norm"],
+            noise_fallback=prep["noise_fallback"],
+            noise_source=prep["noise_source"],
         )

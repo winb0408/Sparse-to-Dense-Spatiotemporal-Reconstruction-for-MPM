@@ -120,6 +120,7 @@ class ADReconFunc(nn.Module):
         cond: torch.Tensor | None = None,  # unused in TYX, accepted for uniform signature
         alpha_override: float | torch.Tensor | None = None,
         read_var_override: float | torch.Tensor | None = None,
+        dark_offset_norm: float | torch.Tensor = 0.0,
     ) -> dict[str, torch.Tensor]:
         """Forward pass on 5D functional movies ``(B, 1, T, Y, X)``."""
         del cond
@@ -161,6 +162,7 @@ class ADReconFunc(nn.Module):
             m,
             alpha_override=alpha_override,
             read_var_override=read_var_override,
+            dark_offset_norm=dark_offset_norm,
         )
         return {
             "mu": dc_out["mu"],
