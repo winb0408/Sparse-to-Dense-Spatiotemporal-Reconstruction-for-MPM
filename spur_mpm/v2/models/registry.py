@@ -49,6 +49,7 @@ def build_v2_model(cfg: dict[str, Any]) -> nn.Module:
             pg_read_var=float(mcfg.get("pg_read_var", 1e-4)),
             pg_learnable=bool(mcfg.get("pg_learnable", False)),
             dropout=float(mcfg.get("dropout", 0.0)),
+            bot2_type=str(mcfg.get("bot2_type", "resblock")),
         )
 
     if name == "ad_recon_func":

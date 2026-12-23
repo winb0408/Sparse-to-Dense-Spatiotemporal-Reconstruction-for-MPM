@@ -274,3 +274,129 @@ class AnatomyGatedSpatialAttention(nn.Module):
         else:
             agg = self._aggregate_3x3(anat, val)
         return feat + self.gamma * self.out_proj(agg)
+
+
+class LocalWindowAttentionBlock3D(nn.Module):
+    """R4-04 local 3D window-attention + conv hybrid bottleneck block.
+
+    Window size ``(dz, dy, dx) = (4, 8, 8)`` matches one full staggered-Z
+    phase cycle, letting thin vessel branches read complementary observations
+    across adjacent Z planes.  Relative position bias is learned per head.
+    Arbitrary / odd spatial shapes and shallow volumes (e.g. z=5) are supported
+    by zero padding to a multiple of the window size with a strict attention
+    mask so padded tokens never receive attention weight and positions outside
+    the original volume are zero at the output (parameters padded equally).
+    """
+
+    def __init__(
+        self,
+        channels: int,
+        *,
+        window: tuple[int, int, int] = (4, 8, 8),
+        num_heads: int = 4,
+        ffn_mult: int = 4,
+        dropout: float = 0.0,
+    ) -> None:
+        super().__init__()
+        c = int(channels)
+        if c % num_heads != 0:
+            raise ValueError(f"channels {c} must be divisible by num_heads {num_heads}")
+        self.channels = c
+        self.window = tuple(int(w) for w in window)
+        self.num_heads = int(num_heads)
+        self.dim_head = c // self.num_heads
+        wz, wy, wx = self.window
+
+        self.norm1 = nn.GroupNorm(pick_gn_groups(c), c)
+        self.qkv = nn.Conv3d(c, c * 3, kernel_size=1, bias=True)
+        self.proj = nn.Conv3d(c, c, kernel_size=1, bias=True)
+        # learnable relative position bias per head over offsets in {-w+1..w-1}
+        self.rel_pos_bias = nn.Parameter(
+            torch.zeros(self.num_heads, 2 * wz - 1, 2 * wy - 1, 2 * wx - 1)
+        )
+        # conv hybrid: depthwise 3x3x3 + pointwise 1x1 with GroupNorm
+        self.norm2 = nn.GroupNorm(pick_gn_groups(c), c)
+        self.conv_dw = nn.Conv3d(c, c, kernel_size=3, padding=1, groups=c, bias=False)
+        self.conv_pw = nn.Conv3d(c, c, kernel_size=1, bias=True)
+        # pointwise FFN
+        hid = int(c * ffn_mult)
+        self.norm3 = nn.GroupNorm(pick_gn_groups(c), c)
+        self.ffn1 = nn.Conv3d(c, hid, kernel_size=1, bias=True)
+        self.ffn2 = nn.Conv3d(hid, c, kernel_size=1, bias=True)
+        self.drop = nn.Dropout3d(dropout) if dropout > 0 else nn.Identity()
+        self.gamma_attn = nn.Parameter(torch.zeros(1))
+        self.gamma_conv = nn.Parameter(torch.zeros(1))
+        self.gamma_ffn = nn.Parameter(torch.zeros(1))
+        nn.init.zeros_(self.proj.weight)
+        nn.init.zeros_(self.proj.bias)
+        self._rel_index_cache: dict[tuple[int, int, int, str], torch.Tensor] = {}
+
+    def _rel_indices(self, wz: int, wy: int, wx: int, device: torch.device) -> torch.Tensor:
+        """Flattened relative-position index table (L, L) for tokens in a window."""
+        key = (wz, wy, wx, str(device))
+        if key in self._rel_index_cache:
+            return self._rel_index_cache[key]
+        zs, ys, xs = torch.meshgrid(torch.arange(wz), torch.arange(wy), torch.arange(wx), indexing="ij")
+        coords = torch.stack([zs, ys, xs], dim=-1).reshape(-1, 3)  # (L, 3)
+        rel = coords[:, None, :] - coords[None, :, :]  # (L, L, 3): query - key
+        rel_z = rel[..., 0].clamp(-(wz - 1), wz - 1) + (wz - 1)
+        rel_y = rel[..., 1].clamp(-(wy - 1), wy - 1) + (wy - 1)
+        rel_x = rel[..., 2].clamp(-(wx - 1), wx - 1) + (wx - 1)
+        idx = (rel_z * (2 * wy - 1) + rel_y) * (2 * wx - 1) + rel_x
+        self._rel_index_cache[key] = idx.to(device)
+        return self._rel_index_cache[key]
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if x.ndim != 5:
+            raise ValueError(f"Expected 5D (B,C,Z,Y,X), got {tuple(x.shape)}")
+        b, c, d, h, w = x.shape
+        wz, wy, wx = self.window
+        pz = (wz - d % wz) % wz
+        py = (wy - h % wy) % wy
+        px = (wx - w % wx) % wx
+        x_pad = F.pad(x, (0, px, 0, py, 0, pz), mode="constant", value=0.0)
+        dp, hp, wp = x_pad.shape[2:]
+        # valid mask on padded grid
+        valid = torch.zeros((1, 1, dp, hp, wp), device=x.device, dtype=x.dtype)
+        valid[:, :, :d, :h, :w] = 1.0
+
+        n_z, n_y, n_x = dp // wz, hp // wy, wp // wx
+        # qkv over padded grid
+        qkv = self.qkv(self.norm1(x_pad))  # (B, 3C, dp, hp, wp)
+        q, k, v = qkv.chunk(3, dim=1)
+        # reshape each to (B*n_win, heads, L, dim_head)
+        def _to_win(t: torch.Tensor) -> torch.Tensor:
+            t = t.reshape(b, self.num_heads, self.dim_head, n_z, wz, n_y, wy, n_x, wx)
+            # (B, heads, dim_head, nz, ny, nx, wz, wy, wx) -> (B*n, heads, L, dim_head)
+            t = t.permute(0, 3, 5, 7, 1, 4, 6, 8, 2).reshape(b * n_z * n_y * n_x, self.num_heads, wz * wy * wx, self.dim_head)
+            return t
+        qw, kw, vw = _to_win(q), _to_win(k), _to_win(v)
+        # valid tokens mask: (B*n_win, L)
+        vw_valid = valid[:, 0, :, :, :].reshape(1, n_z, wz, n_y, wy, n_x, wx).permute(0, 1, 3, 5, 2, 4, 6).reshape(
+            n_z * n_y * n_x, wz * wy * wx
+        ).to(device=x.device).bool()
+        vw_valid = vw_valid.repeat(b, 1)  # (B*n_win, L)
+        L = wz * wy * wx
+        scale = float(self.dim_head) ** -0.5
+        logits = torch.matmul(qw, kw.transpose(-1, -2)) * scale  # (Bn, H, L, L)
+        rel_idx = self._rel_indices(wz, wy, wx, x.device)  # (L,L)
+        bias = self.rel_pos_bias.reshape(self.num_heads, -1)  # (H, table)
+        rel_bias = bias[:, rel_idx]  # (H, L, L)
+        logits = logits + rel_bias.unsqueeze(0)
+        # strict mask: padded keys receive no attention weight
+        neg = torch.finfo(logits.dtype).min
+        logits = logits.masked_fill(~vw_valid[:, None, None, :], neg)
+        attn = torch.softmax(logits, dim=-1) * vw_valid[:, None, None, :].to(logits.dtype)
+        out = torch.matmul(attn, vw)  # (Bn, H, L, dim_head)
+        out = out * vw_valid[:, None, :, None].to(out.dtype)
+        out = out.reshape(b, n_z, n_y, n_x, self.num_heads, wz, wy, wx, self.dim_head)
+        out = out.permute(0, 4, 8, 1, 5, 2, 6, 3, 7).reshape(b, c, dp, hp, wp)
+        out = self.proj(out)[:, :, :d, :h, :w]
+
+        h_out = x + self.gamma_attn.to(x.dtype) * out
+        conv = self.conv_pw(self.conv_dw(self.norm2(h_out)))
+        conv = F.silu(conv)
+        h_out = h_out + self.gamma_conv.to(x.dtype) * conv
+        ffn = self.ffn2(F.silu(self.ffn1(self.norm3(h_out))))
+        h_out = h_out + self.gamma_ffn.to(x.dtype) * self.drop(ffn)
+        return h_out

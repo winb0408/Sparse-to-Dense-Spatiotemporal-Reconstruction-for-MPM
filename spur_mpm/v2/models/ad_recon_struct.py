@@ -21,6 +21,7 @@ import torch.nn.functional as F
 
 from spur_mpm.v2.models.blocks import (
     AnisoFactorizedResBlock,
+    LocalWindowAttentionBlock3D,
     pad_to_multiple_xy,
     pick_gn_groups,
     unpad_xy,
@@ -46,6 +47,7 @@ class ADReconStruct(nn.Module):
         pg_read_var: float = 1e-4,
         pg_learnable: bool = False,
         dropout: float = 0.0,
+        bot2_type: Literal["resblock", "window_attn"] = "resblock",
     ) -> None:
         super().__init__()
         c1 = int(base_channels)
@@ -62,7 +64,15 @@ class ADReconStruct(nn.Module):
 
         # Bottleneck
         self.bot1 = AnisoFactorizedResBlock(c3, c3, cond_dim=cond_dim, dropout=dropout)
-        self.bot2 = AnisoFactorizedResBlock(c3, c3, cond_dim=cond_dim, dropout=dropout)
+        self.bot2_type = str(bot2_type)
+        if bot2_type == "window_attn":
+            # R4-04: replace bot2 with local (4,8,8) 3D window attention + conv hybrid.
+            # Input features already carry anatomy/distance/mask; GT is never used.
+            self.bot2 = LocalWindowAttentionBlock3D(c3, window=(4, 8, 8), num_heads=4)
+        elif bot2_type == "resblock":
+            self.bot2 = AnisoFactorizedResBlock(c3, c3, cond_dim=cond_dim, dropout=dropout)
+        else:
+            raise ValueError(f"Unsupported bot2_type {bot2_type!r}; use 'resblock' or 'window_attn'")
 
         # Decoder
         self.dec2 = AnisoFactorizedResBlock(c3 + c2, c2, cond_dim=cond_dim, dropout=dropout)
@@ -121,7 +131,11 @@ class ADReconStruct(nn.Module):
         e1 = self.enc1(s0, cond)
         del s0
         e2 = self.enc2(self.down1(e1), cond)
-        bn = self.bot2(self.bot1(self.down2(e2), cond), cond)
+        b1 = self.bot1(self.down2(e2), cond)
+        if self.bot2_type == "window_attn":
+            bn = self.bot2(b1)
+        else:
+            bn = self.bot2(b1, cond)
 
         u2 = self._upsample_xy(bn, e2.shape[-2:]).to(dtype=e2.dtype)
         del bn
