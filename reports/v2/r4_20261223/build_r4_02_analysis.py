@@ -301,6 +301,32 @@ def main(argv=None):
                 f"{epr.get('val_precision', float('nan')):.3f} | {tf.get('precision', float('nan')):.3f} | "
                 f"{tf.get('recall', float('nan')):.3f} | {tf.get('f1', float('nan')):.3f} | {z3.get('f1', float('nan')):.3f} |"
             )
+    lines += [
+        "",
+        "## 新旧同臂差值（旧=全片、含 P0/P1 缺陷口径；新=[0,1600) 严格输入盲估口径；协议不同，仅作方向参考）",
+        "",
+        "| Factor | Arm | Metric | Old | New | New−Old |",
+        "|---|---|---|---:|---:|---:|",
+    ]
+    for fac, arms_d in deltas.items():
+        for arm, mets in arms_d.items():
+            for k, v in mets.items():
+                lines.append(f"| {fac} | `{arm}` | {k} | {v['old']:.4f} | {v['new']:.4f} | {v['delta']:+.4f} |")
+    lines += ["", "## 分层统计（新口径）", "",
+              "| Factor | Arm | bright F1 | dim F1 | low obs-row F1 | high obs-row F1 |",
+              "|---|---|---:|---:|---:|---:|"]
+    for fac, arms_d in strata_out.items():
+        for arm, v in arms_d.items():
+            lines.append(f"| {fac} | `{arm}` | {v['bright_f1']:.4f} | {v['dim_f1']:.4f} | "
+                         f"{v['low_obs_row_f1']:.4f} | {v['high_obs_row_f1']:.4f} |")
+    if cal_diff:
+        lines += ["", "## blind_obs vs calibrated_metadata（PG-DC 臂）", "",
+                  "| Sample\|Arm\|Factor | blind F1 | cal F1 | blind r | cal r | blind α | cal α |",
+                  "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+        for key, v in sorted(cal_diff.items()):
+            b, c = v["blind"], v["calibrated"]
+            lines.append(f"| {key} | {b['event_f1']:.4f} | {c['event_f1']:.4f} | {b['r']:.4f} | {c['r']:.4f} | "
+                         f"{b['alpha']:.4f} | {c['alpha']:.4f} |")
     Path(args.out_md).write_text("\n".join(lines) + "\n")
     print(f"wrote {args.out_json} {args.out_md} {args.out_csv} ({len(rows)} rows)")
 
