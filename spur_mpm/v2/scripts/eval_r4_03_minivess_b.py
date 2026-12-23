@@ -138,8 +138,6 @@ def main(argv=None):
         # per-voxel set status
         for arm, (spec, _) in ARMS.items():
             m = masks[arm]
-            x, _ = load_struct_records([], norm_stats=norm) if False else (None, None)  # no-op
-            # build prediction with model using normalized volume and mask (via infer_tiled_axis0 with precomputed? it generates its own mask)
             out = infer_tiled_axis0(
                 models[arm], ref, spec, device, window_d=args.window_z, overlap_d=args.overlap_z,
                 voxel_um=voxel_um, amp=True,
@@ -148,7 +146,7 @@ def main(argv=None):
             full_psnr = psnr_np(pred, ref, data_range=1.0)
             miss_psnr = psnr_masked(pred, ref, ~m)
             obs_psnr = psnr_masked(pred, ref, m)
-            common_psnr = psnr_masked(pred, ref, common_missing & (~m) if False else common_missing)
+            common_psnr = psnr_masked(pred, ref, common_missing)
             # uniquely missing for this arm: missing here and observed in at least one other arm
             uniquely_missing = (~m) & (masks["A_static_ky2kz2"] | masks["B_static_ky4kz1"] | masks["C_staggered_yz"])
             unique_psnr = psnr_masked(pred, ref, uniquely_missing)
