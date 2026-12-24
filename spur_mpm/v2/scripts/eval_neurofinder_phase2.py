@@ -77,6 +77,7 @@ ALL_ARMS: tuple[str, ...] = (
     "lp6x_ad_recon_pg_dc",
     "lp6x_ad_recon_hard_dc",
     "lp6x_ad_recon_no_dc",
+    "r4_05_mixed_ad_recon_pg_dc",
 )
 
 ANALYTIC_ARMS: frozenset[str] = frozenset({
@@ -593,6 +594,19 @@ def _df_f_stats_by_strata(
 def _resolve_arm_checkpoints(runs_dir: Path, arm: str, *, completed_only: bool = True) -> list[Path]:
     if arm == "ad_recon_func_psis_ky4_s0":
         rdir = runs_dir / "ad_recon_func_psis_ky4__s0"
+        ckpt = rdir / "best.pt"
+        if not ckpt.exists() or (completed_only and not (rdir / "summary.json").exists()):
+            return []
+        return [ckpt]
+    if arm == "r4_05_mixed_ad_recon_pg_dc":
+        # R4-05 cross-photon mixed training lives under the R4 runs root (symlinked to /ssd2).
+        # Accept either ``--runs-dir runs_v2`` or ``--runs-dir runs_v2/phase2_neurofinder``
+        # (the R4 root is a sibling of ``phase2_neurofinder`` under ``runs_v2``).
+        cands = [
+            runs_dir / "r4_20261223" / "r4_05_mixed_ad_recon_pg_dc__s0",
+            runs_dir.parent / "r4_20261223" / "r4_05_mixed_ad_recon_pg_dc__s0",
+        ]
+        rdir = next((c for c in cands if (c / "best.pt").exists()), cands[0])
         ckpt = rdir / "best.pt"
         if not ckpt.exists() or (completed_only and not (rdir / "summary.json").exists()):
             return []
@@ -1123,6 +1137,7 @@ def main(argv: list[str] | None = None) -> int:
                 "Dense_self_check", "I0_static", "I0_psis_st", "I0_gauss_psis",
                 "unet3d_l1_psis_ky4", "ad_recon_func_psis_ky4_s0",
                 "lp6x_ad_recon_pg_dc", "lp6x_ad_recon_hard_dc", "lp6x_unet3d_l1_psis",
+                "r4_05_mixed_ad_recon_pg_dc",
             }
             preview_pkgs = set(test_ids[:1]) | {"neurofinder.03.00"}
             if factor in {1.0, 6.0} and sample_id in preview_pkgs and name in preview_arms:
