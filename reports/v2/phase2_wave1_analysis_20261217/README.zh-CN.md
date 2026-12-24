@@ -1,6 +1,6 @@
 # Phase 2 Neurofinder：Wave 1 汇总、功能验证流程与压力测试
 
-> **历史 / 已被 R4-02 取代（HISTORICAL, superseded by R4）**：本文件为 2026-12-17/18 Phase 2 Wave 1 口径（含 R4-01 审计确认的 P0-1 观测归一化泄漏、P1-1/P1-3 归一化域 vs 物理域校准口径不一致、P1-2 低光方差头数值问题等缺陷）。仅作历史探索记录，**不得作为 R4 论文证据引用**；严格输入口径结论见 `reports/v2/r4_20261223/r4_02_reeval.md` 与 `r4_final_report.md`。
+> **历史 / 已被 R4-02 取代（HISTORICAL, superseded by R4）**：本文件为 2026-12-17/18 Phase 2 Wave 1 口径（含 R4-01 审计确认的 P0-1/P0-2/P0-3/P0-4 与 P1-1/P1-2/P1-3 缺陷（观测-参考输入耦合、归一化域校准口径、低光方差头 NLL 异常等））。仅作历史探索记录，**不得作为 R4 论文证据引用**；严格输入口径结论见 `reports/v2/r4_20261223/r4_02_reeval.md` 与 `r4_final_report.md`。
 
 
 **核查日期：2026-12-17。范围：S1 跨实验室协议、ky=4、Wave 1；不是整个 Phase 2 全部完成。**
