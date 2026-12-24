@@ -96,20 +96,25 @@ def main(argv=None):
             bar_px = int(round(50.0 / max(px_um, 1e-6)))
             ax.plot([8, 8 + bar_px], [gt[z].shape[0] - 8, gt[z].shape[0] - 8], color="white", lw=2.5)
             ax.text(8, gt[z].shape[0] - 12, "50 µm", color="white", fontsize=7)
+            # R4-03 reviewer fix: same thin-vessel zoom box at the SAME position
+            # on every panel (dense + A/B/C) so local vessel continuity / bridges
+            # can be compared directly across sampling conditions.
+            h, w = gt[z].shape
+            y0, x0 = int(0.26 * h), int(0.30 * w)
+            box = 64
+            axins = ax.inset_axes([0.62, 0.62, 0.36, 0.36])
+            axins.imshow(np.clip(img[z][y0:y0 + box, x0:x0 + box], 0, zmax), cmap="inferno", vmin=0, vmax=zmax)
+            ovz = overlay[y0:y0 + box, x0:x0 + box]
+            axins.imshow(ovz)
+            axins.set_xticks([]); axins.set_yticks([])
             if col == 0:
-                # thin-vessel zoom inset (central region) on the dense reference
-                h, w = gt[z].shape
-                y0, x0 = int(0.26 * h), int(0.30 * w)
-                box = 64
-                axins = ax.inset_axes([0.62, 0.62, 0.36, 0.36])
-                axins.imshow(np.clip(img[z][y0:y0 + box, x0:x0 + box], 0, zmax), cmap="inferno", vmin=0, vmax=zmax)
-                axins.set_xticks([]); axins.set_yticks([])
                 ax.indicate_inset_zoom(axins, edgecolor="white", linewidth=0.8)
+            ax.add_patch(Rectangle((x0, y0), box, box, fill=False, edgecolor="white", linewidth=0.8))
     fig.colorbar(im, ax=axes.ravel().tolist(), shrink=0.6, pad=0.01, label="normalized fluorescence (shared inferno scale)")
     out_png = assert_v2_writable_path(args.out_png)
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.suptitle(f"MiniVess fold {args.fold} {args.sample_id}: odd z={z_odd} (top) & adjacent even z={z_even} (bottom); "
-                 "shared inferno scale; overlay red=FP, cyan=FN; 50 µm scale; zoom inset on dense reference")
+                 "shared inferno scale; overlay red=FP, cyan=FN; 50 µm scale; same-position zoom inset on all panels")
     fig.savefig(out_png, dpi=200)
     plt.close(fig)
     print("wrote", out_png)

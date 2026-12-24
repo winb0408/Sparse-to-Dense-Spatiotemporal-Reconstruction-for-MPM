@@ -1,5 +1,8 @@
 # Phase 2 Neurofinder Wave 1
 
+> **历史 / 已被 R4-02 取代（HISTORICAL, superseded by R4）**：本文件为 2026-12-17/18 Phase 2 Wave 1 口径（含 R4-01 审计确认的 P0-1 观测归一化泄漏、P1-1/P1-3 归一化域 vs 物理域校准口径不一致、P1-2 低光方差头数值问题等缺陷）。仅作历史探索记录，**不得作为 R4 论文证据引用**；严格输入口径结论见 `reports/v2/r4_20261223/r4_02_reeval.md` 与 `r4_final_report.md`。
+
+
 Complete Wave 1 evaluation (16/16 runs, full-length movies).
 Protocol S1; no model-output-dependent ROI selection. Missing or invalid rows are not imputed.
 Dense Ref is the exact clean reference, not an implemented SPARC reconstruction.
