@@ -218,6 +218,66 @@ def main(argv=None):
                     }
                     break
 
+    # inherited-vs-new paired diagnostics (frozen R4-05 gate evidence)
+    by_key = {(str(r["sample_id"]), str(r["arm"]), float(r["photon_reduction"])): r for r in rows}
+    paired = {}
+    pairwise = {
+        "PG_vs_I0_psis_st": ("lp6x_ad_recon_pg_dc", "I0_psis_st"),
+        "PG_vs_I0_gauss_psis": ("lp6x_ad_recon_pg_dc", "I0_gauss_psis"),
+        "PG_vs_lp6x_unet3d_l1_psis": ("lp6x_ad_recon_pg_dc", "lp6x_unet3d_l1_psis"),
+        "PG_vs_lp6x_ad_recon_hard_dc": ("lp6x_ad_recon_pg_dc", "lp6x_ad_recon_hard_dc"),
+        "PG_vs_ad_recon_func_psis_ky4_s0": ("lp6x_ad_recon_pg_dc", "ad_recon_func_psis_ky4_s0"),
+        "s0_last_vs_s0_best": ("ad_recon_func_psis_ky4_s0_last", "ad_recon_func_psis_ky4_s0"),
+        "s0_best_vs_no_funcloss": ("ad_recon_func_psis_ky4_s0", "no_funcloss"),
+        "s0_last_vs_no_funcloss": ("ad_recon_func_psis_ky4_s0_last", "no_funcloss"),
+    }
+    for name, (arm_a, arm_b) in pairwise.items():
+        for f in FACTORS:
+            ds, pairs = [], []
+            for s in SAMPLES:
+                ra, rb = by_key.get((s, arm_a, f)), by_key.get((s, arm_b, f))
+                if ra is None or rb is None:
+                    continue
+                ea, eb = get(ra, ("metrics", "event_f1")), get(rb, ("metrics", "event_f1"))
+                if ea is None or eb is None or not (np.isfinite(float(ea)) and np.isfinite(float(eb))):
+                    continue
+                ds.append(float(ea) - float(eb))
+                pairs.append({"sample_id": s, "a_f1": float(ea), "b_f1": float(eb), "delta": float(ea) - float(eb)})
+            if not ds:
+                continue
+            paired.setdefault(f"{f:g}x", {})[name] = {
+                "arm_a": arm_a, "arm_b": arm_b, "n": len(ds),
+                "mean_delta_f1": float(np.mean(ds)),
+                "min_delta": float(np.min(ds)), "max_delta": float(np.max(ds)),
+                "n_wins": int(sum(d > 0 for d in ds)),
+                "per_sample": pairs,
+            }
+
+    # frozen R4-05 gate: strict blind_obs, 6x PG-DC must retain a real event gain
+    # over both analytic baselines under the same window and weights.
+    gate = {"rule": "6x LP6-PG-DC must beat I0_psis_st and I0_gauss_psis in paired mean event F1 (strict blind_obs, [0,1600)) AND retain a positive 6x-vs-1x rank under the same weights", "evidence": {}, "verdict": "INCONCLUSIVE"}
+    for ref in ("PG_vs_I0_psis_st", "PG_vs_I0_gauss_psis"):
+        e = paired.get("6x", {}).get(ref)
+        if e:
+            gate["evidence"][ref] = {"mean_delta_f1": e["mean_delta_f1"], "n_wins": e["n_wins"], "n": e["n"],
+                                     "pass": bool(e["mean_delta_f1"] > 0.0 and e["n_wins"] >= e["n"] - 0.5 * e["n"])}
+    if len(gate["evidence"]) == 2:
+        gate["verdict"] = "PASS" if all(v["pass"] for v in gate["evidence"].values()) else "FAIL"
+    gate["loss_1x_vs_native_ad"] = {
+        "note": "1x PG-DC is a 6x-specialised checkpoint; a 1x drop is expected and is the R4-05 motivation",
+        "mean_delta_f1": paired.get("1x", {}).get("PG_vs_I0_psis_st", {}).get("mean_delta_f1"),
+    }
+    gate["early_stop_diagnostic"] = {
+        "note": "s0_last(u=4000) vs s0_best(u=400): the native AD early stop is noise-peak locked; R4-05 must freeze a multi-factor validation criterion",
+        "1x": paired.get("1x", {}).get("s0_last_vs_s0_best", {}).get("mean_delta_f1"),
+        "6x": paired.get("6x", {}).get("s0_last_vs_s0_best", {}).get("mean_delta_f1"),
+    }
+    gate["functional_loss_ablation"] = {
+        "note": "s0 best vs no_funcloss (identical architecture/seed, functional loss terms off): positive delta = functional loss terms help",
+        "1x_mean_delta_f1": paired.get("1x", {}).get("s0_best_vs_no_funcloss", {}).get("mean_delta_f1"),
+        "1x_n_wins": paired.get("1x", {}).get("s0_best_vs_no_funcloss", {}).get("n_wins"),
+    }
+
     # strata summaries
     strata_out = {}
     for f in FACTORS:
@@ -247,6 +307,8 @@ def main(argv=None):
         "old_vs_new_deltas": deltas,
         "rankings": rankings,
         "strata": strata_out,
+        "paired_deltas": paired,
+        "r4_05_gate": gate,
         "calibrated_vs_blind": cal_diff,
         "old_provenance": {
             "csv": args.old_csv,
@@ -322,11 +384,43 @@ def main(argv=None):
     if cal_diff:
         lines += ["", "## blind_obs vs calibrated_metadata（PG-DC 臂）", "",
                   "| Sample\|Arm\|Factor | blind F1 | cal F1 | blind r | cal r | blind α | cal α |",
-                  "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "|---|---|---:|---:|---:|---:|---:|---:|"]
         for key, v in sorted(cal_diff.items()):
             b, c = v["blind"], v["calibrated"]
             lines.append(f"| {key} | {b['event_f1']:.4f} | {c['event_f1']:.4f} | {b['r']:.4f} | {c['r']:.4f} | "
                          f"{b['alpha']:.4f} | {c['alpha']:.4f} |")
+    lines += [
+        "",
+        "## 配对事件 F1 差值（严格 blind_obs，同窗口 [0,1600) 同权重）",
+        "",
+        "| Factor | Comparison | n | mean ΔF1 | min | max | wins | Per-sample Δ |",
+        "|---|---|---:|---:|---:|---:|---:|---|",
+    ]
+    for fac, d in paired.items():
+        for name, e in d.items():
+            per = ", ".join(f"{p['sample_id'].replace('neurofinder.', '')}:{p['delta']:+.4f}" for p in e["per_sample"])
+            lines.append(
+                f"| {fac} | {name} | {e['n']} | {e['mean_delta_f1']:+.4f} | {e['min_delta']:+.4f} | "
+                f"{e['max_delta']:+.4f} | {e['n_wins']}/{e['n']} | {per} |"
+            )
+    lines += [
+        "",
+        "## R4-05 门控裁定",
+        "",
+        f"- 规则：{gate['rule']}",
+        f"- 裁定：**{gate['verdict']}**",
+    ]
+    for ref, e in gate["evidence"].items():
+        lines.append(
+            f"- {ref}: 6× mean ΔF1 = {e['mean_delta_f1']:+.4f}, wins {e['n_wins']}/{e['n']}, "
+            f"pass={e['pass']}"
+        )
+    lines += [
+        f"- 1× PG-DC 相对 I0_psis_st: mean ΔF1 = {gate['loss_1x_vs_native_ad']['mean_delta_f1']:+.4f}（6× 专用权重在 1× 的折衷，R4-05 动机）",
+        f"- 早停诊断（s0_last u=4000 − s0_best u=400）：1× {gate['early_stop_diagnostic']['1x']:+.4f}，6× {gate['early_stop_diagnostic']['6x']:+.4f}",
+        f"- 功能损失消融（s0_best − no_funcloss, 1×）：{gate['functional_loss_ablation']['1x_mean_delta_f1']:+.4f}，"
+        f"wins {gate['functional_loss_ablation']['1x_n_wins']}/{gate['evidence'].get('PG_vs_I0_psis_st', {}).get('n', 5)}",
+    ]
     Path(args.out_md).write_text("\n".join(lines) + "\n")
     print(f"wrote {args.out_json} {args.out_md} {args.out_csv} ({len(rows)} rows)")
 

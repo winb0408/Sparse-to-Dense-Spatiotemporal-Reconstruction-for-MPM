@@ -1,0 +1,5252 @@
+{
+  "schema": "spur_mpm_v2_r4_02_reeval_v1",
+  "n_rows": 105,
+  "expected_samples": [
+    "neurofinder.02.01",
+    "neurofinder.01.00",
+    "neurofinder.01.01",
+    "neurofinder.03.00",
+    "neurofinder.04.00"
+  ],
+  "per_arm": {
+    "1x": {
+      "Dense_self_check": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 335565219.8422239,
+            "cnr_spatial_pool": 0.9287631250195629,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 119938385.48537785,
+            "cnr_spatial_pool": 0.5325484982977677,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 124296069.30576488,
+            "cnr_spatial_pool": 0.6723260518992997,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 70241694.18822572,
+            "cnr_spatial_pool": 0.021304893772093412,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 83195058.53517883,
+            "cnr_spatial_pool": 0.9691516679744455,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 1.0,
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "nrmse": 0.0,
+        "near_abs": 0.0,
+        "peak_rel_error": 0.0,
+        "peak_attenuation": 0.0,
+        "onset_abs_ms": 0.0,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 0.0,
+        "cnr_error": 146647285.47135422,
+        "cnr_spatial_pool": 0.6248188473926339,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "I0_gauss_psis": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9117538904240248,
+            "event_f1": 0.4935437589670014,
+            "event_precision": 0.6391082210868555,
+            "event_recall": 0.40198656149576395,
+            "nrmse": 0.4206300969005523,
+            "near_abs": 0.03748166348099885,
+            "peak_rel_error": 0.26576630477314445,
+            "peak_attenuation": 0.13943704119627798,
+            "onset_abs_ms": 156.79505813953486,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.2707865168539325,
+            "cnr_error": 9.918359613201066,
+            "cnr_spatial_pool": 2.077441934615721,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 0.829111533658415,
+            "event_f1": 0.46747051808665696,
+            "event_precision": 0.5911528150134048,
+            "event_recall": 0.3865877712031558,
+            "nrmse": 0.5822113173228174,
+            "near_abs": 0.021514292751215542,
+            "peak_rel_error": 0.2738234855339998,
+            "peak_attenuation": 0.05860985787569897,
+            "onset_abs_ms": 172.33560090702952,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.9717391304347825,
+            "cnr_error": 7.8767650369766455,
+            "cnr_spatial_pool": 0.9946589131470955,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 0.9175851151020273,
+            "event_f1": 0.4887345554389082,
+            "event_precision": 0.6379928315412187,
+            "event_recall": 0.3960732984293194,
+            "nrmse": 0.4104298970806804,
+            "near_abs": 0.017231233372766323,
+            "peak_rel_error": 0.27163178753682077,
+            "peak_attenuation": 0.039882646476864354,
+            "onset_abs_ms": 180.6565322758317,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.3724999999999998,
+            "cnr_error": 10.533333503192154,
+            "cnr_spatial_pool": 1.1445941239696436,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 0.5655791554374705,
+            "event_f1": 0.450932436563742,
+            "event_precision": 0.6218381112984823,
+            "event_recall": 0.3537170263788969,
+            "nrmse": 0.9024823335937086,
+            "near_abs": 0.050369954722159285,
+            "peak_rel_error": 0.30736545175321844,
+            "peak_attenuation": 0.21691417830526438,
+            "onset_abs_ms": 135.50282485875707,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.6856884057971014,
+            "cnr_error": 4.279379269491998,
+            "cnr_spatial_pool": -0.40871603281237867,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 0.8747942220201953,
+            "event_f1": 0.644362663098026,
+            "event_precision": 0.7564807541241163,
+            "event_recall": 0.5611888111888111,
+            "nrmse": 0.4910249008077149,
+            "near_abs": 0.06732314110763431,
+            "peak_rel_error": 0.23804661317509515,
+            "peak_attenuation": 0.17934905155991968,
+            "onset_abs_ms": 124.30291142648359,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.6624335106382978,
+            "cnr_error": 10.011081703307259,
+            "cnr_spatial_pool": 1.5740523450010437,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 0.8197647833284266,
+        "event_f1": 0.5090087864308669,
+        "event_precision": 0.6493145466128155,
+        "event_recall": 0.41991069373918943,
+        "nrmse": 0.5613557091410948,
+        "near_abs": 0.03878405708695486,
+        "peak_rel_error": 0.2713267285544557,
+        "peak_attenuation": 0.12683855508280506,
+        "onset_abs_ms": 153.91858552152732,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 0.9926295127448229,
+        "cnr_error": 8.523783825233824,
+        "cnr_spatial_pool": 1.076406256784225,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "I0_psis_st": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9118609690424816,
+            "event_f1": 0.5353392885127723,
+            "event_precision": 0.5774171737660582,
+            "event_recall": 0.49897750511247446,
+            "nrmse": 0.4307654136626722,
+            "near_abs": 0.022511201741761917,
+            "peak_rel_error": 0.27321302019124416,
+            "peak_attenuation": -0.06763238644552112,
+            "onset_abs_ms": 158.15281030444964,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 2.0578651685393257,
+            "cnr_error": 9.813805703470015,
+            "cnr_spatial_pool": 1.14119458544388,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 0.8402946367422949,
+            "event_f1": 0.5151235280535673,
+            "event_precision": 0.544279092461576,
+            "event_recall": 0.48893271970195046,
+            "nrmse": 0.5823154983576891,
+            "near_abs": 0.05357821230345012,
+            "peak_rel_error": 0.2833559129995228,
+            "peak_attenuation": -0.0865404134901603,
+            "onset_abs_ms": 178.03675481846705,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.4991847826086955,
+            "cnr_error": 7.8858269049926015,
+            "cnr_spatial_pool": 0.6609840772883986,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 0.9174993486512232,
+            "event_f1": 0.5410565604364054,
+            "event_precision": 0.5990146217418945,
+            "event_recall": 0.49332460732984296,
+            "nrmse": 0.41860602856547346,
+            "near_abs": 0.03688345212010467,
+            "peak_rel_error": 0.2884451459159559,
+            "peak_attenuation": -0.11179344743732243,
+            "onset_abs_ms": 188.20199876182897,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 2.0274107142857143,
+            "cnr_error": 10.401171105159342,
+            "cnr_spatial_pool": 0.7924342486735627,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 0.6079889194496354,
+            "event_f1": 0.46541950113378683,
+            "event_precision": 0.568953568953569,
+            "event_recall": 0.3937649880095923,
+            "nrmse": 0.9225842537213287,
+            "near_abs": 0.054440692356525676,
+            "peak_rel_error": 0.2430680543558608,
+            "peak_attenuation": 0.11503890638224988,
+            "onset_abs_ms": 136.33779943158748,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.9832427536231884,
+            "cnr_error": 4.160777535911057,
+            "cnr_spatial_pool": -0.24124186335321549,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 0.8842603427121382,
+            "event_f1": 0.6261295757390105,
+            "event_precision": 0.6599935421375525,
+            "event_recall": 0.5955710955710956,
+            "nrmse": 0.4740329886074929,
+            "near_abs": 0.01947767361916325,
+            "peak_rel_error": 0.21037463355063754,
+            "peak_attenuation": 0.0823842629129738,
+            "onset_abs_ms": 128.578676523882,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.1234441489361702,
+            "cnr_error": 10.337747981296353,
+            "cnr_spatial_pool": 1.0435706768058692,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 0.8323808433195546,
+        "event_f1": 0.5366136907751085,
+        "event_precision": 0.5899315998121301,
+        "event_recall": 0.49411418314499117,
+        "nrmse": 0.5656608365829314,
+        "near_abs": 0.03737824642820113,
+        "peak_rel_error": 0.25969135340264426,
+        "peak_attenuation": -0.01370861561555603,
+        "onset_abs_ms": 157.86160796804302,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 1.5382295135986186,
+        "cnr_error": 8.519865846165875,
+        "cnr_spatial_pool": 0.679388344971699,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "I0_static": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.8562414460014807,
+            "event_f1": 0.5188612099644128,
+            "event_precision": 0.43678849610545234,
+            "event_recall": 0.6389132340052586,
+            "nrmse": 0.6511993688994864,
+            "near_abs": 0.10043742028713588,
+            "peak_rel_error": 0.7845524269740488,
+            "peak_attenuation": -0.7591035987334578,
+            "onset_abs_ms": 165.80932784636488,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 4.6499999999999995,
+            "cnr_error": 6.627358996020329,
+            "cnr_spatial_pool": 0.9739421736129803,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 0.7740613322025828,
+            "event_f1": 0.506551078711457,
+            "event_precision": 0.46009305654974947,
+            "event_recall": 0.5634451019066403,
+            "nrmse": 0.9155100488198205,
+            "near_abs": 0.17574641422078113,
+            "peak_rel_error": 0.8427266263680245,
+            "peak_attenuation": -0.8280939647138436,
+            "onset_abs_ms": 177.82963827304553,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 2.44320652173913,
+            "cnr_error": 4.980995858107109,
+            "cnr_spatial_pool": 0.6702102548156316,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 0.8657991178147901,
+            "event_f1": 0.5661331086773379,
+            "event_precision": 0.5239474270438851,
+            "event_recall": 0.6157068062827226,
+            "nrmse": 0.6372727039793076,
+            "near_abs": 0.14461022285150796,
+            "peak_rel_error": 0.8634796496942355,
+            "peak_attenuation": -0.8505407593058589,
+            "onset_abs_ms": 181.91609977324265,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 3.4272321428571426,
+            "cnr_error": 6.8769371561767905,
+            "cnr_spatial_pool": 0.7513504453602731,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 0.5930935322654413,
+            "event_f1": 0.45726984982153684,
+            "event_precision": 0.5215854970041481,
+            "event_recall": 0.40707434052757796,
+            "nrmse": 1.3794251249300757,
+            "near_abs": 0.07319830526217289,
+            "peak_rel_error": 0.4306068456112782,
+            "peak_attenuation": -0.3901881075209453,
+            "onset_abs_ms": 117.38831615120276,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.230072463768116,
+            "cnr_error": 2.779752726061544,
+            "cnr_spatial_pool": 0.05688205337228959,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 0.8410305239158062,
+            "event_f1": 0.6025382174790885,
+            "event_precision": 0.596516276413478,
+            "event_recall": 0.6086829836829837,
+            "nrmse": 0.6358969432209589,
+            "near_abs": 0.07559267757328013,
+            "peak_rel_error": 0.30475606004361394,
+            "peak_attenuation": -0.22627086778122427,
+            "onset_abs_ms": 117.51147988582167,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.5219813829787232,
+            "cnr_error": 7.446043578515155,
+            "cnr_spatial_pool": 1.0294091451050444,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 0.7860451904400201,
+        "event_f1": 0.5302706929307666,
+        "event_precision": 0.5077861506233426,
+        "event_recall": 0.5667644932810367,
+        "nrmse": 0.8438608379699298,
+        "near_abs": 0.1139170080389756,
+        "peak_rel_error": 0.6452243217382402,
+        "peak_attenuation": -0.610839459611066,
+        "onset_abs_ms": 152.0909723859355,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 2.654498502268622,
+        "cnr_error": 5.742217662976186,
+        "cnr_spatial_pool": 0.6963588144532438,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "ad_recon_func_psis_ky4_s0": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9236533308478057,
+            "event_f1": 0.523988711194732,
+            "event_precision": 0.5654822335025381,
+            "event_recall": 0.48816827344434705,
+            "nrmse": 0.7634487338097691,
+            "near_abs": 0.08792898491623652,
+            "peak_rel_error": 0.7401340173863235,
+            "peak_attenuation": -0.6846427981742416,
+            "onset_abs_ms": 158.96169958108916,
+            "picp90": 0.7775667134831461,
+            "half_width_median": 0.5298841597373316,
+            "half_width_p90": 1.5762986302685107,
+            "active_peak_coverage": 0.46629213483146065,
+            "fp_per_min_per_cell": 2.088202247191011,
+            "cnr_error": 4.822113766673734,
+            "cnr_spatial_pool": 1.0995119327939955,
+            "matched_precision": 0.6290959547443697,
+            "matched_recall": 0.5410317606021663,
+            "matched_f1": 0.5817499876622414
+          },
+          "neurofinder.01.00": {
+            "r": 0.8636550313786693,
+            "event_f1": 0.4994063167893612,
+            "event_precision": 0.5449598341539259,
+            "event_recall": 0.4608809993425378,
+            "nrmse": 0.5407942206078258,
+            "near_abs": 0.056395946522692045,
+            "peak_rel_error": 0.264492111338964,
+            "peak_attenuation": 0.01711945950748294,
+            "onset_abs_ms": 174.41749881122206,
+            "picp90": 0.8886521739130435,
+            "half_width_median": 0.21960744245914876,
+            "half_width_p90": 0.30699373080301195,
+            "active_peak_coverage": 0.7420289855072464,
+            "fp_per_min_per_cell": 1.4127717391304346,
+            "cnr_error": 8.420811590161536,
+            "cnr_spatial_pool": 0.646093376084036,
+            "matched_precision": 0.583131602112676,
+            "matched_recall": 0.5014429673085111,
+            "matched_f1": 0.5392109480324574
+          },
+          "neurofinder.01.01": {
+            "r": 0.9334404331876199,
+            "event_f1": 0.5226485968918024,
+            "event_precision": 0.5976082196395486,
+            "event_recall": 0.4643979057591623,
+            "nrmse": 0.4042766427840093,
+            "near_abs": 0.08378848572354065,
+            "peak_rel_error": 0.265683556518889,
+            "peak_attenuation": 0.04277024254311988,
+            "onset_abs_ms": 183.87824126268322,
+            "picp90": 0.957,
+            "half_width_median": 0.2360918540069712,
+            "half_width_p90": 0.4774747588672164,
+            "active_peak_coverage": 0.8828571428571429,
+            "fp_per_min_per_cell": 1.9197321428571426,
+            "cnr_error": 10.543408736674856,
+            "cnr_spatial_pool": 0.7027138640765845,
+            "matched_precision": 0.6173153663755712,
+            "matched_recall": 0.5344482275185259,
+            "matched_f1": 0.5729007326302231
+          },
+          "neurofinder.03.00": {
+            "r": 0.6122316113570124,
+            "event_f1": 0.46384610210533395,
+            "event_precision": 0.5282671977937797,
+            "event_recall": 0.41342925659472424,
+            "nrmse": 0.8344469443822268,
+            "near_abs": 0.07289709155168494,
+            "peak_rel_error": 0.4595707170829283,
+            "peak_attenuation": 0.426347455534446,
+            "onset_abs_ms": 132.21191028615624,
+            "picp90": 0.7424677938808374,
+            "half_width_median": 0.11340394263634368,
+            "half_width_p90": 0.1487266991742572,
+            "active_peak_coverage": 0.057971014492753624,
+            "fp_per_min_per_cell": 1.2182971014492754,
+            "cnr_error": 4.556899804603827,
+            "cnr_spatial_pool": -0.4259116278108395,
+            "matched_precision": 0.5541840138290361,
+            "matched_recall": 0.4397349458107142,
+            "matched_f1": 0.4903701150415787
+          },
+          "neurofinder.04.00": {
+            "r": 0.8882457208355432,
+            "event_f1": 0.6302642113690953,
+            "event_precision": 0.6996089584073942,
+            "event_recall": 0.5734265734265734,
+            "nrmse": 0.47778653774444957,
+            "near_abs": 0.12381719682293987,
+            "peak_rel_error": 0.3077426017064921,
+            "peak_attenuation": 0.25334015158848155,
+            "onset_abs_ms": 124.81180367359231,
+            "picp90": 0.9323191489361702,
+            "half_width_median": 0.11493710666471109,
+            "half_width_p90": 0.1696354547403291,
+            "active_peak_coverage": 0.34893617021276596,
+            "fp_per_min_per_cell": 0.9004787234042553,
+            "cnr_error": 10.150940877140773,
+            "cnr_spatial_pool": 1.0289260160350495,
+            "matched_precision": 0.7016965127238455,
+            "matched_recall": 0.5391411398363386,
+            "matched_f1": 0.6097710798968017
+          }
+        },
+        "r": 0.8442452255213301,
+        "event_f1": 0.5280307876700648,
+        "event_precision": 0.5871852886994373,
+        "event_recall": 0.4800606017134689,
+        "nrmse": 0.6041506158656561,
+        "near_abs": 0.0849655411074188,
+        "peak_rel_error": 0.4075246008067193,
+        "peak_attenuation": 0.010986902199857762,
+        "onset_abs_ms": 154.8562307229486,
+        "picp90": 0.8596011660426395,
+        "half_width_median": 0.24278490110090126,
+        "half_width_p90": 0.535825854770665,
+        "active_peak_coverage": 0.4996170895802738,
+        "fp_per_min_per_cell": 1.5078963908064238,
+        "cnr_error": 7.698834955050946,
+        "cnr_spatial_pool": 0.6102667122357652,
+        "matched_precision": 0.6170846899570999,
+        "matched_recall": 0.5111598082152513,
+        "matched_f1": 0.5588005726526605
+      },
+      "ad_recon_func_psis_ky4_s0_last": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9230918234667997,
+            "event_f1": 0.5095582329317269,
+            "event_precision": 0.5660242683797287,
+            "event_recall": 0.46333625474729767,
+            "nrmse": 0.9604914902456136,
+            "near_abs": 0.1083279228811871,
+            "peak_rel_error": 0.7865241736405384,
+            "peak_attenuation": -0.7395381140151104,
+            "onset_abs_ms": 154.79192938209331,
+            "picp90": 0.7368960674157303,
+            "half_width_median": 0.5975979788010328,
+            "half_width_p90": 1.6320270670739305,
+            "active_peak_coverage": 0.34831460674157305,
+            "fp_per_min_per_cell": 1.987078651685393,
+            "cnr_error": 4.082996325932239,
+            "cnr_spatial_pool": 1.1461783832371664,
+            "matched_precision": 0.6325607687959299,
+            "matched_recall": 0.5135854598861759,
+            "matched_f1": 0.5668980191499062
+          },
+          "neurofinder.01.00": {
+            "r": 0.8677291387005079,
+            "event_f1": 0.515693553830577,
+            "event_precision": 0.5298196948682385,
+            "event_recall": 0.502301117685733,
+            "nrmse": 0.5205684583406492,
+            "near_abs": 0.07511620086990065,
+            "peak_rel_error": 0.2703739839090984,
+            "peak_attenuation": 0.09717867740912635,
+            "onset_abs_ms": 169.8080279232112,
+            "picp90": 0.9112282608695652,
+            "half_width_median": 0.22853712746559088,
+            "half_width_p90": 0.29948556097397366,
+            "active_peak_coverage": 0.6579710144927536,
+            "fp_per_min_per_cell": 1.6442934782608694,
+            "cnr_error": 8.773493368841834,
+            "cnr_spatial_pool": 0.6098518511110157,
+            "matched_precision": 0.5846545100373356,
+            "matched_recall": 0.511188910441406,
+            "matched_f1": 0.5454591347367358
+          },
+          "neurofinder.01.01": {
+            "r": 0.9342901141662493,
+            "event_f1": 0.5288336464807054,
+            "event_precision": 0.590351726363343,
+            "event_recall": 0.4789267015706806,
+            "nrmse": 0.36871739772520873,
+            "near_abs": 0.07544114743568653,
+            "peak_rel_error": 0.27453356818253527,
+            "peak_attenuation": 0.11352244585124167,
+            "onset_abs_ms": 180.1220734262549,
+            "picp90": 0.8916607142857143,
+            "half_width_median": 0.16683158880416596,
+            "half_width_p90": 0.285907979838245,
+            "active_peak_coverage": 0.6085714285714285,
+            "fp_per_min_per_cell": 2.03625,
+            "cnr_error": 11.595087300748784,
+            "cnr_spatial_pool": 0.7930829075874577,
+            "matched_precision": 0.6199154478976234,
+            "matched_recall": 0.5433106348888443,
+            "matched_f1": 0.5790906179955172
+          },
+          "neurofinder.03.00": {
+            "r": 0.6108924381144445,
+            "event_f1": 0.4734934908066032,
+            "event_precision": 0.5376409631209997,
+            "event_recall": 0.42302158273381296,
+            "nrmse": 0.8287404304988351,
+            "near_abs": 0.05509499379816292,
+            "peak_rel_error": 0.37069579629782895,
+            "peak_attenuation": 0.3441703983104621,
+            "onset_abs_ms": 122.94028722600152,
+            "picp90": 0.7852244363929146,
+            "half_width_median": 0.1258394131968598,
+            "half_width_p90": 0.15795419598303687,
+            "active_peak_coverage": 0.13526570048309178,
+            "fp_per_min_per_cell": 1.213768115942029,
+            "cnr_error": 4.598001280846908,
+            "cnr_spatial_pool": -0.4111734621572283,
+            "matched_precision": 0.5539076573797597,
+            "matched_recall": 0.43363019917701834,
+            "matched_f1": 0.48644431441388725
+          },
+          "neurofinder.04.00": {
+            "r": 0.8954424331333677,
+            "event_f1": 0.6545855657106838,
+            "event_precision": 0.7127659574468085,
+            "event_recall": 0.6051864801864801,
+            "nrmse": 0.46915607881514976,
+            "near_abs": 0.09986609758354008,
+            "peak_rel_error": 0.26984564369326114,
+            "peak_attenuation": 0.22193961706905704,
+            "onset_abs_ms": 118.68970559389433,
+            "picp90": 0.8168058510638297,
+            "half_width_median": 0.07918877758724027,
+            "half_width_p90": 0.10538463785532613,
+            "active_peak_coverage": 0.2723404255319149,
+            "fp_per_min_per_cell": 0.8950930851063829,
+            "cnr_error": 10.270671653560413,
+            "cnr_spatial_pool": 1.1112731614789229,
+            "matched_precision": 0.7074340527577938,
+            "matched_recall": 0.555434861322326,
+            "matched_f1": 0.6222871283112248
+          }
+        },
+        "r": 0.8462891895162737,
+        "event_f1": 0.5364328979520593,
+        "event_precision": 0.5873205220358237,
+        "event_recall": 0.49455442738480093,
+        "nrmse": 0.6295347711250914,
+        "near_abs": 0.08276927251369545,
+        "peak_rel_error": 0.3943946331446524,
+        "peak_attenuation": 0.007454604924955361,
+        "onset_abs_ms": 149.27040471029107,
+        "picp90": 0.828363066005551,
+        "half_width_median": 0.23959897717097794,
+        "half_width_p90": 0.4961518883449025,
+        "active_peak_coverage": 0.4044926351641524,
+        "fp_per_min_per_cell": 1.555296666198935,
+        "cnr_error": 7.8640499859860356,
+        "cnr_spatial_pool": 0.6498425682514669,
+        "matched_precision": 0.6196944873736885,
+        "matched_recall": 0.5114300131431541,
+        "matched_f1": 0.5600358429214543
+      },
+      "lp6x_ad_recon_hard_dc": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9102765201189346,
+            "event_f1": 0.42111173498034815,
+            "event_precision": 0.5859375,
+            "event_recall": 0.32865907099035935,
+            "nrmse": 0.49957556375453427,
+            "near_abs": 0.1744922646537651,
+            "peak_rel_error": 0.3680348024195469,
+            "peak_attenuation": 0.270541956581357,
+            "onset_abs_ms": 171.11111111111111,
+            "picp90": 0.8996348314606741,
+            "half_width_median": 0.5619869392199978,
+            "half_width_p90": 1.0157150689642427,
+            "active_peak_coverage": 0.6179775280898876,
+            "fp_per_min_per_cell": 1.2691011235955056,
+            "cnr_error": 8.05456909548333,
+            "cnr_spatial_pool": 0.8580909151730189,
+            "matched_precision": 0.6502044668134633,
+            "matched_recall": 0.3794749403341289,
+            "matched_f1": 0.479248782749826
+          },
+          "neurofinder.01.00": {
+            "r": 0.8600901421479791,
+            "event_f1": 0.364546972226438,
+            "event_precision": 0.5927936821322803,
+            "event_recall": 0.26320403243480167,
+            "nrmse": 0.5464325403292996,
+            "near_abs": 0.21785675651164446,
+            "peak_rel_error": 0.4037281643778569,
+            "peak_attenuation": 0.3179049525504428,
+            "onset_abs_ms": 206.4945878434638,
+            "picp90": 0.9389384057971014,
+            "half_width_median": 0.27820043212039886,
+            "half_width_p90": 0.36556812820159273,
+            "active_peak_coverage": 0.6753623188405797,
+            "fp_per_min_per_cell": 0.6497282608695651,
+            "cnr_error": 8.350973484713148,
+            "cnr_spatial_pool": 0.40525273557470004,
+            "matched_precision": 0.6623537936031467,
+            "matched_recall": 0.3027392723659933,
+            "matched_f1": 0.41554646405610757
+          },
+          "neurofinder.01.01": {
+            "r": 0.9105084909528253,
+            "event_f1": 0.4259852611342519,
+            "event_precision": 0.5489265070189926,
+            "event_recall": 0.3480366492146597,
+            "nrmse": 0.5038541165484766,
+            "near_abs": 0.18340236215447855,
+            "peak_rel_error": 0.4734743250064701,
+            "peak_attenuation": 0.4311401245022256,
+            "onset_abs_ms": 208.09828256236682,
+            "picp90": 0.9394714285714286,
+            "half_width_median": 0.2799409348453341,
+            "half_width_p90": 0.47498781624113323,
+            "active_peak_coverage": 0.5628571428571428,
+            "fp_per_min_per_cell": 1.7558035714285714,
+            "cnr_error": 8.619755687162975,
+            "cnr_spatial_pool": 0.36909425833293763,
+            "matched_precision": 0.6042980935875216,
+            "matched_recall": 0.4364610454636491,
+            "matched_f1": 0.5068465273134285
+          },
+          "neurofinder.03.00": {
+            "r": 0.5287211331017316,
+            "event_f1": 0.3796200619982513,
+            "event_precision": 0.5630747465220467,
+            "event_recall": 0.28633093525179854,
+            "nrmse": 0.9362725349279699,
+            "near_abs": 0.14433574276648548,
+            "peak_rel_error": 0.5678343245987799,
+            "peak_attenuation": 0.5557487143248382,
+            "onset_abs_ms": 166.05248464544948,
+            "picp90": 0.8528099838969404,
+            "half_width_median": 0.1671697838250451,
+            "half_width_p90": 0.19941162656445793,
+            "active_peak_coverage": 0.11272141706924316,
+            "fp_per_min_per_cell": 0.6567028985507246,
+            "cnr_error": 3.9914327099403386,
+            "cnr_spatial_pool": -0.3617852838772887,
+            "matched_precision": 0.5741990536032892,
+            "matched_recall": 0.2859957884975755,
+            "matched_f1": 0.38181700947836744
+          },
+          "neurofinder.04.00": {
+            "r": 0.8327291452657634,
+            "event_f1": 0.5340170940170941,
+            "event_precision": 0.6459884201819686,
+            "event_recall": 0.4551282051282051,
+            "nrmse": 0.6106347495112916,
+            "near_abs": 0.24126120123793734,
+            "peak_rel_error": 0.45574483482892625,
+            "peak_attenuation": 0.41948736577487655,
+            "onset_abs_ms": 162.84914876464174,
+            "picp90": 0.9369308510638298,
+            "half_width_median": 0.1665101147012823,
+            "half_width_p90": 0.22492323228831315,
+            "active_peak_coverage": 0.40425531914893614,
+            "fp_per_min_per_cell": 0.9144813829787233,
+            "cnr_error": 7.592291130305791,
+            "cnr_spatial_pool": 0.5373683664793281,
+            "matched_precision": 0.6938315539739027,
+            "matched_recall": 0.4235643420957347,
+            "matched_f1": 0.5260128602904808
+          }
+        },
+        "r": 0.8084650863174468,
+        "event_f1": 0.42505622487127664,
+        "event_precision": 0.5873441711710576,
+        "event_recall": 0.3362717786039649,
+        "nrmse": 0.6193539010143143,
+        "near_abs": 0.1922696654648622,
+        "peak_rel_error": 0.45376329024631595,
+        "peak_attenuation": 0.39896462274674804,
+        "onset_abs_ms": 182.92112298540658,
+        "picp90": 0.913557100157995,
+        "half_width_median": 0.2907616409424117,
+        "half_width_p90": 0.4561211744519479,
+        "active_peak_coverage": 0.47463474520115795,
+        "fp_per_min_per_cell": 1.0491634474846179,
+        "cnr_error": 7.321804421521117,
+        "cnr_spatial_pool": 0.3616041983365392,
+        "matched_precision": 0.6369773923162647,
+        "matched_recall": 0.3656470777514163,
+        "matched_f1": 0.46189432877764214
+      },
+      "lp6x_ad_recon_pg_dc": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.8972494363015782,
+            "event_f1": 0.42488218661639965,
+            "event_precision": 0.5988310308182784,
+            "event_recall": 0.3292433537832311,
+            "nrmse": 0.5836886350276249,
+            "near_abs": 0.21651390924363276,
+            "peak_rel_error": 0.5271826626819041,
+            "peak_attenuation": 0.5115968115347083,
+            "onset_abs_ms": 161.8234250221828,
+            "picp90": 0.8242801966292135,
+            "half_width_median": 0.5543906337221239,
+            "half_width_p90": 0.8022600036698088,
+            "active_peak_coverage": 0.10674157303370786,
+            "fp_per_min_per_cell": 1.2151685393258427,
+            "cnr_error": 7.014442501445288,
+            "cnr_spatial_pool": 1.0649541782468637,
+            "matched_precision": 0.6566049478761475,
+            "matched_recall": 0.3873691940517716,
+            "matched_f1": 0.48726978811846894
+          },
+          "neurofinder.01.00": {
+            "r": 0.8602620770752905,
+            "event_f1": 0.4659647404505387,
+            "event_precision": 0.527877947295423,
+            "event_recall": 0.4170501862809555,
+            "nrmse": 0.6554489840228477,
+            "near_abs": 0.16492892827173353,
+            "peak_rel_error": 0.48239391898794537,
+            "peak_attenuation": 0.4640145633425298,
+            "onset_abs_ms": 179.85636713960415,
+            "picp90": 0.8878677536231884,
+            "half_width_median": 0.26959929787610204,
+            "half_width_p90": 0.31799716522736954,
+            "active_peak_coverage": 0.09565217391304348,
+            "fp_per_min_per_cell": 1.3581521739130433,
+            "cnr_error": 6.906015509189325,
+            "cnr_spatial_pool": 0.6095785645345156,
+            "matched_precision": 0.5995664292350573,
+            "matched_recall": 0.45796470643894593,
+            "matched_f1": 0.5192854460597608
+          },
+          "neurofinder.01.01": {
+            "r": 0.9144833639288598,
+            "event_f1": 0.47284891862455264,
+            "event_precision": 0.5828538550057537,
+            "event_recall": 0.39777486910994764,
+            "nrmse": 0.5608892574383001,
+            "near_abs": 0.1666925289370401,
+            "peak_rel_error": 0.5036272706344167,
+            "peak_attenuation": 0.484105785323888,
+            "onset_abs_ms": 195.1957880881869,
+            "picp90": 0.9466089285714285,
+            "half_width_median": 0.3333275732473896,
+            "half_width_p90": 0.5434399731373795,
+            "active_peak_coverage": 0.21714285714285714,
+            "fp_per_min_per_cell": 1.747767857142857,
+            "cnr_error": 7.820280273938219,
+            "cnr_spatial_pool": 0.513516394637716,
+            "matched_precision": 0.6112952575216726,
+            "matched_recall": 0.4801722411375926,
+            "matched_f1": 0.5378575434660684
+          },
+          "neurofinder.03.00": {
+            "r": 0.5544860803203718,
+            "event_f1": 0.4152483634963419,
+            "event_precision": 0.5804090419806244,
+            "event_recall": 0.32326139088729017,
+            "nrmse": 1.036447672771836,
+            "near_abs": 0.22147221975860068,
+            "peak_rel_error": 0.7551392753553535,
+            "peak_attenuation": 0.7305317886722014,
+            "onset_abs_ms": 152.17606330365976,
+            "picp90": 0.7903059581320451,
+            "half_width_median": 0.15922456438686633,
+            "half_width_p90": 0.18338409603052122,
+            "active_peak_coverage": 0.00966183574879227,
+            "fp_per_min_per_cell": 0.7219202898550725,
+            "cnr_error": 3.5956960123278217,
+            "cnr_spatial_pool": -0.3517056810204443,
+            "matched_precision": 0.5851415581731763,
+            "matched_recall": 0.328207406834998,
+            "matched_f1": 0.42053541591890786
+          },
+          "neurofinder.04.00": {
+            "r": 0.8635195592586898,
+            "event_f1": 0.5921862011637573,
+            "event_precision": 0.6895083236546651,
+            "event_recall": 0.5189393939393939,
+            "nrmse": 0.6709666791658517,
+            "near_abs": 0.21398447975352397,
+            "peak_rel_error": 0.5226750941286382,
+            "peak_attenuation": 0.5117092937303592,
+            "onset_abs_ms": 141.3271778235282,
+            "picp90": 0.949125,
+            "half_width_median": 0.2019564439749976,
+            "half_width_p90": 0.30077243980587826,
+            "active_peak_coverage": 0.06808510638297872,
+            "fp_per_min_per_cell": 0.8541622340425531,
+            "cnr_error": 6.699806955107275,
+            "cnr_spatial_pool": 0.8094252724906988,
+            "matched_precision": 0.6977030352748155,
+            "matched_recall": 0.49272213773625895,
+            "matched_f1": 0.5775646194983235
+          }
+        },
+        "r": 0.8180001033769579,
+        "event_f1": 0.474226082070318,
+        "event_precision": 0.595896039750949,
+        "event_recall": 0.39725383880016363,
+        "nrmse": 0.701488245685292,
+        "near_abs": 0.1967184131929062,
+        "peak_rel_error": 0.5582036443576516,
+        "peak_attenuation": 0.5403916485207374,
+        "onset_abs_ms": 166.07576427543236,
+        "picp90": 0.879637567391175,
+        "half_width_median": 0.30369970264149593,
+        "half_width_p90": 0.4295707355741915,
+        "active_peak_coverage": 0.09945670924427588,
+        "fp_per_min_per_cell": 1.1794342188558737,
+        "cnr_error": 6.407248250401585,
+        "cnr_spatial_pool": 0.5291537457778699,
+        "matched_precision": 0.6300622456161739,
+        "matched_recall": 0.42928713723991346,
+        "matched_f1": 0.5085025626123059
+      },
+      "lp6x_unet3d_l1_psis": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.8952921755115547,
+            "event_f1": 0.294473036473484,
+            "event_precision": 0.6290630975143403,
+            "event_recall": 0.19222903885480572,
+            "nrmse": 0.5651552118108066,
+            "near_abs": 0.15865208367723863,
+            "peak_rel_error": 0.5533293679041748,
+            "peak_attenuation": 0.5177462351931972,
+            "onset_abs_ms": 204.21732522796353,
+            "picp90": 0.8484058988764045,
+            "half_width_median": 0.6281320166526643,
+            "half_width_p90": 1.0031027220347193,
+            "active_peak_coverage": 0.4044943820224719,
+            "fp_per_min_per_cell": 0.5561797752808988,
+            "cnr_error": 7.027685370761381,
+            "cnr_spatial_pool": 2.26776857476686,
+            "matched_precision": 0.682032667876588,
+            "matched_recall": 0.1724802643657059,
+            "matched_f1": 0.2753315261191296
+          },
+          "neurofinder.01.00": {
+            "r": 0.8118064544160248,
+            "event_f1": 0.2988354928653436,
+            "event_precision": 0.5938722294654498,
+            "event_recall": 0.19964935349550733,
+            "nrmse": 0.6093249952525205,
+            "near_abs": 0.1718222022219423,
+            "peak_rel_error": 0.5796090375104083,
+            "peak_attenuation": 0.5516349370177911,
+            "onset_abs_ms": 290.8159531650202,
+            "picp90": 0.9073297101449276,
+            "half_width_median": 0.2781279743067838,
+            "half_width_p90": 0.42303204205683925,
+            "active_peak_coverage": 0.336231884057971,
+            "fp_per_min_per_cell": 0.4622282608695652,
+            "cnr_error": 7.507700063022969,
+            "cnr_spatial_pool": 1.1158753318496328,
+            "matched_precision": 0.6735299940605821,
+            "matched_recall": 0.16094999290343948,
+            "matched_f1": 0.25981365510921034
+          },
+          "neurofinder.01.01": {
+            "r": 0.8891232309656255,
+            "event_f1": 0.3593376850819933,
+            "event_precision": 0.458553433563592,
+            "event_recall": 0.29541884816753927,
+            "nrmse": 0.5152427325732412,
+            "near_abs": 0.14928366159402975,
+            "peak_rel_error": 0.6303714415433963,
+            "peak_attenuation": 0.6202405202095743,
+            "onset_abs_ms": 282.49889233495793,
+            "picp90": 0.9622125,
+            "half_width_median": 0.42688706505160334,
+            "half_width_p90": 0.6934373167256535,
+            "active_peak_coverage": 0.5028571428571429,
+            "fp_per_min_per_cell": 2.135892857142857,
+            "cnr_error": 7.987233136690319,
+            "cnr_spatial_pool": 0.7939892468628887,
+            "matched_precision": 0.5722708067210376,
+            "matched_recall": 0.291608251552173,
+            "matched_f1": 0.3863478058973764
+          },
+          "neurofinder.03.00": {
+            "r": 0.12795021586966182,
+            "event_f1": 0.26932297263784405,
+            "event_precision": 0.43359063082246474,
+            "event_recall": 0.19532374100719424,
+            "nrmse": 1.1411326308094722,
+            "near_abs": 0.18581335931610896,
+            "peak_rel_error": 0.7286956127744765,
+            "peak_attenuation": 0.6615022957951677,
+            "onset_abs_ms": 274.6060978105177,
+            "picp90": 0.7229216988727858,
+            "half_width_median": 0.14709506473955222,
+            "half_width_p90": 0.1994639063830009,
+            "active_peak_coverage": 0.01610305958132045,
+            "fp_per_min_per_cell": 0.7056159420289855,
+            "cnr_error": 3.3476004564775925,
+            "cnr_spatial_pool": -1.0059852530871058,
+            "matched_precision": 0.4523995378899054,
+            "matched_recall": 0.27991036068234065,
+            "matched_f1": 0.3458407924573338
+          },
+          "neurofinder.04.00": {
+            "r": 0.757745248904768,
+            "event_f1": 0.4048048048048048,
+            "event_precision": 0.6468330134357005,
+            "event_recall": 0.2945804195804196,
+            "nrmse": 0.6878889031415202,
+            "near_abs": 0.2487425994806837,
+            "peak_rel_error": 0.5532210171727551,
+            "peak_attenuation": 0.5303112833556715,
+            "onset_abs_ms": 252.48195772429204,
+            "picp90": 0.9470771276595744,
+            "half_width_median": 0.20135177877025148,
+            "half_width_p90": 0.36683294636753727,
+            "active_peak_coverage": 0.2,
+            "fp_per_min_per_cell": 0.5751861702127659,
+            "cnr_error": 6.758268693491098,
+            "cnr_spatial_pool": 1.0041249289726883,
+            "matched_precision": 0.6358400526575613,
+            "matched_recall": 0.2798175103193569,
+            "matched_f1": 0.3886151061047974
+          }
+        },
+        "r": 0.696383465133527,
+        "event_f1": 0.325354798372694,
+        "event_precision": 0.5523824809603094,
+        "event_recall": 0.23544028022109323,
+        "nrmse": 0.7037488947175121,
+        "near_abs": 0.18286278125800065,
+        "peak_rel_error": 0.6090452953810421,
+        "peak_attenuation": 0.5762870543142803,
+        "onset_abs_ms": 260.92404525255023,
+        "picp90": 0.8775893871107385,
+        "half_width_median": 0.33631877990417103,
+        "half_width_p90": 0.53717378671355,
+        "active_peak_coverage": 0.29193729370378124,
+        "fp_per_min_per_cell": 0.8870206011070143,
+        "cnr_error": 6.525697544088672,
+        "cnr_spatial_pool": 0.8351545658729929,
+        "matched_precision": 0.6032146118411349,
+        "matched_recall": 0.2369532759646032,
+        "matched_f1": 0.3311897771375695
+      },
+      "no_funcloss": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9301692071684068,
+            "event_f1": 0.47687708809565676,
+            "event_precision": 0.598939929328622,
+            "event_recall": 0.39614373356704646,
+            "nrmse": 1.039518170427249,
+            "near_abs": 0.09291950861181307,
+            "peak_rel_error": 0.5235140845115193,
+            "peak_attenuation": -0.4231840027422327,
+            "onset_abs_ms": 166.11356932153393,
+            "picp90": 0.7110077247191011,
+            "half_width_median": 0.5952857152495001,
+            "half_width_p90": 1.3548669831768356,
+            "active_peak_coverage": 0.34831460674157305,
+            "fp_per_min_per_cell": 1.4696629213483146,
+            "cnr_error": 3.6705831257843053,
+            "cnr_spatial_pool": 1.2178388454788545,
+            "matched_precision": 0.6524694783573807,
+            "matched_recall": 0.43170552597760237,
+            "matched_f1": 0.5196110926969395
+          },
+          "neurofinder.01.00": {
+            "r": 0.8687871605745763,
+            "event_f1": 0.4382536382536383,
+            "event_precision": 0.5961538461538461,
+            "event_recall": 0.34648257725180803,
+            "nrmse": 0.5141523949798715,
+            "near_abs": 0.0692543299880812,
+            "peak_rel_error": 0.30368558528507694,
+            "peak_attenuation": 0.20920999625889555,
+            "onset_abs_ms": 188.06662449926208,
+            "picp90": 0.8967445652173913,
+            "half_width_median": 0.21386277597619752,
+            "half_width_p90": 0.2926205737596849,
+            "active_peak_coverage": 0.6463768115942029,
+            "fp_per_min_per_cell": 0.8616847826086956,
+            "cnr_error": 9.024607150743067,
+            "cnr_spatial_pool": 0.6565605809369321,
+            "matched_precision": 0.632279296036629,
+            "matched_recall": 0.41812934664332685,
+            "matched_f1": 0.5033746262281076
+          },
+          "neurofinder.01.01": {
+            "r": 0.9368963223098205,
+            "event_f1": 0.44783362218370876,
+            "event_precision": 0.6625641025641026,
+            "event_recall": 0.3382198952879581,
+            "nrmse": 0.358589107263936,
+            "near_abs": 0.06912070532962035,
+            "peak_rel_error": 0.33417711585429927,
+            "peak_attenuation": 0.27115651856269435,
+            "onset_abs_ms": 192.87925696594428,
+            "picp90": 0.8928392857142857,
+            "half_width_median": 0.16454239520199954,
+            "half_width_p90": 0.2636255340987801,
+            "active_peak_coverage": 0.5142857142857142,
+            "fp_per_min_per_cell": 1.0566964285714284,
+            "cnr_error": 12.008071886389967,
+            "cnr_spatial_pool": 0.7999886224676629,
+            "matched_precision": 0.6575261683620817,
+            "matched_recall": 0.44662527538553976,
+            "matched_f1": 0.5319339256962251
+          },
+          "neurofinder.03.00": {
+            "r": 0.6081923330266997,
+            "event_f1": 0.43760958503798947,
+            "event_precision": 0.5600224382946896,
+            "event_recall": 0.3591127098321343,
+            "nrmse": 0.8349563528536502,
+            "near_abs": 0.0629632054014594,
+            "peak_rel_error": 0.4894210012817343,
+            "peak_attenuation": 0.4588178373314086,
+            "onset_abs_ms": 144.3739565943239,
+            "picp90": 0.7952365136876006,
+            "half_width_median": 0.1290625582024324,
+            "half_width_p90": 0.165779501837764,
+            "active_peak_coverage": 0.06924315619967794,
+            "fp_per_min_per_cell": 0.9003623188405797,
+            "cnr_error": 4.579419533640398,
+            "cnr_spatial_pool": -0.5417980334491409,
+            "matched_precision": 0.5675112901917304,
+            "matched_recall": 0.4054247242238665,
+            "matched_f1": 0.47296657726893687
+          },
+          "neurofinder.04.00": {
+            "r": 0.8869791470000982,
+            "event_f1": 0.5974538282230589,
+            "event_precision": 0.7766899766899766,
+            "event_recall": 0.48543123543123545,
+            "nrmse": 0.49215168083313654,
+            "near_abs": 0.12346699936036945,
+            "peak_rel_error": 0.4026027025468618,
+            "peak_attenuation": 0.38153161209211106,
+            "onset_abs_ms": 132.6752923391579,
+            "picp90": 0.8189627659574468,
+            "half_width_median": 0.08305361296630984,
+            "half_width_p90": 0.11054831766838473,
+            "active_peak_coverage": 0.11063829787234042,
+            "fp_per_min_per_cell": 0.50625,
+            "cnr_error": 9.739796634143485,
+            "cnr_spatial_pool": 0.9845838903021049,
+            "matched_precision": 0.7492108032269379,
+            "matched_recall": 0.46404518792092114,
+            "matched_f1": 0.5731151059833646
+          }
+        },
+        "r": 0.8462048340159203,
+        "event_f1": 0.4796055523588104,
+        "event_precision": 0.6388740586062474,
+        "event_recall": 0.3850780302740365,
+        "nrmse": 0.6478735412715686,
+        "near_abs": 0.08354494973826869,
+        "peak_rel_error": 0.4106800978958983,
+        "peak_attenuation": 0.17950639230057536,
+        "onset_abs_ms": 164.8217399440444,
+        "picp90": 0.8229581710591651,
+        "half_width_median": 0.23716141151928785,
+        "half_width_p90": 0.4374881821082899,
+        "active_peak_coverage": 0.3377717173387017,
+        "fp_per_min_per_cell": 0.9589312902738036,
+        "cnr_error": 7.804495666140244,
+        "cnr_spatial_pool": 0.6234347811472828,
+        "matched_precision": 0.651799407234952,
+        "matched_recall": 0.43318601203025137,
+        "matched_f1": 0.5202002655747148
+      },
+      "unet3d_l1_psis_ky4": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.9214786473184253,
+            "event_f1": 0.4835096453018046,
+            "event_precision": 0.5171381031613976,
+            "event_recall": 0.4539877300613497,
+            "nrmse": 2.02354586865988,
+            "near_abs": 0.10111248207645236,
+            "peak_rel_error": 1.3258622598112146,
+            "peak_attenuation": -1.3110711748529182,
+            "onset_abs_ms": 166.18404118404118,
+            "picp90": 0.633121488764045,
+            "half_width_median": 0.9060449628244069,
+            "half_width_p90": 3.01188640127822,
+            "active_peak_coverage": 0.06179775280898876,
+            "fp_per_min_per_cell": 2.34438202247191,
+            "cnr_error": 1.92208488520739,
+            "cnr_spatial_pool": 1.254609073820378,
+            "matched_precision": 0.6162652039112807,
+            "matched_recall": 0.4743895722416009,
+            "matched_f1": 0.5360995850622408
+          },
+          "neurofinder.01.00": {
+            "r": 0.8626271049895368,
+            "event_f1": 0.4244327101469959,
+            "event_precision": 0.6084288052373159,
+            "event_recall": 0.32588209511286437,
+            "nrmse": 0.5595001206563215,
+            "near_abs": 0.06820188518245336,
+            "peak_rel_error": 0.29027443484832016,
+            "peak_attenuation": 0.08916388485378744,
+            "onset_abs_ms": 194.2165433759247,
+            "picp90": 0.825679347826087,
+            "half_width_median": 0.19812683338066692,
+            "half_width_p90": 0.3578135476299845,
+            "active_peak_coverage": 0.6550724637681159,
+            "fp_per_min_per_cell": 0.757336956521739,
+            "cnr_error": 7.967617449672419,
+            "cnr_spatial_pool": 0.6875653152533048,
+            "matched_precision": 0.6412471530668342,
+            "matched_recall": 0.3862894450489663,
+            "matched_f1": 0.48213758488337766
+          },
+          "neurofinder.01.01": {
+            "r": 0.9354906894367697,
+            "event_f1": 0.42159383033419023,
+            "event_precision": 0.653117275473771,
+            "event_recall": 0.3112565445026178,
+            "nrmse": 0.4013935731710594,
+            "near_abs": 0.05036097533427443,
+            "peak_rel_error": 0.3468339016789936,
+            "peak_attenuation": 0.046114343971990275,
+            "onset_abs_ms": 203.92486683487525,
+            "picp90": 0.9554392857142857,
+            "half_width_median": 0.2685162312816528,
+            "half_width_p90": 0.9350977497850383,
+            "active_peak_coverage": 0.74,
+            "fp_per_min_per_cell": 1.010892857142857,
+            "cnr_error": 10.296821485335972,
+            "cnr_spatial_pool": 0.8510723165899077,
+            "matched_precision": 0.6554508748317631,
+            "matched_recall": 0.41453034247947124,
+            "matched_f1": 0.5078673741680213
+          },
+          "neurofinder.03.00": {
+            "r": 0.607288973355586,
+            "event_f1": 0.45137828205687686,
+            "event_precision": 0.5736735071177667,
+            "event_recall": 0.3720623501199041,
+            "nrmse": 0.8548869414204492,
+            "near_abs": 0.05421243411886317,
+            "peak_rel_error": 0.34979006182844236,
+            "peak_attenuation": 0.2692936275711334,
+            "onset_abs_ms": 141.5404447309056,
+            "picp90": 0.7672604669887279,
+            "half_width_median": 0.12606530537159266,
+            "half_width_p90": 0.19176276844781331,
+            "active_peak_coverage": 0.21578099838969403,
+            "fp_per_min_per_cell": 0.8731884057971014,
+            "cnr_error": 4.462858952163914,
+            "cnr_spatial_pool": -0.41870781562741216,
+            "matched_precision": 0.5585655919015275,
+            "matched_recall": 0.41465911944825457,
+            "matched_f1": 0.4759729460028828
+          },
+          "neurofinder.04.00": {
+            "r": 0.8873018710859247,
+            "event_f1": 0.6128752385910116,
+            "event_precision": 0.7576147576147576,
+            "event_recall": 0.5145687645687645,
+            "nrmse": 0.47504177613860443,
+            "near_abs": 0.09154323421025307,
+            "peak_rel_error": 0.3259703669194544,
+            "peak_attenuation": 0.29119947273133634,
+            "onset_abs_ms": 148.9870391342645,
+            "picp90": 0.9486063829787234,
+            "half_width_median": 0.12811943637659357,
+            "half_width_p90": 0.23032005056980676,
+            "active_peak_coverage": 0.34893617021276596,
+            "fp_per_min_per_cell": 0.5988829787234042,
+            "cnr_error": 10.019661717846166,
+            "cnr_spatial_pool": 1.1135911575373751,
+            "matched_precision": 0.7390171699230313,
+            "matched_recall": 0.4519516257513216,
+            "matched_f1": 0.5608879302597286
+          }
+        },
+        "r": 0.8428374572372486,
+        "event_f1": 0.4787579412861758,
+        "event_precision": 0.6219944897210018,
+        "event_recall": 0.3955514968731001,
+        "nrmse": 0.862873656009263,
+        "near_abs": 0.07308620218445928,
+        "peak_rel_error": 0.527746205017285,
+        "peak_attenuation": -0.12305996914493415,
+        "onset_abs_ms": 170.97058705200226,
+        "picp90": 0.8260213944543737,
+        "half_width_median": 0.3253745538469826,
+        "half_width_p90": 0.9453761035421726,
+        "active_peak_coverage": 0.4043174770359129,
+        "fp_per_min_per_cell": 1.1169366441314024,
+        "cnr_error": 6.9338088980451715,
+        "cnr_spatial_pool": 0.6976260095147107,
+        "matched_precision": 0.6421091987268873,
+        "matched_recall": 0.4283640209939229,
+        "matched_f1": 0.5125930840752503
+      }
+    },
+    "6x": {
+      "Dense_self_check": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 335565222.6547806,
+            "cnr_spatial_pool": 0.9287631254667599,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 118089869.00963305,
+            "cnr_spatial_pool": 0.5325485010817946,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 119231668.46995139,
+            "cnr_spatial_pool": 0.6723260478163389,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 9057495.469902119,
+            "cnr_spatial_pool": 0.021304881150927484,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 1.0,
+            "event_f1": 1.0,
+            "event_precision": 1.0,
+            "event_recall": 1.0,
+            "nrmse": 0.0,
+            "near_abs": 0.0,
+            "peak_rel_error": 0.0,
+            "peak_attenuation": 0.0,
+            "onset_abs_ms": 0.0,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.0,
+            "cnr_error": 66752910.63222984,
+            "cnr_spatial_pool": 0.9691516929028047,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 1.0,
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "nrmse": 0.0,
+        "near_abs": 0.0,
+        "peak_rel_error": 0.0,
+        "peak_attenuation": 0.0,
+        "onset_abs_ms": 0.0,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 0.0,
+        "cnr_error": 129739433.2472994,
+        "cnr_spatial_pool": 0.6248188496837251,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "I0_gauss_psis": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.5476739719738472,
+            "event_f1": 0.30551383823213907,
+            "event_precision": 0.24139684692320731,
+            "event_recall": 0.41600934852468596,
+            "nrmse": 2.787727059920125,
+            "near_abs": 0.29155384820172864,
+            "peak_rel_error": 7.110859351807382,
+            "peak_attenuation": -7.107291758664549,
+            "onset_abs_ms": 227.17696629213484,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 7.023033707865168,
+            "cnr_error": 1.4849890928236553,
+            "cnr_spatial_pool": 0.7541252507984911,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 0.5661548222297905,
+            "event_f1": 0.32623641605677534,
+            "event_precision": 0.3301907968574635,
+            "event_recall": 0.32237563006793774,
+            "nrmse": 1.4637479104730429,
+            "near_abs": 0.2587840493516531,
+            "peak_rel_error": 1.2507578829527624,
+            "peak_attenuation": -1.2303182058683593,
+            "onset_abs_ms": 219.71447994561524,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 2.283423913043478,
+            "cnr_error": 3.1665731096041894,
+            "cnr_spatial_pool": 0.44850542151633677,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 0.7698691485476366,
+            "event_f1": 0.41188118811881186,
+            "event_precision": 0.4924421781096339,
+            "event_recall": 0.3539730331195183,
+            "nrmse": 0.8612968744328189,
+            "near_abs": 0.185497912688528,
+            "peak_rel_error": 0.952985730885069,
+            "peak_attenuation": -0.9134651445605438,
+            "onset_abs_ms": 222.63313609467457,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 2.2234821428571427,
+            "cnr_error": 4.941001102753363,
+            "cnr_spatial_pool": 0.6744619877646638,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 0.23358856634007125,
+            "event_f1": 0.20600712709994912,
+            "event_precision": 0.3522925130586187,
+            "event_recall": 0.14556354916067146,
+            "nrmse": 2.654191179912851,
+            "near_abs": 0.11054700996456329,
+            "peak_rel_error": 0.7493467535545688,
+            "peak_attenuation": -0.6440088336206669,
+            "onset_abs_ms": 182.86655683690282,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.5072463768115942,
+            "cnr_error": 1.4599119047128846,
+            "cnr_spatial_pool": -0.1999222161751788,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 0.6520078778158906,
+            "event_f1": 0.45038826574633306,
+            "event_precision": 0.5522640710960643,
+            "event_recall": 0.38024475524475526,
+            "nrmse": 1.0747508332517983,
+            "near_abs": 0.13716602850972942,
+            "peak_rel_error": 0.4207562611535311,
+            "peak_attenuation": -0.27840083135869353,
+            "onset_abs_ms": 183.45395203632754,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.091130319148936,
+            "cnr_error": 4.524497313570376,
+            "cnr_spatial_pool": 1.1194637808298165,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 0.5538588773814472,
+        "event_f1": 0.3400053670508017,
+        "event_precision": 0.3937172812089976,
+        "event_recall": 0.32363326322351377,
+        "nrmse": 1.7683427715981275,
+        "near_abs": 0.19670976974324045,
+        "peak_rel_error": 2.096941196070663,
+        "peak_attenuation": -2.034696954814563,
+        "onset_abs_ms": 207.16901824113103,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 2.625663291945264,
+        "cnr_error": 3.115394504692894,
+        "cnr_spatial_pool": 0.5593268449468258,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "I0_psis_st": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.5092538762483416,
+            "event_f1": 0.26213065871509894,
+            "event_precision": 0.17065207800229418,
+            "event_recall": 0.5650014607069822,
+            "nrmse": 3.877027165635382,
+            "near_abs": 0.33322499505425773,
+            "peak_rel_error": 12.276591396454116,
+            "peak_attenuation": -12.275931545614132,
+            "onset_abs_ms": 229.3174767321613,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 15.003370786516854,
+            "cnr_error": 1.0259558058396452,
+            "cnr_spatial_pool": 0.3452168543862205,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 0.5469820800062912,
+            "event_f1": 0.31955023576351105,
+            "event_precision": 0.27254447022428463,
+            "event_recall": 0.38614946307254,
+            "nrmse": 1.730755056759249,
+            "near_abs": 0.30112879068874226,
+            "peak_rel_error": 1.7220147202201859,
+            "peak_attenuation": -1.7175641368875452,
+            "onset_abs_ms": 227.3174423004162,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 3.648097826086956,
+            "cnr_error": 2.68689215314815,
+            "cnr_spatial_pool": 0.2055149590049734,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 0.7444140107832999,
+            "event_f1": 0.4286965308184574,
+            "event_precision": 0.44157646405772966,
+            "event_recall": 0.4165466684120958,
+            "nrmse": 0.9942757756031401,
+            "near_abs": 0.2342200696065171,
+            "peak_rel_error": 1.3220772636125442,
+            "peak_attenuation": -1.309456937422202,
+            "onset_abs_ms": 229.62497381102034,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 3.223928571428571,
+            "cnr_error": 4.331004885081529,
+            "cnr_spatial_pool": 0.33360105650661226,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 0.24345618124486576,
+            "event_f1": 0.21072203284784632,
+            "event_precision": 0.29772329246935203,
+            "event_recall": 0.1630695443645084,
+            "nrmse": 3.1196048719728164,
+            "near_abs": 0.11331743624410294,
+            "peak_rel_error": 1.0205717011857933,
+            "peak_attenuation": -0.9698576313524617,
+            "onset_abs_ms": 188.82352941176472,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.8066123188405797,
+            "cnr_error": 1.236447527281074,
+            "cnr_spatial_pool": -0.0777363198264661,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 0.6222118985114671,
+            "event_f1": 0.433812289819627,
+            "event_precision": 0.4562700964630225,
+            "event_recall": 0.41346153846153844,
+            "nrmse": 1.2661403755612897,
+            "near_abs": 0.18900176454674494,
+            "peak_rel_error": 0.6116624857258709,
+            "peak_attenuation": -0.5366686088639995,
+            "onset_abs_ms": 197.00884817163887,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 1.7804920212765956,
+            "cnr_error": 3.8128440325756965,
+            "cnr_spatial_pool": 0.6399339941636815,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 0.5332636093588532,
+        "event_f1": 0.3309823495929082,
+        "event_precision": 0.3277532802433366,
+        "event_recall": 0.3888457350035329,
+        "nrmse": 2.197560649106375,
+        "near_abs": 0.23417861122807299,
+        "peak_rel_error": 3.3905835134397018,
+        "peak_attenuation": -3.3618957720280678,
+        "onset_abs_ms": 214.4184540854003,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 4.892500304829911,
+        "cnr_error": 2.618628880785219,
+        "cnr_spatial_pool": 0.2893061088470043,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "I0_static": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.37407429070469955,
+            "event_f1": 0.1955455946210954,
+            "event_precision": 0.11637212404134711,
+            "event_recall": 0.6117440841367222,
+            "nrmse": 1622271.5999538708,
+            "near_abs": 0.4052845824356231,
+            "peak_rel_error": 2292172.0010821433,
+            "peak_attenuation": -2292172.0010821433,
+            "onset_abs_ms": 236.44937917860554,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 24.589887640449437,
+            "cnr_error": 9.688673728911784e-07,
+            "cnr_spatial_pool": 0.27374005276995855,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.00": {
+            "r": 0.4371529544844379,
+            "event_f1": 0.29053732762719925,
+            "event_precision": 0.22756052141527003,
+            "event_recall": 0.4017094017094017,
+            "nrmse": 3.4291317430584884,
+            "near_abs": 0.38862636028937325,
+            "peak_rel_error": 4.596543516516133,
+            "peak_attenuation": -4.596543516516133,
+            "onset_abs_ms": 246.8085106382979,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 4.9125,
+            "cnr_error": 1.3672177913631185,
+            "cnr_spatial_pool": 0.22546152774505468,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.01.01": {
+            "r": 0.6170983887165139,
+            "event_f1": 0.41722546908643493,
+            "event_precision": 0.39357010213556176,
+            "event_recall": 0.44390627045424796,
+            "nrmse": 1.765705974551917,
+            "near_abs": 0.3684048077132148,
+            "peak_rel_error": 3.281412924609892,
+            "peak_attenuation": -3.280921683219029,
+            "onset_abs_ms": 227.7007765654183,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 4.1986607142857135,
+            "cnr_error": 2.4434635505702342,
+            "cnr_spatial_pool": 0.31923504394954894,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.03.00": {
+            "r": 0.22584464760618156,
+            "event_f1": 0.1852213786363978,
+            "event_precision": 0.24823695345557123,
+            "event_recall": 0.14772182254196642,
+            "nrmse": 5.011787215194226,
+            "near_abs": 0.11782329836426075,
+            "peak_rel_error": 2.327743161200552,
+            "peak_attenuation": -2.3238701261985484,
+            "onset_abs_ms": 200.1082251082251,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 0.917572463768116,
+            "cnr_error": 0.7707835289578013,
+            "cnr_spatial_pool": 0.029748672567432737,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          },
+          "neurofinder.04.00": {
+            "r": 0.4996536323172792,
+            "event_f1": 0.3807062876830319,
+            "event_precision": 0.37521222410865873,
+            "event_recall": 0.38636363636363635,
+            "nrmse": 2.063970807737967,
+            "near_abs": 0.2634074082919394,
+            "peak_rel_error": 1.4146884808175384,
+            "peak_attenuation": -1.402592759874193,
+            "onset_abs_ms": 199.87710183788616,
+            "picp90": null,
+            "half_width_median": null,
+            "half_width_p90": null,
+            "active_peak_coverage": null,
+            "fp_per_min_per_cell": 2.3050531914893613,
+            "cnr_error": 2.3113593448967618,
+            "cnr_spatial_pool": 0.6371500339770222,
+            "matched_precision": null,
+            "matched_recall": null,
+            "matched_f1": null
+          }
+        },
+        "r": 0.4307647827658224,
+        "event_f1": 0.2938472115308318,
+        "event_precision": 0.2721903850312818,
+        "event_recall": 0.3982890430411949,
+        "nrmse": 324456.77410992223,
+        "near_abs": 0.30870929141888226,
+        "peak_rel_error": 458436.7242940453,
+        "peak_attenuation": -458436.72100204584,
+        "onset_abs_ms": 222.1887986656866,
+        "picp90": NaN,
+        "half_width_median": NaN,
+        "half_width_p90": NaN,
+        "active_peak_coverage": NaN,
+        "fp_per_min_per_cell": 7.384734801998526,
+        "cnr_error": 1.3785650369310578,
+        "cnr_spatial_pool": 0.29706706620180345,
+        "matched_precision": NaN,
+        "matched_recall": NaN,
+        "matched_f1": NaN
+      },
+      "ad_recon_func_psis_ky4_s0": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.44118061278584897,
+            "event_f1": 0.1780981341742689,
+            "event_precision": 0.10217971913500473,
+            "event_recall": 0.6929593923458954,
+            "nrmse": 47.28552564675489,
+            "near_abs": 0.3691747021038873,
+            "peak_rel_error": 219.1378939833936,
+            "peak_attenuation": -219.13600443982287,
+            "onset_abs_ms": 233.18929173693087,
+            "picp90": 0.818058286516854,
+            "half_width_median": 36.771867189550164,
+            "half_width_p90": 475143.16743247636,
+            "active_peak_coverage": 0.398876404494382,
+            "fp_per_min_per_cell": 33.136516853932584,
+            "cnr_error": 1.9071740046200936,
+            "cnr_spatial_pool": 0.2382989281423687,
+            "matched_precision": 0.27167510163444786,
+            "matched_recall": 0.601046255506608,
+            "matched_f1": 0.3742071881606765
+          },
+          "neurofinder.01.00": {
+            "r": 0.5793862154781537,
+            "event_f1": 0.3165411071077629,
+            "event_precision": 0.22575219585124276,
+            "event_recall": 0.5294762217839141,
+            "nrmse": 4.428985963943647,
+            "near_abs": 0.2236359035524888,
+            "peak_rel_error": 5.669996437761135,
+            "peak_attenuation": -5.669996437761135,
+            "onset_abs_ms": 229.3598233995585,
+            "picp90": 0.9374818840579711,
+            "half_width_median": 2.200294970467668,
+            "half_width_p90": 4.08813535508203,
+            "active_peak_coverage": 0.5449275362318841,
+            "fp_per_min_per_cell": 6.604076086956521,
+            "cnr_error": 0.5397626652324923,
+            "cnr_spatial_pool": 0.16266486172365252,
+            "matched_precision": 0.3306969109088196,
+            "matched_recall": 0.5241992714197852,
+            "matched_f1": 0.40554884521064377
+          },
+          "neurofinder.01.01": {
+            "r": 0.8068703398799129,
+            "event_f1": 0.4528593508500773,
+            "event_precision": 0.4147881955787869,
+            "event_recall": 0.49862547453855216,
+            "nrmse": 1.7840924886530956,
+            "near_abs": 0.12200852811428547,
+            "peak_rel_error": 2.7977794269590985,
+            "peak_attenuation": -2.794801931262189,
+            "onset_abs_ms": 227.81132405705787,
+            "picp90": 0.9273232142857143,
+            "half_width_median": 0.8151608941961581,
+            "half_width_p90": 2.840451821009549,
+            "active_peak_coverage": 0.5657142857142857,
+            "fp_per_min_per_cell": 4.303928571428571,
+            "cnr_error": 2.1526566486902663,
+            "cnr_spatial_pool": 0.2708399004127088,
+            "matched_precision": 0.4229803345825445,
+            "matched_recall": 0.5481125463102032,
+            "matched_f1": 0.47748435353381163
+          },
+          "neurofinder.03.00": {
+            "r": 0.26346607708330694,
+            "event_f1": 0.24058490826320872,
+            "event_precision": 0.283208834037025,
+            "event_recall": 0.20911270983213429,
+            "nrmse": 2.0957537159540935,
+            "near_abs": 0.10006668476538474,
+            "peak_rel_error": 0.6153797414088595,
+            "peak_attenuation": -0.4873935700086631,
+            "onset_abs_ms": 188.2262996941896,
+            "picp90": 0.9597061191626409,
+            "half_width_median": 0.10351145550804448,
+            "half_width_p90": 0.10931103584306083,
+            "active_peak_coverage": 0.855072463768116,
+            "fp_per_min_per_cell": 1.235054347826087,
+            "cnr_error": 1.8320155367258375,
+            "cnr_spatial_pool": -0.05634424385941776,
+            "matched_precision": 0.3612181358240903,
+            "matched_recall": 0.358615227092711,
+            "matched_f1": 0.35991197541516
+          },
+          "neurofinder.04.00": {
+            "r": 0.6929343304333667,
+            "event_f1": 0.4561055169479506,
+            "event_precision": 0.44432163581099754,
+            "event_recall": 0.46853146853146854,
+            "nrmse": 0.9476825989652191,
+            "near_abs": 0.07123097168241582,
+            "peak_rel_error": 0.4485863667568435,
+            "peak_attenuation": -0.3317184466555735,
+            "onset_abs_ms": 196.42528100239545,
+            "picp90": 0.8875106382978724,
+            "half_width_median": 0.18798408125252491,
+            "half_width_p90": 0.3069216097646689,
+            "active_peak_coverage": 0.6723404255319149,
+            "fp_per_min_per_cell": 2.133789893617021,
+            "cnr_error": 4.994159229243932,
+            "cnr_spatial_pool": 0.5117370351492326,
+            "matched_precision": 0.451625,
+            "matched_recall": 0.5232819175899776,
+            "matched_f1": 0.48482002079908754
+          }
+        },
+        "r": 0.5567675151321179,
+        "event_f1": 0.3288378034686537,
+        "event_precision": 0.2940501160826114,
+        "event_recall": 0.47974105340639295,
+        "nrmse": 11.30840808285419,
+        "near_abs": 0.17722335804369244,
+        "peak_rel_error": 45.733927191255916,
+        "peak_attenuation": -45.68398296510209,
+        "onset_abs_ms": 215.00240397802645,
+        "picp90": 0.9060160284642105,
+        "half_width_median": 8.015763718194911,
+        "half_width_p90": 95030.1024504596,
+        "active_peak_coverage": 0.6073862231481165,
+        "fp_per_min_per_cell": 9.482673150752156,
+        "cnr_error": 2.2851536169025244,
+        "cnr_spatial_pool": 0.225439296313709,
+        "matched_precision": 0.3676390965899804,
+        "matched_recall": 0.511051043583857,
+        "matched_f1": 0.42039447662387586
+      },
+      "ad_recon_func_psis_ky4_s0_last": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.39086807630674925,
+            "event_f1": 0.16351759499894641,
+            "event_precision": 0.09293042193924395,
+            "event_recall": 0.6801051709027169,
+            "nrmse": 20.714526098066436,
+            "near_abs": 0.4109762781349989,
+            "peak_rel_error": 59.6218402490642,
+            "peak_attenuation": -59.61808732102349,
+            "onset_abs_ms": 232.76417525773198,
+            "picp90": 0.7897998595505618,
+            "half_width_median": 15.014195973251262,
+            "half_width_p90": 70.01339932988344,
+            "active_peak_coverage": 0.37640449438202245,
+            "fp_per_min_per_cell": 36.36741573033708,
+            "cnr_error": 1.376696950893441,
+            "cnr_spatial_pool": 0.21837385440862228,
+            "matched_precision": 0.2648874978852986,
+            "matched_recall": 0.5747980910425844,
+            "matched_f1": 0.3626519976838449
+          },
+          "neurofinder.01.00": {
+            "r": 0.47658785185564784,
+            "event_f1": 0.265538406531196,
+            "event_precision": 0.1823539040759535,
+            "event_recall": 0.48827525750602674,
+            "nrmse": 3.910125889003204,
+            "near_abs": 0.34585569643204794,
+            "peak_rel_error": 5.543333324673687,
+            "peak_attenuation": -5.543333324673687,
+            "onset_abs_ms": 235.3680430879713,
+            "picp90": 0.975641304347826,
+            "half_width_median": 2.7007110548523183,
+            "half_width_p90": 4.212457975485728,
+            "active_peak_coverage": 0.7623188405797101,
+            "fp_per_min_per_cell": 7.939402173913043,
+            "cnr_error": 0.3397066021896147,
+            "cnr_spatial_pool": 0.1250370815313669,
+            "matched_precision": 0.298893984353925,
+            "matched_recall": 0.5241992714197852,
+            "matched_f1": 0.3807102238562372
+          },
+          "neurofinder.01.01": {
+            "r": 0.8128124853312413,
+            "event_f1": 0.4515551577534124,
+            "event_precision": 0.3942561297255055,
+            "event_recall": 0.5283414059431862,
+            "nrmse": 2.3145704028408405,
+            "near_abs": 0.1315991090667393,
+            "peak_rel_error": 3.096450690058784,
+            "peak_attenuation": -3.095455001204026,
+            "onset_abs_ms": 228.90650809382228,
+            "picp90": 0.9199928571428572,
+            "half_width_median": 1.0683070820262501,
+            "half_width_p90": 2.724246893534299,
+            "active_peak_coverage": 0.4828571428571429,
+            "fp_per_min_per_cell": 4.970892857142856,
+            "cnr_error": 1.7430768435406254,
+            "cnr_spatial_pool": 0.23271531785508043,
+            "matched_precision": 0.4115209437765997,
+            "matched_recall": 0.5518674276559528,
+            "matched_f1": 0.47147134302822924
+          },
+          "neurofinder.03.00": {
+            "r": 0.264919980884138,
+            "event_f1": 0.2433141803220543,
+            "event_precision": 0.2978982108737189,
+            "event_recall": 0.20563549160671463,
+            "nrmse": 1.9228729362009367,
+            "near_abs": 0.10284091996465262,
+            "peak_rel_error": 0.5405581655783346,
+            "peak_attenuation": -0.37146166102193956,
+            "onset_abs_ms": 181.45772594752188,
+            "picp90": 0.9319937600644123,
+            "half_width_median": 0.08339078197893413,
+            "half_width_p90": 0.08773462761328493,
+            "active_peak_coverage": 0.7133655394524959,
+            "fp_per_min_per_cell": 1.1173007246376812,
+            "cnr_error": 1.9884641328610655,
+            "cnr_spatial_pool": -0.076377120265575,
+            "matched_precision": 0.3640755467196819,
+            "matched_recall": 0.35378552247744527,
+            "matched_f1": 0.358856784535042
+          },
+          "neurofinder.04.00": {
+            "r": 0.7099424078298799,
+            "event_f1": 0.47790134017678926,
+            "event_precision": 0.46789503070910105,
+            "event_recall": 0.48834498834498835,
+            "nrmse": 0.8415411931136713,
+            "near_abs": 0.06803513986188421,
+            "peak_rel_error": 0.376958293920579,
+            "peak_attenuation": -0.23077326073982302,
+            "onset_abs_ms": 190.40042429063908,
+            "picp90": 0.8172021276595745,
+            "half_width_median": 0.13986441713119457,
+            "half_width_p90": 0.20155213147895454,
+            "active_peak_coverage": 0.5148936170212766,
+            "fp_per_min_per_cell": 2.0120744680851064,
+            "cnr_error": 5.6321677100500604,
+            "cnr_spatial_pool": 0.582380041877447,
+            "matched_precision": 0.45883394460604526,
+            "matched_recall": 0.5254544137881092,
+            "matched_f1": 0.48988961280086424
+          }
+        },
+        "r": 0.5310261604415313,
+        "event_f1": 0.32036533595647965,
+        "event_precision": 0.28706673946470457,
+        "event_recall": 0.4781404628607266,
+        "nrmse": 5.9407273038450175,
+        "near_abs": 0.2118614286920646,
+        "peak_rel_error": 13.835828144659118,
+        "peak_attenuation": -13.771822113732593,
+        "onset_abs_ms": 213.7793753355373,
+        "picp90": 0.8869259817530463,
+        "half_width_median": 3.8012938618479923,
+        "half_width_p90": 15.447878191599141,
+        "active_peak_coverage": 0.5699679268585296,
+        "fp_per_min_per_cell": 10.481417190823153,
+        "cnr_error": 2.216022447906961,
+        "cnr_spatial_pool": 0.2164258350813883,
+        "matched_precision": 0.35964238346831007,
+        "matched_recall": 0.5060209452767754,
+        "matched_f1": 0.4127159923808435
+      },
+      "lp6x_ad_recon_hard_dc": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.6564987541571567,
+            "event_f1": 0.2606281957633309,
+            "event_precision": 0.1737605921885653,
+            "event_recall": 0.521180251241601,
+            "nrmse": 1.942435810259991,
+            "near_abs": 0.1347407349625326,
+            "peak_rel_error": 2.9036457208523774,
+            "peak_attenuation": -2.89058580719672,
+            "onset_abs_ms": 231.71244394618833,
+            "picp90": 0.8037043539325842,
+            "half_width_median": 1.3411800739185726,
+            "half_width_p90": 3.744594812134371,
+            "active_peak_coverage": 0.651685393258427,
+            "fp_per_min_per_cell": 12.9438202247191,
+            "cnr_error": 2.0894699273547297,
+            "cnr_spatial_pool": 0.15044075951746436,
+            "matched_precision": 0.34873219868009725,
+            "matched_recall": 0.552863436123348,
+            "matched_f1": 0.427689030883919
+          },
+          "neurofinder.01.00": {
+            "r": 0.704055688434091,
+            "event_f1": 0.3479188900747065,
+            "event_precision": 0.3121518105849582,
+            "event_recall": 0.39294323909708523,
+            "nrmse": 1.1553366797615705,
+            "near_abs": 0.12396054544192299,
+            "peak_rel_error": 0.728813645496783,
+            "peak_attenuation": -0.6749021202688134,
+            "onset_abs_ms": 223.01543037739356,
+            "picp90": 0.912143115942029,
+            "half_width_median": 0.480203600543494,
+            "half_width_p90": 0.6946417872177245,
+            "active_peak_coverage": 0.8115942028985508,
+            "fp_per_min_per_cell": 3.1002717391304344,
+            "cnr_error": 3.931531834450098,
+            "cnr_spatial_pool": 0.10365320381611737,
+            "matched_precision": 0.3991698516418033,
+            "matched_recall": 0.4595259497563514,
+            "matched_f1": 0.4272267429074114
+          },
+          "neurofinder.01.01": {
+            "r": 0.844923214374004,
+            "event_f1": 0.4292953178839268,
+            "event_precision": 0.44359117564926,
+            "event_recall": 0.41589213247807305,
+            "nrmse": 0.6277603823143102,
+            "near_abs": 0.1055398545341527,
+            "peak_rel_error": 0.4137604184946842,
+            "peak_attenuation": -0.20552479325384948,
+            "onset_abs_ms": 236.4914489560382,
+            "picp90": 0.898075,
+            "half_width_median": 0.28470746563418153,
+            "half_width_p90": 0.5038213045130213,
+            "active_peak_coverage": 0.6342857142857142,
+            "fp_per_min_per_cell": 3.1781249999999996,
+            "cnr_error": 6.695421339296663,
+            "cnr_spatial_pool": 0.14614001545982927,
+            "matched_precision": 0.4617385546727204,
+            "matched_recall": 0.48878542104736156,
+            "matched_f1": 0.4748771827423513
+          },
+          "neurofinder.03.00": {
+            "r": 0.27609930528479204,
+            "event_f1": 0.2405091725945339,
+            "event_precision": 0.32023928215353936,
+            "event_recall": 0.19256594724220624,
+            "nrmse": 1.2929060043195175,
+            "near_abs": 0.17965265014932916,
+            "peak_rel_error": 0.42102714587709683,
+            "peak_attenuation": 0.22183807150981555,
+            "onset_abs_ms": 205.56247405562476,
+            "picp90": 0.9716425120772947,
+            "half_width_median": 0.06991193923824043,
+            "half_width_p90": 0.07858636895872721,
+            "active_peak_coverage": 0.4106280193236715,
+            "fp_per_min_per_cell": 0.9741847826086957,
+            "cnr_error": 2.961580654885416,
+            "cnr_spatial_pool": -0.04342506878934027,
+            "matched_precision": 0.3864415142958963,
+            "matched_recall": 0.272337383845604,
+            "matched_f1": 0.3195077174134766
+          },
+          "neurofinder.04.00": {
+            "r": 0.7278303188991199,
+            "event_f1": 0.43833464257659066,
+            "event_precision": 0.4756222297988408,
+            "event_recall": 0.40646853146853146,
+            "nrmse": 0.7322672495914387,
+            "near_abs": 0.16804035591600613,
+            "peak_rel_error": 0.3411381663698343,
+            "peak_attenuation": 0.1407927340966122,
+            "onset_abs_ms": 203.58422939068103,
+            "picp90": 0.7982074468085106,
+            "half_width_median": 0.11741267882357426,
+            "half_width_p90": 0.1662020419913959,
+            "active_peak_coverage": 0.28085106382978725,
+            "fp_per_min_per_cell": 1.6243085106382977,
+            "cnr_error": 6.538577781212371,
+            "cnr_spatial_pool": 0.25482733587130457,
+            "matched_precision": 0.5031922440293214,
+            "matched_recall": 0.4623071909624158,
+            "matched_f1": 0.4818840579710145
+          }
+        },
+        "r": 0.6418814562298327,
+        "event_f1": 0.34333724377861774,
+        "event_precision": 0.34507301807503277,
+        "event_recall": 0.3858100203054994,
+        "nrmse": 1.1501412252493657,
+        "near_abs": 0.14238682820078874,
+        "peak_rel_error": 0.9616770194181552,
+        "peak_attenuation": -0.681676383022591,
+        "onset_abs_ms": 220.07320534518516,
+        "picp90": 0.8767544857520837,
+        "half_width_median": 0.4586831516316125,
+        "half_width_p90": 1.037569262963048,
+        "active_peak_coverage": 0.5578088787192301,
+        "fp_per_min_per_cell": 4.3641420514193054,
+        "cnr_error": 4.443316307439856,
+        "cnr_spatial_pool": 0.12232724917507505,
+        "matched_precision": 0.4198548726639677,
+        "matched_recall": 0.44716387634701615,
+        "matched_f1": 0.4262369463836346
+      },
+      "lp6x_ad_recon_pg_dc": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.6312419632503317,
+            "event_f1": 0.3106971697260151,
+            "event_precision": 0.2249869041382923,
+            "event_recall": 0.5018989190768331,
+            "nrmse": 2.830342299400518,
+            "near_abs": 0.1341535653382163,
+            "peak_rel_error": 6.685113673028574,
+            "peak_attenuation": -6.681774865926523,
+            "onset_abs_ms": 240.75960419091967,
+            "picp90": 0.8512710674157303,
+            "half_width_median": 2.3268565215507016,
+            "half_width_p90": 19.700590302817847,
+            "active_peak_coverage": 0.5786516853932584,
+            "fp_per_min_per_cell": 9.198876404494381,
+            "cnr_error": 2.7344000541168167,
+            "cnr_spatial_pool": 0.06094602579525656,
+            "matched_precision": 0.36373358683381857,
+            "matched_recall": 0.5618575624082232,
+            "matched_f1": 0.44159122876618456
+          },
+          "neurofinder.01.00": {
+            "r": 0.5971974143801816,
+            "event_f1": 0.36025732666190136,
+            "event_precision": 0.3372848948374761,
+            "event_recall": 0.3865877712031558,
+            "nrmse": 0.8567051531209464,
+            "near_abs": 0.10964738925332268,
+            "peak_rel_error": 0.39216295475077173,
+            "peak_attenuation": -0.15887317824694464,
+            "onset_abs_ms": 231.67044595616025,
+            "picp90": 0.8767282608695652,
+            "half_width_median": 0.3549784525873496,
+            "half_width_p90": 0.4082790614478802,
+            "active_peak_coverage": 0.17101449275362318,
+            "fp_per_min_per_cell": 2.697554347826087,
+            "cnr_error": 5.29705504644408,
+            "cnr_spatial_pool": 0.1349027330944138,
+            "matched_precision": 0.3643923713778829,
+            "matched_recall": 0.46643326867578183,
+            "matched_f1": 0.4091465565538564
+          },
+          "neurofinder.01.01": {
+            "r": 0.8204842253812805,
+            "event_f1": 0.4277384423157018,
+            "event_precision": 0.45529776858282844,
+            "event_recall": 0.4033250425448357,
+            "nrmse": 0.6474794888537334,
+            "near_abs": 0.11348194705681479,
+            "peak_rel_error": 0.379377078975518,
+            "peak_attenuation": 0.17746274889508948,
+            "onset_abs_ms": 238.36416747809153,
+            "picp90": 0.8652625,
+            "half_width_median": 0.259133940438377,
+            "half_width_p90": 0.39425869582913126,
+            "active_peak_coverage": 0.15428571428571428,
+            "fp_per_min_per_cell": 2.929821428571428,
+            "cnr_error": 6.626607887499949,
+            "cnr_spatial_pool": 0.2146603196612727,
+            "matched_precision": 0.4507656568529844,
+            "matched_recall": 0.4760188244718134,
+            "matched_f1": 0.463048189543916
+          },
+          "neurofinder.03.00": {
+            "r": 0.21930912155428944,
+            "event_f1": 0.22398111504547663,
+            "event_precision": 0.26603991423387763,
+            "event_recall": 0.1934052757793765,
+            "nrmse": 1.1349390521901443,
+            "near_abs": 0.2679277181214678,
+            "peak_rel_error": 0.46079539229409894,
+            "peak_attenuation": 0.391052398861834,
+            "onset_abs_ms": 195.99090721223394,
+            "picp90": 0.9696024557165861,
+            "half_width_median": 0.06851252274428477,
+            "half_width_p90": 0.07073665875184358,
+            "active_peak_coverage": 0.1819645732689211,
+            "fp_per_min_per_cell": 1.3007246376811594,
+            "cnr_error": 3.321500319976955,
+            "cnr_spatial_pool": 0.034900219089082314,
+            "matched_precision": 0.3569415159249806,
+            "matched_recall": 0.3106852384908139,
+            "matched_f1": 0.332210952508831
+          },
+          "neurofinder.04.00": {
+            "r": 0.7220650007364806,
+            "event_f1": 0.45528692106029706,
+            "event_precision": 0.4551543389633081,
+            "event_recall": 0.4554195804195804,
+            "nrmse": 0.7718582713176533,
+            "near_abs": 0.1484217496640521,
+            "peak_rel_error": 0.45966438985124636,
+            "peak_attenuation": 0.3991590111468027,
+            "onset_abs_ms": 193.83426933011066,
+            "picp90": 0.7773696808510638,
+            "half_width_median": 0.1115627961243991,
+            "half_width_p90": 0.1629063882690954,
+            "active_peak_coverage": 0.00851063829787234,
+            "fp_per_min_per_cell": 1.9937632978723403,
+            "cnr_error": 6.135423033644147,
+            "cnr_spatial_pool": 0.49555026408378955,
+            "matched_precision": 0.49456401153760815,
+            "matched_recall": 0.48424940256354554,
+            "matched_f1": 0.48935236004390775
+          }
+        },
+        "r": 0.5980595450605127,
+        "event_f1": 0.3555921949618784,
+        "event_precision": 0.3477527641511565,
+        "event_recall": 0.3881273178047563,
+        "nrmse": 1.248264852976599,
+        "near_abs": 0.1547264738867747,
+        "peak_rel_error": 1.6754226977800417,
+        "peak_attenuation": -1.1745947770539484,
+        "onset_abs_ms": 220.1238788335032,
+        "picp90": 0.8680467929705891,
+        "half_width_median": 0.6242088466890225,
+        "half_width_p90": 4.14735422142316,
+        "active_peak_coverage": 0.21888542079987788,
+        "fp_per_min_per_cell": 3.6241480232890795,
+        "cnr_error": 4.8229972683363895,
+        "cnr_spatial_pool": 0.18819191234476298,
+        "matched_precision": 0.4060794285054549,
+        "matched_recall": 0.4598488593220355,
+        "matched_f1": 0.4270698574833391
+      },
+      "lp6x_unet3d_l1_psis": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.6907202599951421,
+            "event_f1": 0.3026360835330366,
+            "event_precision": 0.21401767340515676,
+            "event_recall": 0.516505988898627,
+            "nrmse": 0.9331764583536659,
+            "near_abs": 0.11967753112932156,
+            "peak_rel_error": 0.5671260964850275,
+            "peak_attenuation": 0.04398677543432233,
+            "onset_abs_ms": 233.24377828054298,
+            "picp90": 0.7640308988764045,
+            "half_width_median": 0.7239306544963409,
+            "half_width_p90": 0.8509789643347823,
+            "active_peak_coverage": 0.11235955056179775,
+            "fp_per_min_per_cell": 10.383707865168539,
+            "cnr_error": 4.3768838738874765,
+            "cnr_spatial_pool": 0.5171364687745958,
+            "matched_precision": 0.41072703899442936,
+            "matched_recall": 0.5278083700440529,
+            "matched_f1": 0.4619648164511206
+          },
+          "neurofinder.01.00": {
+            "r": 0.7028329153975299,
+            "event_f1": 0.32765879553358956,
+            "event_precision": 0.28131384567028134,
+            "event_recall": 0.3922857769011615,
+            "nrmse": 0.8975683829831884,
+            "near_abs": 0.16703978093299365,
+            "peak_rel_error": 0.5336880341002941,
+            "peak_attenuation": 0.3593074784108664,
+            "onset_abs_ms": 242.0856610800745,
+            "picp90": 0.7830090579710145,
+            "half_width_median": 0.28719946953334713,
+            "half_width_p90": 0.33542929348009726,
+            "active_peak_coverage": 0.20869565217391303,
+            "fp_per_min_per_cell": 3.6513586956521737,
+            "cnr_error": 5.10064100041322,
+            "cnr_spatial_pool": 0.4784112136089872,
+            "matched_precision": 0.4304795900742702,
+            "matched_recall": 0.3537398874012395,
+            "matched_f1": 0.38835506154884947
+          },
+          "neurofinder.01.01": {
+            "r": 0.8654469256890762,
+            "event_f1": 0.33899151273090367,
+            "event_precision": 0.4651746974195022,
+            "event_recall": 0.2666579395208797,
+            "nrmse": 0.6705444758128289,
+            "near_abs": 0.15085364260327083,
+            "peak_rel_error": 0.5889545635994713,
+            "peak_attenuation": 0.510746507385311,
+            "onset_abs_ms": 259.53199149075436,
+            "picp90": 0.7054964285714286,
+            "half_width_median": 0.19053251466357352,
+            "half_width_p90": 0.29577568523246867,
+            "active_peak_coverage": 0.19142857142857142,
+            "fp_per_min_per_cell": 1.8305357142857142,
+            "cnr_error": 6.213568507247282,
+            "cnr_spatial_pool": 0.5212695781841772,
+            "matched_precision": 0.5145813734713076,
+            "matched_recall": 0.30124161409832784,
+            "matched_f1": 0.3800170524520795
+          },
+          "neurofinder.03.00": {
+            "r": 0.06454795861671637,
+            "event_f1": 0.18152006172839505,
+            "event_precision": 0.4640039447731755,
+            "event_recall": 0.11282973621103118,
+            "nrmse": 1.6091249125147373,
+            "near_abs": 0.27169481468530166,
+            "peak_rel_error": 0.4911477802435358,
+            "peak_attenuation": 0.1502127999794367,
+            "onset_abs_ms": 263.8328019837053,
+            "picp90": 0.6326600241545893,
+            "half_width_median": 0.034745424418522644,
+            "half_width_p90": 0.03720721418649472,
+            "active_peak_coverage": 0.0853462157809984,
+            "fp_per_min_per_cell": 0.29483695652173914,
+            "cnr_error": 2.3880670960886845,
+            "cnr_spatial_pool": -0.4389572394019527,
+            "matched_precision": 0.37071856099777506,
+            "matched_recall": 0.22854162239437437,
+            "matched_f1": 0.28276406052059183
+          },
+          "neurofinder.04.00": {
+            "r": 0.7252889573043415,
+            "event_f1": 0.3593179049939098,
+            "event_precision": 0.5923694779116466,
+            "event_recall": 0.25786713286713286,
+            "nrmse": 0.7283425687784054,
+            "near_abs": 0.22013499691039187,
+            "peak_rel_error": 0.513049734938044,
+            "peak_attenuation": 0.4810946808278506,
+            "onset_abs_ms": 245.90918602218036,
+            "picp90": 0.520061170212766,
+            "half_width_median": 0.0601251969816056,
+            "half_width_p90": 0.11982128099806492,
+            "active_peak_coverage": 0.04680851063829787,
+            "fp_per_min_per_cell": 0.6301196808510637,
+            "cnr_error": 6.329890134858168,
+            "cnr_spatial_pool": 0.8389952393958093,
+            "matched_precision": 0.5753021382088627,
+            "matched_recall": 0.26888261278876097,
+            "matched_f1": 0.3664807777722943
+          }
+        },
+        "r": 0.6097674034005612,
+        "event_f1": 0.3020248717039669,
+        "event_precision": 0.40337592783595255,
+        "event_recall": 0.3092293148797664,
+        "nrmse": 0.9677513596885652,
+        "near_abs": 0.1858801532522559,
+        "peak_rel_error": 0.5387932418732745,
+        "peak_attenuation": 0.3090696484075574,
+        "onset_abs_ms": 248.92068377145148,
+        "picp90": 0.6810515159572406,
+        "half_width_median": 0.2593066520186779,
+        "half_width_p90": 0.3278424876463816,
+        "active_peak_coverage": 0.12892770011671567,
+        "fp_per_min_per_cell": 3.358111782495846,
+        "cnr_error": 4.881810122498966,
+        "cnr_spatial_pool": 0.38337105211232336,
+        "matched_precision": 0.46036174034932903,
+        "matched_recall": 0.33604282134535113,
+        "matched_f1": 0.37591635374898713
+      },
+      "unet3d_l1_psis_ky4": {
+        "n": 5,
+        "samples": [
+          "neurofinder.01.00",
+          "neurofinder.01.01",
+          "neurofinder.02.01",
+          "neurofinder.03.00",
+          "neurofinder.04.00"
+        ],
+        "per_sample": {
+          "neurofinder.02.01": {
+            "r": 0.3879306727220355,
+            "event_f1": 0.1612277419801843,
+            "event_precision": 0.09145934048657785,
+            "event_recall": 0.6798130295062811,
+            "nrmse": 113.77036844710452,
+            "near_abs": 0.41484961936491543,
+            "peak_rel_error": 199.37381264831825,
+            "peak_attenuation": -199.3728351514774,
+            "onset_abs_ms": 235.2277610657499,
+            "picp90": 0.7396488764044944,
+            "half_width_median": 103.39528176996569,
+            "half_width_p90": 147.78642680723226,
+            "active_peak_coverage": 0.2752808988764045,
+            "fp_per_min_per_cell": 37.02303370786517,
+            "cnr_error": 3.140279759207683,
+            "cnr_spatial_pool": 0.22258270131447083,
+            "matched_precision": 0.26241711752023755,
+            "matched_recall": 0.5920521292217328,
+            "matched_f1": 0.36365173764762254
+          },
+          "neurofinder.01.00": {
+            "r": 0.45836323810084234,
+            "event_f1": 0.2661844041196665,
+            "event_precision": 0.18478168354753596,
+            "event_recall": 0.4757834757834758,
+            "nrmse": 4.1878691921631,
+            "near_abs": 0.37199469950767716,
+            "peak_rel_error": 6.010815821397021,
+            "peak_attenuation": -6.010815821397021,
+            "onset_abs_ms": 233.19514816520805,
+            "picp90": 0.9210126811594203,
+            "half_width_median": 2.209424569563071,
+            "half_width_p90": 3.9745746625409404,
+            "active_peak_coverage": 0.5710144927536231,
+            "fp_per_min_per_cell": 7.62391304347826,
+            "cnr_error": 0.43027896081075734,
+            "cnr_spatial_pool": 0.13809910628325178,
+            "matched_precision": 0.2948875474117207,
+            "matched_recall": 0.5223068552774756,
+            "matched_f1": 0.3769526248399488
+          },
+          "neurofinder.01.01": {
+            "r": 0.7523159855406716,
+            "event_f1": 0.42103411888849807,
+            "event_precision": 0.3812506635523941,
+            "event_recall": 0.4700877078151591,
+            "nrmse": 2.5585774012345137,
+            "near_abs": 0.21682564578654828,
+            "peak_rel_error": 3.529996150776835,
+            "peak_attenuation": -3.528682780533545,
+            "onset_abs_ms": 237.03703703703704,
+            "picp90": 0.8657071428571429,
+            "half_width_median": 1.165678221216171,
+            "half_width_p90": 3.3950200734287925,
+            "active_peak_coverage": 0.4085714285714286,
+            "fp_per_min_per_cell": 4.652678571428571,
+            "cnr_error": 1.3561261522825725,
+            "cnr_spatial_pool": 0.24489496076186207,
+            "matched_precision": 0.38196173269791595,
+            "matched_recall": 0.5376990087113247,
+            "matched_f1": 0.4466439324627797
+          },
+          "neurofinder.03.00": {
+            "r": 0.24646328439827325,
+            "event_f1": 0.2090653830726033,
+            "event_precision": 0.31587878787878787,
+            "event_recall": 0.15623501199040768,
+            "nrmse": 2.1013502211681647,
+            "near_abs": 0.10110519269645842,
+            "peak_rel_error": 0.5222858538710432,
+            "peak_attenuation": -0.2885324104765357,
+            "onset_abs_ms": 203.22333077513431,
+            "picp90": 0.8607618760064413,
+            "half_width_median": 0.07397988442556137,
+            "half_width_p90": 0.07818710034086808,
+            "active_peak_coverage": 0.6537842190016103,
+            "fp_per_min_per_cell": 0.6788949275362319,
+            "cnr_error": 1.8404836173204657,
+            "cnr_spatial_pool": -0.1759916330611219,
+            "matched_precision": 0.37645154660363783,
+            "matched_recall": 0.283078646909955,
+            "matched_f1": 0.32315546881030355
+          },
+          "neurofinder.04.00": {
+            "r": 0.7118665049309387,
+            "event_f1": 0.44689119170984454,
+            "event_precision": 0.5029154518950437,
+            "event_recall": 0.4020979020979021,
+            "nrmse": 0.9573712400016058,
+            "near_abs": 0.07890365041107322,
+            "peak_rel_error": 0.4461184587236451,
+            "peak_attenuation": -0.25823561265972267,
+            "onset_abs_ms": 202.6838432635534,
+            "picp90": 0.7210718085106383,
+            "half_width_median": 0.12178202135767878,
+            "half_width_p90": 0.2650369061867745,
+            "active_peak_coverage": 0.4297872340425532,
+            "fp_per_min_per_cell": 1.4530452127659572,
+            "cnr_error": 4.9372206297639245,
+            "cnr_spatial_pool": 0.5917893618258074,
+            "matched_precision": 0.4781504846899523,
+            "matched_recall": 0.45006879571294084,
+            "matched_f1": 0.463684858432499
+          }
+        },
+        "r": 0.5113879371385522,
+        "event_f1": 0.30088056795415935,
+        "event_precision": 0.2952571854720679,
+        "event_recall": 0.43680342543864514,
+        "nrmse": 24.71510730033438,
+        "near_abs": 0.23673576155333448,
+        "peak_rel_error": 41.976605786617355,
+        "peak_attenuation": -41.891820355308845,
+        "onset_abs_ms": 222.27342406133653,
+        "picp90": 0.8216404769876275,
+        "half_width_median": 21.39322929330563,
+        "half_width_p90": 31.09984910994592,
+        "active_peak_coverage": 0.467687654649124,
+        "fp_per_min_per_cell": 10.286313092614838,
+        "cnr_error": 2.3408778238770807,
+        "cnr_spatial_pool": 0.20427489942485408,
+        "matched_precision": 0.3587736857846928,
+        "matched_recall": 0.4770410871666858,
+        "matched_f1": 0.3948177244386307
+      }
+    }
+  },
+  "old_vs_new_deltas": {
+    "1x": {
+      "Dense_self_check": {
+        "r": {
+          "old": 1.0,
+          "new": 1.0,
+          "delta": 0.0
+        },
+        "event_f1": {
+          "old": 1.0,
+          "new": 1.0,
+          "delta": 0.0
+        },
+        "nrmse": {
+          "old": 0.0,
+          "new": 0.0,
+          "delta": 0.0
+        },
+        "near_abs": {
+          "old": 0.0,
+          "new": 0.0,
+          "delta": 0.0
+        },
+        "peak_rel_error": {
+          "old": 0.0066469406777486025,
+          "new": 0.0,
+          "delta": -0.0066469406777486025
+        },
+        "peak_attenuation": {
+          "old": -0.0066469406777486025,
+          "new": 0.0,
+          "delta": 0.0066469406777486025
+        },
+        "onset_abs_ms": {
+          "old": 0.0,
+          "new": 0.0,
+          "delta": 0.0
+        },
+        "cnr_error": {
+          "old": 146612659.9703223,
+          "new": 146647285.47135422,
+          "delta": 34625.50103190541
+        },
+        "cnr_spatial_pool": {
+          "old": 0.7174182203980349,
+          "new": 0.6248188473926339,
+          "delta": -0.092599373005401
+        }
+      },
+      "I0_gauss_psis": {
+        "r": {
+          "old": 0.8182657867545947,
+          "new": 0.8197647833284266,
+          "delta": 0.001498996573831901
+        },
+        "event_f1": {
+          "old": 0.5129310176953242,
+          "new": 0.5090087864308669,
+          "delta": -0.003922231264457343
+        },
+        "nrmse": {
+          "old": 0.564429172118875,
+          "new": 0.5613557091410948,
+          "delta": -0.003073462977780217
+        },
+        "near_abs": {
+          "old": 0.03718928301853811,
+          "new": 0.03878405708695486,
+          "delta": 0.0015947740684167447
+        },
+        "peak_rel_error": {
+          "old": 0.36543402468847286,
+          "new": 0.2713267285544557,
+          "delta": -0.09410729613401714
+        },
+        "peak_attenuation": {
+          "old": 0.2936003645551786,
+          "new": 0.12683855508280506,
+          "delta": -0.1667618094723735
+        },
+        "onset_abs_ms": {
+          "old": 154.4352700420593,
+          "new": 153.91858552152732,
+          "delta": -0.5166845205319817
+        },
+        "cnr_error": {
+          "old": 9.02154394124652,
+          "new": 8.523783825233824,
+          "delta": -0.4977601160126959
+        },
+        "cnr_spatial_pool": {
+          "old": 1.2448704554212433,
+          "new": 1.076406256784225,
+          "delta": -0.16846419863701834
+        }
+      },
+      "I0_psis_st": {
+        "r": {
+          "old": 0.8300677688919397,
+          "new": 0.8323808433195546,
+          "delta": 0.0023130744276149695
+        },
+        "event_f1": {
+          "old": 0.5422574615738804,
+          "new": 0.5366136907751085,
+          "delta": -0.005643770798771985
+        },
+        "nrmse": {
+          "old": 0.5706813786603979,
+          "new": 0.5656608365829314,
+          "delta": -0.005020542077466494
+        },
+        "near_abs": {
+          "old": 0.03565155669846483,
+          "new": 0.03737824642820113,
+          "delta": 0.0017266897297363026
+        },
+        "peak_rel_error": {
+          "old": 0.2949455249260192,
+          "new": 0.25969135340264426,
+          "delta": -0.035254171523374955
+        },
+        "peak_attenuation": {
+          "old": 0.12027987652906388,
+          "new": -0.01370861561555603,
+          "delta": -0.13398849214461991
+        },
+        "onset_abs_ms": {
+          "old": 159.01422392951545,
+          "new": 157.86160796804302,
+          "delta": -1.152615961472435
+        },
+        "cnr_error": {
+          "old": 9.007478174604362,
+          "new": 8.519865846165875,
+          "delta": -0.48761232843848745
+        },
+        "cnr_spatial_pool": {
+          "old": 0.7923618904557806,
+          "new": 0.679388344971699,
+          "delta": -0.11297354548408167
+        }
+      },
+      "I0_static": {
+        "r": {
+          "old": 0.7801865009407523,
+          "new": 0.7860451904400201,
+          "delta": 0.005858689499267822
+        },
+        "event_f1": {
+          "old": 0.5407661437123588,
+          "new": 0.5302706929307666,
+          "delta": -0.010495450781592197
+        },
+        "nrmse": {
+          "old": 0.8617319629502449,
+          "new": 0.8438608379699298,
+          "delta": -0.017871124980315067
+        },
+        "near_abs": {
+          "old": 0.11003607293833191,
+          "new": 0.1139170080389756,
+          "delta": 0.00388093510064369
+        },
+        "peak_rel_error": {
+          "old": 0.557972044796763,
+          "new": 0.6452243217382402,
+          "delta": 0.08725227694147719
+        },
+        "peak_attenuation": {
+          "old": -0.47944270299393865,
+          "new": -0.610839459611066,
+          "delta": -0.13139675661712735
+        },
+        "onset_abs_ms": {
+          "old": 153.4510221379441,
+          "new": 152.0909723859355,
+          "delta": -1.3600497520086208
+        },
+        "cnr_error": {
+          "old": 5.977987014672988,
+          "new": 5.742217662976186,
+          "delta": -0.2357693516968018
+        },
+        "cnr_spatial_pool": {
+          "old": 0.8269260237769007,
+          "new": 0.6963588144532438,
+          "delta": -0.13056720932365695
+        }
+      },
+      "lp6x_ad_recon_hard_dc": {
+        "r": {
+          "old": 0.806575732614639,
+          "new": 0.8084650863174468,
+          "delta": 0.00188935370280785
+        },
+        "event_f1": {
+          "old": 0.44377602455648474,
+          "new": 0.42505622487127664,
+          "delta": -0.018719799685208094
+        },
+        "nrmse": {
+          "old": 0.626239645931846,
+          "new": 0.6193539010143143,
+          "delta": -0.006885744917531689
+        },
+        "near_abs": {
+          "old": 0.19912275616716563,
+          "new": 0.1922696654648622,
+          "delta": -0.006853090702303416
+        },
+        "peak_rel_error": {
+          "old": 0.5714409684404711,
+          "new": 0.45376329024631595,
+          "delta": -0.11767767819415514
+        },
+        "peak_attenuation": {
+          "old": 0.5491127205352424,
+          "new": 0.39896462274674804,
+          "delta": -0.15014809778849436
+        },
+        "onset_abs_ms": {
+          "old": 181.8111365794954,
+          "new": 182.92112298540658,
+          "delta": 1.1099864059111724
+        },
+        "picp90": {
+          "old": 0.9083159984285721,
+          "new": 0.913557100157995,
+          "delta": 0.005241101729422826
+        },
+        "cnr_error": {
+          "old": 7.593903685474149,
+          "new": 7.321804421521117,
+          "delta": -0.27209926395303174
+        },
+        "cnr_spatial_pool": {
+          "old": 0.4980033742476058,
+          "new": 0.3616041983365392,
+          "delta": -0.13639917591106665
+        }
+      },
+      "lp6x_ad_recon_pg_dc": {
+        "r": {
+          "old": 0.8044232083930567,
+          "new": 0.8180001033769579,
+          "delta": 0.013576894983901244
+        },
+        "event_f1": {
+          "old": 0.46807807058886847,
+          "new": 0.474226082070318,
+          "delta": 0.006148011481449556
+        },
+        "nrmse": {
+          "old": 0.7333749899387716,
+          "new": 0.701488245685292,
+          "delta": -0.03188674425347959
+        },
+        "near_abs": {
+          "old": 0.2266999599653881,
+          "new": 0.1967184131929062,
+          "delta": -0.02998154677248191
+        },
+        "peak_rel_error": {
+          "old": 0.6708687402875235,
+          "new": 0.5582036443576516,
+          "delta": -0.11266509592987195
+        },
+        "peak_attenuation": {
+          "old": 0.6664210369648941,
+          "new": 0.5403916485207374,
+          "delta": -0.12602938844415668
+        },
+        "onset_abs_ms": {
+          "old": 171.9277782130806,
+          "new": 166.07576427543236,
+          "delta": -5.852013937648223
+        },
+        "picp90": {
+          "old": 0.8729973689685993,
+          "new": 0.879637567391175,
+          "delta": 0.006640198422575794
+        },
+        "cnr_error": {
+          "old": 6.415218230855709,
+          "new": 6.407248250401585,
+          "delta": -0.007969980454124226
+        },
+        "cnr_spatial_pool": {
+          "old": 0.6425123264970182,
+          "new": 0.5291537457778699,
+          "delta": -0.11335858071914828
+        }
+      },
+      "lp6x_unet3d_l1_psis": {
+        "r": {
+          "old": 0.6990730344976084,
+          "new": 0.696383465133527,
+          "delta": -0.002689569364081379
+        },
+        "event_f1": {
+          "old": 0.3373728998699864,
+          "new": 0.325354798372694,
+          "delta": -0.012018101497292433
+        },
+        "nrmse": {
+          "old": 0.7053291672200508,
+          "new": 0.7037488947175121,
+          "delta": -0.001580272502538671
+        },
+        "near_abs": {
+          "old": 0.18785312658540107,
+          "new": 0.18286278125800065,
+          "delta": -0.0049903453274004195
+        },
+        "peak_rel_error": {
+          "old": 0.6832804658275848,
+          "new": 0.6090452953810421,
+          "delta": -0.07423517044654271
+        },
+        "peak_attenuation": {
+          "old": 0.6760667246525439,
+          "new": 0.5762870543142803,
+          "delta": -0.09977967033826363
+        },
+        "onset_abs_ms": {
+          "old": 262.5257316092048,
+          "new": 260.92404525255023,
+          "delta": -1.601686356654568
+        },
+        "picp90": {
+          "old": 0.8797316641136135,
+          "new": 0.8775893871107385,
+          "delta": -0.0021422770028749483
+        },
+        "cnr_error": {
+          "old": 6.786290142204299,
+          "new": 6.525697544088672,
+          "delta": -0.2605925981156272
+        },
+        "cnr_spatial_pool": {
+          "old": 1.0391446362764898,
+          "new": 0.8351545658729929,
+          "delta": -0.20399007040349693
+        }
+      },
+      "no_funcloss": {
+        "r": {
+          "old": 0.846913308737159,
+          "new": 0.8462048340159203,
+          "delta": -0.0007084747212386944
+        },
+        "event_f1": {
+          "old": 0.4882280539141176,
+          "new": 0.4796055523588104,
+          "delta": -0.008622501555307194
+        },
+        "nrmse": {
+          "old": 0.6316290074025676,
+          "new": 0.6478735412715686,
+          "delta": 0.016244533869001043
+        },
+        "near_abs": {
+          "old": 0.08259927746664851,
+          "new": 0.08354494973826869,
+          "delta": 0.0009456722716201793
+        },
+        "peak_rel_error": {
+          "old": 0.46750086846347216,
+          "new": 0.4106800978958983,
+          "delta": -0.05682077056757384
+        },
+        "peak_attenuation": {
+          "old": 0.34628515653596703,
+          "new": 0.17950639230057536,
+          "delta": -0.16677876423539167
+        },
+        "onset_abs_ms": {
+          "old": 163.54012062836284,
+          "new": 164.8217399440444,
+          "delta": 1.281619315681553
+        },
+        "picp90": {
+          "old": 0.8352255937821598,
+          "new": 0.8229581710591651,
+          "delta": -0.012267422722994636
+        },
+        "cnr_error": {
+          "old": 8.21470986271125,
+          "new": 7.804495666140244,
+          "delta": -0.41021419657100555
+        },
+        "cnr_spatial_pool": {
+          "old": 0.7391125034862445,
+          "new": 0.6234347811472828,
+          "delta": -0.11567772233896167
+        }
+      },
+      "unet3d_l1_psis_ky4": {
+        "r": {
+          "old": 0.8430786546529067,
+          "new": 0.8428374572372486,
+          "delta": -0.00024119741565808983
+        },
+        "event_f1": {
+          "old": 0.4885411580611419,
+          "new": 0.4787579412861758,
+          "delta": -0.009783216774966075
+        },
+        "nrmse": {
+          "old": 0.8490441681024541,
+          "new": 0.862873656009263,
+          "delta": 0.013829487906808935
+        },
+        "near_abs": {
+          "old": 0.073348949175851,
+          "new": 0.07308620218445928,
+          "delta": -0.000262746991391713
+        },
+        "peak_rel_error": {
+          "old": 0.5129694606175091,
+          "new": 0.527746205017285,
+          "delta": 0.014776744399775832
+        },
+        "peak_attenuation": {
+          "old": 0.10585907363081071,
+          "new": -0.12305996914493415,
+          "delta": -0.22891904277574487
+        },
+        "onset_abs_ms": {
+          "old": 170.06894538827083,
+          "new": 170.97058705200226,
+          "delta": 0.9016416637314251
+        },
+        "picp90": {
+          "old": 0.8455169282285923,
+          "new": 0.8260213944543737,
+          "delta": -0.019495533774218532
+        },
+        "cnr_error": {
+          "old": 7.295719619648648,
+          "new": 6.9338088980451715,
+          "delta": -0.3619107216034765
+        },
+        "cnr_spatial_pool": {
+          "old": 0.8183297044329259,
+          "new": 0.6976260095147107,
+          "delta": -0.1207036949182152
+        }
+      }
+    },
+    "6x": {
+      "Dense_self_check": {
+        "r": {
+          "old": 1.0,
+          "new": 1.0,
+          "delta": 0.0
+        },
+        "event_f1": {
+          "old": 1.0,
+          "new": 1.0,
+          "delta": 0.0
+        },
+        "nrmse": {
+          "old": 0.0,
+          "new": 0.0,
+          "delta": 0.0
+        },
+        "near_abs": {
+          "old": 0.0,
+          "new": 0.0,
+          "delta": 0.0
+        },
+        "peak_rel_error": {
+          "old": 0.0066469406777486025,
+          "new": 0.0,
+          "delta": -0.0066469406777486025
+        },
+        "peak_attenuation": {
+          "old": -0.0066469406777486025,
+          "new": 0.0,
+          "delta": 0.0066469406777486025
+        },
+        "onset_abs_ms": {
+          "old": 0.0,
+          "new": 0.0,
+          "delta": 0.0
+        },
+        "cnr_error": {
+          "old": 146612659.9703223,
+          "new": 129739433.2472994,
+          "delta": -16873226.723022908
+        },
+        "cnr_spatial_pool": {
+          "old": 0.7174182203980349,
+          "new": 0.6248188496837251,
+          "delta": -0.09259937071430979
+        }
+      },
+      "I0_gauss_psis": {
+        "r": {
+          "old": 0.5435621744865415,
+          "new": 0.5538588773814472,
+          "delta": 0.010296702894905696
+        },
+        "event_f1": {
+          "old": 0.34645533031484127,
+          "new": 0.3400053670508017,
+          "delta": -0.006449963264039571
+        },
+        "nrmse": {
+          "old": 1.6114604386308868,
+          "new": 1.7683427715981275,
+          "delta": 0.15688233296724063
+        },
+        "near_abs": {
+          "old": 0.18590910042744024,
+          "new": 0.19670976974324045,
+          "delta": 0.010800669315800204
+        },
+        "peak_rel_error": {
+          "old": 1.3995873400019547,
+          "new": 2.096941196070663,
+          "delta": 0.6973538560687083
+        },
+        "peak_attenuation": {
+          "old": -1.1527940549300708,
+          "new": -2.034696954814563,
+          "delta": -0.881902899884492
+        },
+        "onset_abs_ms": {
+          "old": 202.11209528869102,
+          "new": 207.16901824113103,
+          "delta": 5.056922952440004
+        },
+        "cnr_error": {
+          "old": 3.464720114535966,
+          "new": 3.115394504692894,
+          "delta": -0.3493256098430719
+        },
+        "cnr_spatial_pool": {
+          "old": 0.6629036114591301,
+          "new": 0.5593268449468258,
+          "delta": -0.1035767665123043
+        }
+      },
+      "I0_psis_st": {
+        "r": {
+          "old": 0.5261434150158311,
+          "new": 0.5332636093588532,
+          "delta": 0.007120194343022135
+        },
+        "event_f1": {
+          "old": 0.3413431184733346,
+          "new": 0.3309823495929082,
+          "delta": -0.010360768880426419
+        },
+        "nrmse": {
+          "old": 2.073806718966229,
+          "new": 2.197560649106375,
+          "delta": 0.12375393014014602
+        },
+        "near_abs": {
+          "old": 0.2208937412689397,
+          "new": 0.23417861122807299,
+          "delta": 0.013284869959133278
+        },
+        "peak_rel_error": {
+          "old": 2.329681553195603,
+          "new": 3.3905835134397018,
+          "delta": 1.0609019602440988
+        },
+        "peak_attenuation": {
+          "old": -2.196647835170203,
+          "new": -3.3618957720280678,
+          "delta": -1.165247936857865
+        },
+        "onset_abs_ms": {
+          "old": 212.78519415813153,
+          "new": 214.4184540854003,
+          "delta": 1.6332599272687673
+        },
+        "cnr_error": {
+          "old": 2.887794966827573,
+          "new": 2.618628880785219,
+          "delta": -0.2691660860423539
+        },
+        "cnr_spatial_pool": {
+          "old": 0.33566442904153837,
+          "new": 0.2893061088470043,
+          "delta": -0.046358320194534064
+        }
+      },
+      "I0_static": {
+        "r": {
+          "old": 0.4278685831606782,
+          "new": 0.4307647827658224,
+          "delta": 0.0028961996051442007
+        },
+        "event_f1": {
+          "old": 0.3023215939407023,
+          "new": 0.2938472115308318,
+          "delta": -0.008474382409870473
+        },
+        "nrmse": {
+          "old": 321785.73583080486,
+          "new": 324456.77410992223,
+          "delta": 2671.038279117376
+        },
+        "near_abs": {
+          "old": 0.28924458632230315,
+          "new": 0.30870929141888226,
+          "delta": 0.019464705096579105
+        },
+        "peak_rel_error": {
+          "old": 463959.78915023047,
+          "new": 458436.7242940453,
+          "delta": -5523.06485618517
+        },
+        "peak_attenuation": {
+          "old": -463959.7613978372,
+          "new": -458436.72100204584,
+          "delta": 5523.040395791351
+        },
+        "onset_abs_ms": {
+          "old": 217.74381362354052,
+          "new": 222.1887986656866,
+          "delta": 4.444985042146072
+        },
+        "cnr_error": {
+          "old": 1.5057255288864302,
+          "new": 1.3785650369310578,
+          "delta": -0.12716049195537238
+        },
+        "cnr_spatial_pool": {
+          "old": 0.32797462512642933,
+          "new": 0.29706706620180345,
+          "delta": -0.030907558924625878
+        }
+      },
+      "lp6x_ad_recon_hard_dc": {
+        "r": {
+          "old": 0.6590757702325747,
+          "new": 0.6418814562298327,
+          "delta": -0.01719431400274196
+        },
+        "event_f1": {
+          "old": 0.3584211014109032,
+          "new": 0.34333724377861774,
+          "delta": -0.01508385763228548
+        },
+        "nrmse": {
+          "old": 0.9788232953674532,
+          "new": 1.1501412252493657,
+          "delta": 0.17131792988191252
+        },
+        "near_abs": {
+          "old": 0.12128326766095072,
+          "new": 0.14238682820078874,
+          "delta": 0.021103560539838015
+        },
+        "peak_rel_error": {
+          "old": 1.0887077601729012,
+          "new": 0.9616770194181552,
+          "delta": -0.12703074075474596
+        },
+        "peak_attenuation": {
+          "old": -0.4553171543693894,
+          "new": -0.681676383022591,
+          "delta": -0.22635922865320163
+        },
+        "onset_abs_ms": {
+          "old": 216.39459839388059,
+          "new": 220.07320534518516,
+          "delta": 3.678606951304573
+        },
+        "picp90": {
+          "old": 0.9744788279684142,
+          "new": 0.8767544857520837,
+          "delta": -0.09772434221633053
+        },
+        "cnr_error": {
+          "old": 5.3137025180213895,
+          "new": 4.443316307439856,
+          "delta": -0.8703862105815334
+        },
+        "cnr_spatial_pool": {
+          "old": 0.197272727605419,
+          "new": 0.12232724917507505,
+          "delta": -0.07494547843034395
+        }
+      },
+      "lp6x_ad_recon_pg_dc": {
+        "r": {
+          "old": 0.6386309108768782,
+          "new": 0.5980595450605127,
+          "delta": -0.040571365816365446
+        },
+        "event_f1": {
+          "old": 0.3719593592558651,
+          "new": 0.3555921949618784,
+          "delta": -0.016367164293986713
+        },
+        "nrmse": {
+          "old": 0.8022881437136318,
+          "new": 1.248264852976599,
+          "delta": 0.4459767092629672
+        },
+        "near_abs": {
+          "old": 0.11258620005639228,
+          "new": 0.1547264738867747,
+          "delta": 0.042140273830382435
+        },
+        "peak_rel_error": {
+          "old": 0.5314437698137652,
+          "new": 1.6754226977800417,
+          "delta": 1.1439789279662764
+        },
+        "peak_attenuation": {
+          "old": 0.34991100542181797,
+          "new": -1.1745947770539484,
+          "delta": -1.5245057824757664
+        },
+        "onset_abs_ms": {
+          "old": 222.30692822445653,
+          "new": 220.1238788335032,
+          "delta": -2.183049390953329
+        },
+        "picp90": {
+          "old": 0.9426983603987618,
+          "new": 0.8680467929705891,
+          "delta": -0.0746515674281727
+        },
+        "cnr_error": {
+          "old": 5.9127986521025075,
+          "new": 4.8229972683363895,
+          "delta": -1.089801383766118
+        },
+        "cnr_spatial_pool": {
+          "old": 0.23852012413058454,
+          "new": 0.18819191234476298,
+          "delta": -0.05032821178582156
+        }
+      },
+      "lp6x_unet3d_l1_psis": {
+        "r": {
+          "old": 0.6848665571889674,
+          "new": 0.6097674034005612,
+          "delta": -0.07509915378840615
+        },
+        "event_f1": {
+          "old": 0.3133092278468451,
+          "new": 0.3020248717039669,
+          "delta": -0.011284356142878205
+        },
+        "nrmse": {
+          "old": 2.3046989958264925,
+          "new": 0.9677513596885652,
+          "delta": -1.3369476361379273
+        },
+        "near_abs": {
+          "old": 0.1253907439667346,
+          "new": 0.1858801532522559,
+          "delta": 0.060489409285521295
+        },
+        "peak_rel_error": {
+          "old": 1.669404601618814,
+          "new": 0.5387932418732745,
+          "delta": -1.1306113597455396
+        },
+        "peak_attenuation": {
+          "old": -0.788077002179712,
+          "new": 0.3090696484075574,
+          "delta": 1.0971466505872693
+        },
+        "onset_abs_ms": {
+          "old": 232.7390644736951,
+          "new": 248.92068377145148,
+          "delta": 16.181619297756384
+        },
+        "picp90": {
+          "old": 0.8536391295661842,
+          "new": 0.6810515159572406,
+          "delta": -0.1725876136089436
+        },
+        "cnr_error": {
+          "old": 5.0446042210370035,
+          "new": 4.881810122498966,
+          "delta": -0.16279409853803717
+        },
+        "cnr_spatial_pool": {
+          "old": 0.7994134781914345,
+          "new": 0.38337105211232336,
+          "delta": -0.4160424260791111
+        }
+      }
+    }
+  },
+  "rankings": {
+    "1x": {
+      "r": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 1.0
+        },
+        {
+          "rank": 2,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.8462891895162737
+        },
+        {
+          "rank": 3,
+          "arm": "no_funcloss",
+          "value": 0.8462048340159203
+        },
+        {
+          "rank": 4,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.8442452255213301
+        },
+        {
+          "rank": 5,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.8428374572372486
+        },
+        {
+          "rank": 6,
+          "arm": "I0_psis_st",
+          "value": 0.8323808433195546
+        },
+        {
+          "rank": 7,
+          "arm": "I0_gauss_psis",
+          "value": 0.8197647833284266
+        },
+        {
+          "rank": 8,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.8180001033769579
+        },
+        {
+          "rank": 9,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.8084650863174468
+        },
+        {
+          "rank": 10,
+          "arm": "I0_static",
+          "value": 0.7860451904400201
+        },
+        {
+          "rank": 11,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.696383465133527
+        }
+      ],
+      "event_f1": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 1.0
+        },
+        {
+          "rank": 2,
+          "arm": "I0_psis_st",
+          "value": 0.5366136907751085
+        },
+        {
+          "rank": 3,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.5364328979520593
+        },
+        {
+          "rank": 4,
+          "arm": "I0_static",
+          "value": 0.5302706929307666
+        },
+        {
+          "rank": 5,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.5280307876700648
+        },
+        {
+          "rank": 6,
+          "arm": "I0_gauss_psis",
+          "value": 0.5090087864308669
+        },
+        {
+          "rank": 7,
+          "arm": "no_funcloss",
+          "value": 0.4796055523588104
+        },
+        {
+          "rank": 8,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.4787579412861758
+        },
+        {
+          "rank": 9,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.474226082070318
+        },
+        {
+          "rank": 10,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.42505622487127664
+        },
+        {
+          "rank": 11,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.325354798372694
+        }
+      ],
+      "near_abs": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 0.0
+        },
+        {
+          "rank": 2,
+          "arm": "I0_psis_st",
+          "value": 0.03737824642820113
+        },
+        {
+          "rank": 3,
+          "arm": "I0_gauss_psis",
+          "value": 0.03878405708695486
+        },
+        {
+          "rank": 4,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.07308620218445928
+        },
+        {
+          "rank": 5,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.08276927251369545
+        },
+        {
+          "rank": 6,
+          "arm": "no_funcloss",
+          "value": 0.08354494973826869
+        },
+        {
+          "rank": 7,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.0849655411074188
+        },
+        {
+          "rank": 8,
+          "arm": "I0_static",
+          "value": 0.1139170080389756
+        },
+        {
+          "rank": 9,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.18286278125800065
+        },
+        {
+          "rank": 10,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.1922696654648622
+        },
+        {
+          "rank": 11,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.1967184131929062
+        }
+      ],
+      "peak_rel_error": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 0.0
+        },
+        {
+          "rank": 2,
+          "arm": "I0_psis_st",
+          "value": 0.25969135340264426
+        },
+        {
+          "rank": 3,
+          "arm": "I0_gauss_psis",
+          "value": 0.2713267285544557
+        },
+        {
+          "rank": 4,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.3943946331446524
+        },
+        {
+          "rank": 5,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.4075246008067193
+        },
+        {
+          "rank": 6,
+          "arm": "no_funcloss",
+          "value": 0.4106800978958983
+        },
+        {
+          "rank": 7,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.45376329024631595
+        },
+        {
+          "rank": 8,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.527746205017285
+        },
+        {
+          "rank": 9,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.5582036443576516
+        },
+        {
+          "rank": 10,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.6090452953810421
+        },
+        {
+          "rank": 11,
+          "arm": "I0_static",
+          "value": 0.6452243217382402
+        }
+      ],
+      "picp90": [
+        {
+          "rank": 1,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.913557100157995
+        },
+        {
+          "rank": 2,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.879637567391175
+        },
+        {
+          "rank": 3,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.8775893871107385
+        },
+        {
+          "rank": 4,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.8596011660426395
+        },
+        {
+          "rank": 5,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.828363066005551
+        },
+        {
+          "rank": 6,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.8260213944543737
+        },
+        {
+          "rank": 7,
+          "arm": "no_funcloss",
+          "value": 0.8229581710591651
+        }
+      ]
+    },
+    "6x": {
+      "r": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 1.0
+        },
+        {
+          "rank": 2,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.6418814562298327
+        },
+        {
+          "rank": 3,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.6097674034005612
+        },
+        {
+          "rank": 4,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.5980595450605127
+        },
+        {
+          "rank": 5,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.5567675151321179
+        },
+        {
+          "rank": 6,
+          "arm": "I0_gauss_psis",
+          "value": 0.5538588773814472
+        },
+        {
+          "rank": 7,
+          "arm": "I0_psis_st",
+          "value": 0.5332636093588532
+        },
+        {
+          "rank": 8,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.5310261604415313
+        },
+        {
+          "rank": 9,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.5113879371385522
+        },
+        {
+          "rank": 10,
+          "arm": "I0_static",
+          "value": 0.4307647827658224
+        }
+      ],
+      "event_f1": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 1.0
+        },
+        {
+          "rank": 2,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.3555921949618784
+        },
+        {
+          "rank": 3,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.34333724377861774
+        },
+        {
+          "rank": 4,
+          "arm": "I0_gauss_psis",
+          "value": 0.3400053670508017
+        },
+        {
+          "rank": 5,
+          "arm": "I0_psis_st",
+          "value": 0.3309823495929082
+        },
+        {
+          "rank": 6,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.3288378034686537
+        },
+        {
+          "rank": 7,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.32036533595647965
+        },
+        {
+          "rank": 8,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.3020248717039669
+        },
+        {
+          "rank": 9,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.30088056795415935
+        },
+        {
+          "rank": 10,
+          "arm": "I0_static",
+          "value": 0.2938472115308318
+        }
+      ],
+      "near_abs": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 0.0
+        },
+        {
+          "rank": 2,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.14238682820078874
+        },
+        {
+          "rank": 3,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.1547264738867747
+        },
+        {
+          "rank": 4,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.17722335804369244
+        },
+        {
+          "rank": 5,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.1858801532522559
+        },
+        {
+          "rank": 6,
+          "arm": "I0_gauss_psis",
+          "value": 0.19670976974324045
+        },
+        {
+          "rank": 7,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.2118614286920646
+        },
+        {
+          "rank": 8,
+          "arm": "I0_psis_st",
+          "value": 0.23417861122807299
+        },
+        {
+          "rank": 9,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.23673576155333448
+        },
+        {
+          "rank": 10,
+          "arm": "I0_static",
+          "value": 0.30870929141888226
+        }
+      ],
+      "peak_rel_error": [
+        {
+          "rank": 1,
+          "arm": "Dense_self_check",
+          "value": 0.0
+        },
+        {
+          "rank": 2,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.5387932418732745
+        },
+        {
+          "rank": 3,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.9616770194181552
+        },
+        {
+          "rank": 4,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 1.6754226977800417
+        },
+        {
+          "rank": 5,
+          "arm": "I0_gauss_psis",
+          "value": 2.096941196070663
+        },
+        {
+          "rank": 6,
+          "arm": "I0_psis_st",
+          "value": 3.3905835134397018
+        },
+        {
+          "rank": 7,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 13.835828144659118
+        },
+        {
+          "rank": 8,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 41.976605786617355
+        },
+        {
+          "rank": 9,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 45.733927191255916
+        },
+        {
+          "rank": 10,
+          "arm": "I0_static",
+          "value": 458436.7242940453
+        }
+      ],
+      "picp90": [
+        {
+          "rank": 1,
+          "arm": "ad_recon_func_psis_ky4_s0",
+          "value": 0.9060160284642105
+        },
+        {
+          "rank": 2,
+          "arm": "ad_recon_func_psis_ky4_s0_last",
+          "value": 0.8869259817530463
+        },
+        {
+          "rank": 3,
+          "arm": "lp6x_ad_recon_hard_dc",
+          "value": 0.8767544857520837
+        },
+        {
+          "rank": 4,
+          "arm": "lp6x_ad_recon_pg_dc",
+          "value": 0.8680467929705891
+        },
+        {
+          "rank": 5,
+          "arm": "unet3d_l1_psis_ky4",
+          "value": 0.8216404769876275
+        },
+        {
+          "rank": 6,
+          "arm": "lp6x_unet3d_l1_psis",
+          "value": 0.6810515159572406
+        }
+      ]
+    }
+  },
+  "strata": {
+    "1x": {
+      "Dense_self_check": {
+        "bright_f1": 1.0,
+        "dim_f1": 1.0,
+        "low_obs_row_f1": 1.0,
+        "high_obs_row_f1": NaN
+      },
+      "I0_gauss_psis": {
+        "bright_f1": 0.48044549074570597,
+        "dim_f1": 0.45794586146656957,
+        "low_obs_row_f1": 0.4692287507765851,
+        "high_obs_row_f1": NaN
+      },
+      "I0_psis_st": {
+        "bright_f1": 0.5026716569235408,
+        "dim_f1": 0.4896494123778986,
+        "low_obs_row_f1": 0.4961809708941737,
+        "high_obs_row_f1": NaN
+      },
+      "I0_static": {
+        "bright_f1": 0.48200982158588496,
+        "dim_f1": 0.4595988011582651,
+        "low_obs_row_f1": 0.47554803741366786,
+        "high_obs_row_f1": 0.46617653801427694
+      },
+      "ad_recon_func_psis_ky4_s0": {
+        "bright_f1": 0.48620385274173444,
+        "dim_f1": 0.47276770440163507,
+        "low_obs_row_f1": 0.479523318582158,
+        "high_obs_row_f1": NaN
+      },
+      "ad_recon_func_psis_ky4_s0_last": {
+        "bright_f1": 0.5074640525848252,
+        "dim_f1": 0.4736794849597878,
+        "low_obs_row_f1": 0.4906131326020689,
+        "high_obs_row_f1": NaN
+      },
+      "lp6x_ad_recon_hard_dc": {
+        "bright_f1": 0.3985309237892459,
+        "dim_f1": 0.3751483623275468,
+        "low_obs_row_f1": 0.3868836415832909,
+        "high_obs_row_f1": NaN
+      },
+      "lp6x_ad_recon_pg_dc": {
+        "bright_f1": 0.44265069831610016,
+        "dim_f1": 0.4047664944007088,
+        "low_obs_row_f1": 0.4237618454769308,
+        "high_obs_row_f1": NaN
+      },
+      "lp6x_unet3d_l1_psis": {
+        "bright_f1": 0.30804669354416475,
+        "dim_f1": 0.2895166461084723,
+        "low_obs_row_f1": 0.2988254529639232,
+        "high_obs_row_f1": NaN
+      },
+      "no_funcloss": {
+        "bright_f1": 0.4451698215805456,
+        "dim_f1": 0.43251688974807506,
+        "low_obs_row_f1": 0.438884910549152,
+        "high_obs_row_f1": NaN
+      },
+      "unet3d_l1_psis_ky4": {
+        "bright_f1": 0.45100857860849636,
+        "dim_f1": 0.42149193323083234,
+        "low_obs_row_f1": 0.43630354126581583,
+        "high_obs_row_f1": NaN
+      }
+    },
+    "6x": {
+      "Dense_self_check": {
+        "bright_f1": 1.0,
+        "dim_f1": 1.0,
+        "low_obs_row_f1": 1.0,
+        "high_obs_row_f1": NaN
+      },
+      "I0_gauss_psis": {
+        "bright_f1": 0.3182718544305866,
+        "dim_f1": 0.27898947037279814,
+        "low_obs_row_f1": 0.2986816200386044,
+        "high_obs_row_f1": NaN
+      },
+      "I0_psis_st": {
+        "bright_f1": 0.3192430477422439,
+        "dim_f1": 0.27555894091729594,
+        "low_obs_row_f1": 0.2974476612690992,
+        "high_obs_row_f1": NaN
+      },
+      "I0_static": {
+        "bright_f1": 0.28432239646446333,
+        "dim_f1": 0.24818002772680242,
+        "low_obs_row_f1": 0.26397229471109873,
+        "high_obs_row_f1": 0.2683229707446561
+      },
+      "ad_recon_func_psis_ky4_s0": {
+        "bright_f1": 0.3333768531645524,
+        "dim_f1": 0.2809665657593031,
+        "low_obs_row_f1": 0.3072249605253283,
+        "high_obs_row_f1": NaN
+      },
+      "ad_recon_func_psis_ky4_s0_last": {
+        "bright_f1": 0.3225868867558403,
+        "dim_f1": 0.27100325818462545,
+        "low_obs_row_f1": 0.2968484216660014,
+        "high_obs_row_f1": NaN
+      },
+      "lp6x_ad_recon_hard_dc": {
+        "bright_f1": 0.3279292214055505,
+        "dim_f1": 0.3074933212075245,
+        "low_obs_row_f1": 0.3177554284135717,
+        "high_obs_row_f1": NaN
+      },
+      "lp6x_ad_recon_pg_dc": {
+        "bright_f1": 0.33910216580313635,
+        "dim_f1": 0.2987441933814404,
+        "low_obs_row_f1": 0.31898095105520907,
+        "high_obs_row_f1": NaN
+      },
+      "lp6x_unet3d_l1_psis": {
+        "bright_f1": 0.2622463529972758,
+        "dim_f1": 0.26470836850624335,
+        "low_obs_row_f1": 0.26349610642682747,
+        "high_obs_row_f1": NaN
+      },
+      "unet3d_l1_psis_ky4": {
+        "bright_f1": 0.3102516063937083,
+        "dim_f1": 0.2483407629839222,
+        "low_obs_row_f1": 0.2793532675709785,
+        "high_obs_row_f1": NaN
+      }
+    }
+  },
+  "paired_deltas": {
+    "1x": {
+      "PG_vs_I0_psis_st": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "I0_psis_st",
+        "n": 5,
+        "mean_delta_f1": -0.06238760870479043,
+        "min_delta": -0.1104571018963727,
+        "max_delta": -0.033943374575253205,
+        "n_wins": 0,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.42488218661639965,
+            "b_f1": 0.5353392885127723,
+            "delta": -0.1104571018963727
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.4659647404505387,
+            "b_f1": 0.5151235280535673,
+            "delta": -0.04915878760302861
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.47284891862455264,
+            "b_f1": 0.5410565604364054,
+            "delta": -0.06820764181185274
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4152483634963419,
+            "b_f1": 0.46541950113378683,
+            "delta": -0.05017113763744491
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.5921862011637573,
+            "b_f1": 0.6261295757390105,
+            "delta": -0.033943374575253205
+          }
+        ]
+      },
+      "PG_vs_I0_gauss_psis": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "I0_gauss_psis",
+        "n": 5,
+        "mean_delta_f1": -0.03478270436054888,
+        "min_delta": -0.06866157235060177,
+        "max_delta": -0.001505777636118255,
+        "n_wins": 0,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.42488218661639965,
+            "b_f1": 0.4935437589670014,
+            "delta": -0.06866157235060177
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.4659647404505387,
+            "b_f1": 0.46747051808665696,
+            "delta": -0.001505777636118255
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.47284891862455264,
+            "b_f1": 0.4887345554389082,
+            "delta": -0.015885636814355564
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4152483634963419,
+            "b_f1": 0.450932436563742,
+            "delta": -0.03568407306740007
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.5921862011637573,
+            "b_f1": 0.644362663098026,
+            "delta": -0.052176461934268725
+          }
+        ]
+      },
+      "PG_vs_lp6x_unet3d_l1_psis": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "lp6x_unet3d_l1_psis",
+        "n": 5,
+        "mean_delta_f1": 0.1488712836976241,
+        "min_delta": 0.11351123354255932,
+        "max_delta": 0.1873813963589525,
+        "n_wins": 5,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.42488218661639965,
+            "b_f1": 0.294473036473484,
+            "delta": 0.13040915014291565
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.4659647404505387,
+            "b_f1": 0.2988354928653436,
+            "delta": 0.1671292475851951
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.47284891862455264,
+            "b_f1": 0.3593376850819933,
+            "delta": 0.11351123354255932
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4152483634963419,
+            "b_f1": 0.26932297263784405,
+            "delta": 0.14592539085849787
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.5921862011637573,
+            "b_f1": 0.4048048048048048,
+            "delta": 0.1873813963589525
+          }
+        ]
+      },
+      "PG_vs_lp6x_ad_recon_hard_dc": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "lp6x_ad_recon_hard_dc",
+        "n": 5,
+        "mean_delta_f1": 0.04916985719904136,
+        "min_delta": 0.0037704516360514972,
+        "max_delta": 0.1014177682241007,
+        "n_wins": 5,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.42488218661639965,
+            "b_f1": 0.42111173498034815,
+            "delta": 0.0037704516360514972
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.4659647404505387,
+            "b_f1": 0.364546972226438,
+            "delta": 0.1014177682241007
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.47284891862455264,
+            "b_f1": 0.4259852611342519,
+            "delta": 0.04686365749030075
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4152483634963419,
+            "b_f1": 0.3796200619982513,
+            "delta": 0.0356283014980906
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.5921862011637573,
+            "b_f1": 0.5340170940170941,
+            "delta": 0.058169107146663235
+          }
+        ]
+      },
+      "PG_vs_ad_recon_func_psis_ky4_s0": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "ad_recon_func_psis_ky4_s0",
+        "n": 5,
+        "mean_delta_f1": -0.05380470559974693,
+        "min_delta": -0.09910652457833236,
+        "max_delta": -0.0334415763388225,
+        "n_wins": 0,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.42488218661639965,
+            "b_f1": 0.523988711194732,
+            "delta": -0.09910652457833236
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.4659647404505387,
+            "b_f1": 0.4994063167893612,
+            "delta": -0.0334415763388225
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.47284891862455264,
+            "b_f1": 0.5226485968918024,
+            "delta": -0.04979967826724979
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4152483634963419,
+            "b_f1": 0.46384610210533395,
+            "delta": -0.048597738608992025
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.5921862011637573,
+            "b_f1": 0.6302642113690953,
+            "delta": -0.038078010205337964
+          }
+        ]
+      },
+      "s0_last_vs_s0_best": {
+        "arm_a": "ad_recon_func_psis_ky4_s0_last",
+        "arm_b": "ad_recon_func_psis_ky4_s0",
+        "n": 5,
+        "mean_delta_f1": 0.00840211028199429,
+        "min_delta": -0.014430478263005142,
+        "max_delta": 0.024321354341588552,
+        "n_wins": 4,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.5095582329317269,
+            "b_f1": 0.523988711194732,
+            "delta": -0.014430478263005142
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.515693553830577,
+            "b_f1": 0.4994063167893612,
+            "delta": 0.01628723704121582
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.5288336464807054,
+            "b_f1": 0.5226485968918024,
+            "delta": 0.00618504958890298
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4734934908066032,
+            "b_f1": 0.46384610210533395,
+            "delta": 0.009647388701269244
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.6545855657106838,
+            "b_f1": 0.6302642113690953,
+            "delta": 0.024321354341588552
+          }
+        ]
+      },
+      "s0_best_vs_no_funcloss": {
+        "arm_a": "ad_recon_func_psis_ky4_s0",
+        "arm_b": "no_funcloss",
+        "n": 5,
+        "mean_delta_f1": 0.04842523531125453,
+        "min_delta": 0.026236517067344478,
+        "max_delta": 0.07481497470809367,
+        "n_wins": 5,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.523988711194732,
+            "b_f1": 0.47687708809565676,
+            "delta": 0.04711162309907524
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.4994063167893612,
+            "b_f1": 0.4382536382536383,
+            "delta": 0.061152678535722926
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.5226485968918024,
+            "b_f1": 0.44783362218370876,
+            "delta": 0.07481497470809367
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.46384610210533395,
+            "b_f1": 0.43760958503798947,
+            "delta": 0.026236517067344478
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.6302642113690953,
+            "b_f1": 0.5974538282230589,
+            "delta": 0.03281038314603635
+          }
+        ]
+      },
+      "s0_last_vs_no_funcloss": {
+        "arm_a": "ad_recon_func_psis_ky4_s0_last",
+        "arm_b": "no_funcloss",
+        "n": 5,
+        "mean_delta_f1": 0.056827345593248826,
+        "min_delta": 0.0326811448360701,
+        "max_delta": 0.08100002429699665,
+        "n_wins": 5,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.5095582329317269,
+            "b_f1": 0.47687708809565676,
+            "delta": 0.0326811448360701
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.515693553830577,
+            "b_f1": 0.4382536382536383,
+            "delta": 0.07743991557693874
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.5288336464807054,
+            "b_f1": 0.44783362218370876,
+            "delta": 0.08100002429699665
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.4734934908066032,
+            "b_f1": 0.43760958503798947,
+            "delta": 0.03588390576861372
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.6545855657106838,
+            "b_f1": 0.5974538282230589,
+            "delta": 0.0571317374876249
+          }
+        ]
+      }
+    },
+    "6x": {
+      "PG_vs_I0_psis_st": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "I0_psis_st",
+        "n": 5,
+        "mean_delta_f1": 0.024609845368970245,
+        "min_delta": -0.000958088502755583,
+        "max_delta": 0.048566511010916136,
+        "n_wins": 4,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.3106971697260151,
+            "b_f1": 0.26213065871509894,
+            "delta": 0.048566511010916136
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.36025732666190136,
+            "b_f1": 0.31955023576351105,
+            "delta": 0.04070709089839031
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.4277384423157018,
+            "b_f1": 0.4286965308184574,
+            "delta": -0.000958088502755583
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.22398111504547663,
+            "b_f1": 0.21072203284784632,
+            "delta": 0.013259082197630306
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.45528692106029706,
+            "b_f1": 0.433812289819627,
+            "delta": 0.02147463124067006
+          }
+        ]
+      },
+      "PG_vs_I0_gauss_psis": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "I0_gauss_psis",
+        "n": 5,
+        "mean_delta_f1": 0.015586827911076694,
+        "min_delta": 0.0048986553139639955,
+        "max_delta": 0.03402091060512602,
+        "n_wins": 5,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.3106971697260151,
+            "b_f1": 0.30551383823213907,
+            "delta": 0.005183331493876009
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.36025732666190136,
+            "b_f1": 0.32623641605677534,
+            "delta": 0.03402091060512602
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.4277384423157018,
+            "b_f1": 0.41188118811881186,
+            "delta": 0.015857254196889936
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.22398111504547663,
+            "b_f1": 0.20600712709994912,
+            "delta": 0.017973987945527514
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.45528692106029706,
+            "b_f1": 0.45038826574633306,
+            "delta": 0.0048986553139639955
+          }
+        ]
+      },
+      "PG_vs_lp6x_unet3d_l1_psis": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "lp6x_unet3d_l1_psis",
+        "n": 5,
+        "mean_delta_f1": 0.05356732325791145,
+        "min_delta": 0.008061086192978462,
+        "max_delta": 0.09596901606638725,
+        "n_wins": 5,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.3106971697260151,
+            "b_f1": 0.3026360835330366,
+            "delta": 0.008061086192978462
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.36025732666190136,
+            "b_f1": 0.32765879553358956,
+            "delta": 0.03259853112831179
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.4277384423157018,
+            "b_f1": 0.33899151273090367,
+            "delta": 0.08874692958479813
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.22398111504547663,
+            "b_f1": 0.18152006172839505,
+            "delta": 0.04246105331708158
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.45528692106029706,
+            "b_f1": 0.3593179049939098,
+            "delta": 0.09596901606638725
+          }
+        ]
+      },
+      "PG_vs_lp6x_ad_recon_hard_dc": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "lp6x_ad_recon_hard_dc",
+        "n": 5,
+        "mean_delta_f1": 0.012254951183260638,
+        "min_delta": -0.016528057549057257,
+        "max_delta": 0.05006897396268417,
+        "n_wins": 3,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.3106971697260151,
+            "b_f1": 0.2606281957633309,
+            "delta": 0.05006897396268417
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.36025732666190136,
+            "b_f1": 0.3479188900747065,
+            "delta": 0.012338436587194856
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.4277384423157018,
+            "b_f1": 0.4292953178839268,
+            "delta": -0.0015568755682249802
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.22398111504547663,
+            "b_f1": 0.2405091725945339,
+            "delta": -0.016528057549057257
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.45528692106029706,
+            "b_f1": 0.43833464257659066,
+            "delta": 0.016952278483706396
+          }
+        ]
+      },
+      "PG_vs_ad_recon_func_psis_ky4_s0": {
+        "arm_a": "lp6x_ad_recon_pg_dc",
+        "arm_b": "ad_recon_func_psis_ky4_s0",
+        "n": 5,
+        "mean_delta_f1": 0.026754391493224706,
+        "min_delta": -0.025120908534375486,
+        "max_delta": 0.13259903555174618,
+        "n_wins": 2,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.3106971697260151,
+            "b_f1": 0.1780981341742689,
+            "delta": 0.13259903555174618
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.36025732666190136,
+            "b_f1": 0.3165411071077629,
+            "delta": 0.04371621955413846
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.4277384423157018,
+            "b_f1": 0.4528593508500773,
+            "delta": -0.025120908534375486
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.22398111504547663,
+            "b_f1": 0.24058490826320872,
+            "delta": -0.016603793217732088
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.45528692106029706,
+            "b_f1": 0.4561055169479506,
+            "delta": -0.0008185958876535393
+          }
+        ]
+      },
+      "s0_last_vs_s0_best": {
+        "arm_a": "ad_recon_func_psis_ky4_s0_last",
+        "arm_b": "ad_recon_func_psis_ky4_s0",
+        "n": 5,
+        "mean_delta_f1": -0.008472467512174014,
+        "min_delta": -0.05100270057656692,
+        "max_delta": 0.021795823228838662,
+        "n_wins": 2,
+        "per_sample": [
+          {
+            "sample_id": "neurofinder.02.01",
+            "a_f1": 0.16351759499894641,
+            "b_f1": 0.1780981341742689,
+            "delta": -0.014580539175322482
+          },
+          {
+            "sample_id": "neurofinder.01.00",
+            "a_f1": 0.265538406531196,
+            "b_f1": 0.3165411071077629,
+            "delta": -0.05100270057656692
+          },
+          {
+            "sample_id": "neurofinder.01.01",
+            "a_f1": 0.4515551577534124,
+            "b_f1": 0.4528593508500773,
+            "delta": -0.0013041930966649073
+          },
+          {
+            "sample_id": "neurofinder.03.00",
+            "a_f1": 0.2433141803220543,
+            "b_f1": 0.24058490826320872,
+            "delta": 0.002729272058845572
+          },
+          {
+            "sample_id": "neurofinder.04.00",
+            "a_f1": 0.47790134017678926,
+            "b_f1": 0.4561055169479506,
+            "delta": 0.021795823228838662
+          }
+        ]
+      }
+    }
+  },
+  "r4_05_gate": {
+    "rule": "6x LP6-PG-DC must beat I0_psis_st and I0_gauss_psis in paired mean event F1 (strict blind_obs, [0,1600)) AND retain a positive 6x-vs-1x rank under the same weights",
+    "evidence": {
+      "PG_vs_I0_psis_st": {
+        "mean_delta_f1": 0.024609845368970245,
+        "n_wins": 4,
+        "n": 5,
+        "pass": true
+      },
+      "PG_vs_I0_gauss_psis": {
+        "mean_delta_f1": 0.015586827911076694,
+        "n_wins": 5,
+        "n": 5,
+        "pass": true
+      }
+    },
+    "verdict": "PASS",
+    "loss_1x_vs_native_ad": {
+      "note": "1x PG-DC is a 6x-specialised checkpoint; a 1x drop is expected and is the R4-05 motivation",
+      "mean_delta_f1": -0.06238760870479043
+    },
+    "early_stop_diagnostic": {
+      "note": "s0_last(u=4000) vs s0_best(u=400): the native AD early stop is noise-peak locked; R4-05 must freeze a multi-factor validation criterion",
+      "1x": 0.00840211028199429,
+      "6x": -0.008472467512174014
+    },
+    "functional_loss_ablation": {
+      "note": "s0 best vs no_funcloss (identical architecture/seed, functional loss terms off): positive delta = functional loss terms help",
+      "1x_mean_delta_f1": 0.04842523531125453,
+      "1x_n_wins": 5
+    }
+  },
+  "calibrated_vs_blind": {
+    "neurofinder.02.01|ad_recon_func_psis_ky4_s0|1x": {
+      "blind": {
+        "event_f1": 0.523988711194732,
+        "r": 0.9236533308478057,
+        "picp90": 0.7775667134831461,
+        "alpha": 0.26839782463622786,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.5234142521534848,
+        "r": 0.9234257265521466,
+        "picp90": 0.7777563202247191,
+        "alpha": 0.5577023344470452,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.02.01|lp6x_ad_recon_pg_dc|1x": {
+      "blind": {
+        "event_f1": 0.42488218661639965,
+        "r": 0.8972494363015782,
+        "picp90": 0.8242801966292135,
+        "alpha": 0.26839782463622786,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.4157026360705481,
+        "r": 0.8928366563857091,
+        "picp90": 0.822686095505618,
+        "alpha": 0.5577023344470452,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.02.01|ad_recon_func_psis_ky4_s0|6x": {
+      "blind": {
+        "event_f1": 0.1780981341742689,
+        "r": 0.44118061278584897,
+        "picp90": 0.818058286516854,
+        "alpha": 1.026237109359214,
+        "read_var": 3.469446951953614e-18
+      },
+      "calibrated": {
+        "event_f1": 0.1780981341742689,
+        "r": 0.4411791448483683,
+        "picp90": 0.8178827247191012,
+        "alpha": 1.00000001354024,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.02.01|lp6x_ad_recon_pg_dc|6x": {
+      "blind": {
+        "event_f1": 0.3106971697260151,
+        "r": 0.6312419632503317,
+        "picp90": 0.8512710674157303,
+        "alpha": 1.026237109359214,
+        "read_var": 3.469446951953614e-18
+      },
+      "calibrated": {
+        "event_f1": 0.3102793599132086,
+        "r": 0.631178501892051,
+        "picp90": 0.8483953651685393,
+        "alpha": 1.00000001354024,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.00|ad_recon_func_psis_ky4_s0|1x": {
+      "blind": {
+        "event_f1": 0.4994063167893612,
+        "r": 0.8636550313786693,
+        "picp90": 0.8886521739130435,
+        "alpha": 0.03909950834585401,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.4985156157225982,
+        "r": 0.8631444951715073,
+        "picp90": 0.8882952898550724,
+        "alpha": 0.299582223807408,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.00|lp6x_ad_recon_pg_dc|1x": {
+      "blind": {
+        "event_f1": 0.4659647404505387,
+        "r": 0.8602620770752905,
+        "picp90": 0.8878677536231884,
+        "alpha": 0.03909950834585401,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.40353982300884955,
+        "r": 0.8484703555416215,
+        "picp90": 0.8732934782608696,
+        "alpha": 0.299582223807408,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.00|ad_recon_func_psis_ky4_s0|6x": {
+      "blind": {
+        "event_f1": 0.3165411071077629,
+        "r": 0.5793862154781537,
+        "picp90": 0.9374818840579711,
+        "alpha": 0.27728090353273843,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.31698360655737706,
+        "r": 0.5796720241209524,
+        "picp90": 0.9375344202898551,
+        "alpha": 0.5000000157128511,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.00|lp6x_ad_recon_pg_dc|6x": {
+      "blind": {
+        "event_f1": 0.36025732666190136,
+        "r": 0.5971974143801816,
+        "picp90": 0.8767282608695652,
+        "alpha": 0.27728090353273843,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.35696413678065053,
+        "r": 0.5986135637486699,
+        "picp90": 0.8733659420289855,
+        "alpha": 0.5000000157128511,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.01|ad_recon_func_psis_ky4_s0|1x": {
+      "blind": {
+        "event_f1": 0.5226485968918024,
+        "r": 0.9334404331876199,
+        "picp90": 0.957,
+        "alpha": 0.013501072627934848,
+        "read_var": 3.0516289131867283e-06
+      },
+      "calibrated": {
+        "event_f1": 0.5265535076855832,
+        "r": 0.9325389236686552,
+        "picp90": 0.9552946428571428,
+        "alpha": 0.08058039046932843,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.01|lp6x_ad_recon_pg_dc|1x": {
+      "blind": {
+        "event_f1": 0.47284891862455264,
+        "r": 0.9144833639288598,
+        "picp90": 0.9466089285714285,
+        "alpha": 0.013501072627934848,
+        "read_var": 3.0516289131867283e-06
+      },
+      "calibrated": {
+        "event_f1": 0.4108005521048999,
+        "r": 0.907643401960361,
+        "picp90": 0.9392732142857143,
+        "alpha": 0.08058039046932843,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.01|ad_recon_func_psis_ky4_s0|6x": {
+      "blind": {
+        "event_f1": 0.4528593508500773,
+        "r": 0.8068703398799129,
+        "picp90": 0.9273232142857143,
+        "alpha": 0.2189956966903871,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.45274489977993215,
+        "r": 0.8068295377332259,
+        "picp90": 0.9272892857142857,
+        "alpha": 0.24999999278419233,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.01.01|lp6x_ad_recon_pg_dc|6x": {
+      "blind": {
+        "event_f1": 0.4277384423157018,
+        "r": 0.8204842253812805,
+        "picp90": 0.8652625,
+        "alpha": 0.2189956966903871,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.4278156759014339,
+        "r": 0.8208837919308336,
+        "picp90": 0.8619339285714286,
+        "alpha": 0.24999999278419233,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.03.00|ad_recon_func_psis_ky4_s0|1x": {
+      "blind": {
+        "event_f1": 0.46384610210533395,
+        "r": 0.6122316113570124,
+        "picp90": 0.7424677938808374,
+        "alpha": 0.04463034125510176,
+        "read_var": 0.010973227986373343
+      },
+      "calibrated": {
+        "event_f1": 0.46197334769147935,
+        "r": 0.6118742218464769,
+        "picp90": 0.7425835346215781,
+        "alpha": 0.165144956042919,
+        "read_var": 0.006399265164329519
+      }
+    },
+    "neurofinder.03.00|lp6x_ad_recon_pg_dc|1x": {
+      "blind": {
+        "event_f1": 0.4152483634963419,
+        "r": 0.5544860803203718,
+        "picp90": 0.7903059581320451,
+        "alpha": 0.04463034125510176,
+        "read_var": 0.010973227986373343
+      },
+      "calibrated": {
+        "event_f1": 0.37461937289112,
+        "r": 0.5008066886073406,
+        "picp90": 0.7821970611916265,
+        "alpha": 0.165144956042919,
+        "read_var": 0.006399265164329519
+      }
+    },
+    "neurofinder.03.00|ad_recon_func_psis_ky4_s0|6x": {
+      "blind": {
+        "event_f1": 0.24058490826320872,
+        "r": 0.26346607708330694,
+        "picp90": 0.9597061191626409,
+        "alpha": 0.10441909953577623,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.24131274131274133,
+        "r": 0.2634137429748951,
+        "picp90": 0.959470611916264,
+        "alpha": 0.19728324215667908,
+        "read_var": 0.009132293733463219
+      }
+    },
+    "neurofinder.03.00|lp6x_ad_recon_pg_dc|6x": {
+      "blind": {
+        "event_f1": 0.22398111504547663,
+        "r": 0.21930912155428944,
+        "picp90": 0.9696024557165861,
+        "alpha": 0.10441909953577623,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.21964583498769158,
+        "r": 0.1900578780892135,
+        "picp90": 0.9688677536231884,
+        "alpha": 0.19728324215667908,
+        "read_var": 0.009132293733463219
+      }
+    },
+    "neurofinder.04.00|ad_recon_func_psis_ky4_s0|1x": {
+      "blind": {
+        "event_f1": 0.6302642113690953,
+        "r": 0.8882457208355432,
+        "picp90": 0.9323191489361702,
+        "alpha": 0.01684912647317416,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.6293863162954654,
+        "r": 0.8875951995612332,
+        "picp90": 0.9334813829787234,
+        "alpha": 0.029035969319544913,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.04.00|lp6x_ad_recon_pg_dc|1x": {
+      "blind": {
+        "event_f1": 0.5921862011637573,
+        "r": 0.8635195592586898,
+        "picp90": 0.949125,
+        "alpha": 0.01684912647317416,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.5865191146881287,
+        "r": 0.8601688962364089,
+        "picp90": 0.9479654255319149,
+        "alpha": 0.029035969319544913,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.04.00|ad_recon_func_psis_ky4_s0|6x": {
+      "blind": {
+        "event_f1": 0.4561055169479506,
+        "r": 0.6929343304333667,
+        "picp90": 0.8875106382978724,
+        "alpha": 0.14690273138668142,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.45586148169174,
+        "r": 0.6930504779936827,
+        "picp90": 0.8873776595744681,
+        "alpha": 0.12500000584344964,
+        "read_var": 0.0
+      }
+    },
+    "neurofinder.04.00|lp6x_ad_recon_pg_dc|6x": {
+      "blind": {
+        "event_f1": 0.45528692106029706,
+        "r": 0.7220650007364806,
+        "picp90": 0.7773696808510638,
+        "alpha": 0.14690273138668142,
+        "read_var": 0.0
+      },
+      "calibrated": {
+        "event_f1": 0.45627376425855515,
+        "r": 0.7196942538653587,
+        "picp90": 0.7734015957446808,
+        "alpha": 0.12500000584344964,
+        "read_var": 0.0
+      }
+    }
+  },
+  "old_provenance": {
+    "csv": "reports/v2/phase2_wave1_analysis_20261217/charts_and_tables/per_movie_metrics.csv",
+    "note": "old per_movie_metrics.csv was produced by pre-R4-01 pipeline (known P0/P1 defects)"
+  }
+}
