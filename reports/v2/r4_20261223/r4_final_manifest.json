@@ -1,0 +1,187 @@
+{
+  "schema": "spur_mpm_v2_r4_final_manifest_v1",
+  "generated_files": [
+    "reports/v2/r4_20261223/r4_final_report.md",
+    "reports/v2/r4_20261223/r4_main_table1_per_unit.csv"
+  ],
+  "archived_inputs": {
+    "r4_01_audit.json": {
+      "exists": true,
+      "sha256": "3b75114aa5c9dc8bb7107f16ba8d29c5a034773257095d09c1f35c0597a9d3d6"
+    },
+    "r4_01_audit.md": {
+      "exists": true,
+      "sha256": "5a0d82383b84a7ecfc5d5307546c592dd3e7030d914c42697d2db446a40a1b8c"
+    },
+    "r4_02_reeval.json": {
+      "exists": true,
+      "sha256": "c0026ee50e407f92bf60e821a5b95eead06b73f12ad294791336b2835eac50c1"
+    },
+    "r4_02_reeval.md": {
+      "exists": true,
+      "sha256": "34bb85118fb0c335a6b79e779c2a63f30616e571de9091432d3e88f2bfbb07e3"
+    },
+    "r4_02_per_movie_metrics.csv": {
+      "exists": true,
+      "sha256": "cb428132204aed731f2594e667287f1384eda1ba69b7edbd893fc1b4db5ad6d8"
+    },
+    "r4_02_sqh_metrics.json": {
+      "exists": true,
+      "sha256": "5eae0c4034d30576f1f0ea85589a128c30ca24c559e2721225e4f7f36c03f957"
+    },
+    "r4_02_sqh_metrics.md": {
+      "exists": true,
+      "sha256": "b621be87ff469f60f75979d58cc60b06f79e912f4443ff50d5e2750c3361c146"
+    },
+    "phase1_cnr_r2_closure_r4.json": {
+      "exists": true,
+      "sha256": "5802dc0d268fedce6f5ff11883d09c437e9b6886a7f20ca9d9c23fa899962d55"
+    },
+    "phase1_cnr_r2_closure_r4.md": {
+      "exists": true,
+      "sha256": "6ae672ca800dc8afc85bd32411672b2db9f76d213e5de2fca573f36b1b10eec0"
+    },
+    "r4_03_minivess_b_fold0.json": {
+      "exists": true,
+      "sha256": "35cc664b56c60ea074e4dfc88ea2af3ffce50392deec7454c30270b2801dcea1"
+    },
+    "r4_03_minivess_b_fold0.md": {
+      "exists": true,
+      "sha256": "3f78c2175474195f3cec62e04baed602ec092f94a2e71667fbae99f2b6888dbc"
+    },
+    "r4_04_minivess_fold0.json": {
+      "exists": true,
+      "sha256": "b89e0e8b031141220934b66788be18b6005c358427b5257d10827f80de8920c2"
+    },
+    "r4_04_minivess_fold0.md": {
+      "exists": true,
+      "sha256": "489ac9704942959ec7915cd91fcdc91abd567a691f0aac6ad0ba342581a4e402"
+    },
+    "r4_05_cross_photon.md": {
+      "exists": true,
+      "sha256": "7221e9173db82b7972457bd793c937142501852d95e4c968a0420f458f219967"
+    },
+    "r4_05_eval_blind.json": {
+      "exists": true,
+      "sha256": "3fd30fdb3227981f7a7a509e5eeb9d375c8853f9557d0161d34b08f04028f011"
+    },
+    "r4_05_eval_blind.md": {
+      "exists": true,
+      "sha256": "5697cdc67f2d4be6a8bbf5eef21ce5b2bd2e1010ccbd5a3d4bbdc3db330e04d8"
+    },
+    "r4_05_eval_blind_last.json": {
+      "exists": true,
+      "sha256": "7c77ce9eaefd3155821fd4aa80a37475c87c394bbcf643ab32ac9fff65bf756b"
+    },
+    "r4_05_eval_blind_last.md": {
+      "exists": true,
+      "sha256": "e5f58ffae52cca3d56461973bb32d217c27cdb88b465247b9c8525f367302eea"
+    },
+    "r4_05_eval_calibrated.json": {
+      "exists": true,
+      "sha256": "55ed706a02d78ecf6126d3edc888e9d4d334b8b2eae5eb6979193a97d3f7f357"
+    },
+    "r4_05_eval_calibrated.md": {
+      "exists": true,
+      "sha256": "84467d6154472f39015336d6ef4ed8b410ba7fc6cdf8b10f611454f3db80aa3c"
+    },
+    "r4_05_eval_calibrated_last.json": {
+      "exists": true,
+      "sha256": "8b0171805183f2399624f4d3fba55ba2b9e7ca0d6868016abe2493dcb14c3821"
+    },
+    "r4_05_eval_calibrated_last.md": {
+      "exists": true,
+      "sha256": "2b9b6ac176ea58fb27045a1b4586c890f285db0539c7a7262d38f8b7638cb666"
+    },
+    "r4_05_g_blend_dev.json": {
+      "exists": true,
+      "sha256": "92f81af8ba9c10a98c0f1224ccf5956356396c2c9d4d2210427429aca4180f3f"
+    },
+    "r4_05_g_blend_dev_last.json": {
+      "exists": true,
+      "sha256": "2062542a9d0b365623740f120987b30958c9085f453c30ca0c4af637cccefb8c"
+    },
+    "r4_06a_soma_detection.json": {
+      "exists": true,
+      "sha256": "c21cc30cdd3c8b859f4177c54afbbd2fece2cc7ccc03d45385ac48fce8160675"
+    },
+    "r4_06a_soma_detection.md": {
+      "exists": true,
+      "sha256": "96458cb478092d563a8ce80a4d2b01bce4c6a88a866b142ca0ec00c953f71fb1"
+    },
+    "r4_06a_soma_detection_old_flawed.json": {
+      "exists": true,
+      "sha256": "f39c94086e9f0ab5d52e6d6626071f6f4d7f7eceeb365834c03685f92e018b1f"
+    },
+    "r4_06a_soma_detection_old_flawed.md": {
+      "exists": true,
+      "sha256": "6c12b60f2505d3c777c9c8c198024c06cafaa4d5d23e62cc87b98cb54e0b3826"
+    },
+    "r4_06a_detector_grid_final_refine2.json": {
+      "exists": true,
+      "sha256": "b65abd348d560dfe9bd100829af0cb9bb9529d445ca840e1657ecb8f9aa8dd39"
+    },
+    "r4_06a_overlay_04_00.npz": {
+      "exists": true,
+      "sha256": "edf069362a95b962e784e5cc61bdb8b1713629bdf94ff3e73a6552c4f20ba068"
+    },
+    "plot_r4_05_overview.py": {
+      "exists": true,
+      "sha256": "db85666081a933113575b689122a3406d84b777bb30b9ae1430e47d98e3eaf93"
+    },
+    "plot_r4_06a_figures.py": {
+      "exists": true,
+      "sha256": "ecbca9535c29322992fd37b6341207d2bbc8992972f190ec2c3a4efb695fb291"
+    },
+    "dump_r4_06a_overlay_04_00.py": {
+      "exists": true,
+      "sha256": "f7a36f1b41fa771c63269610f68ff0feabf3c2363018a064b50a60efcc1a131b"
+    },
+    "r4_stage_timing.json": {
+      "exists": true,
+      "sha256": "a13118504fd66362ad420781d4f4062efa18ab640223c62c5c56f46fff9be5f6"
+    },
+    "deepr_sxyz_feasibility.md": {
+      "exists": true,
+      "sha256": "9e73ef582fc34c9f9c33f78b7e59488f3e735f0a798813f31c53eab12944b8b7"
+    },
+    "diadem_l1_axons_feasibility.md": {
+      "exists": true,
+      "sha256": "42f177a9e5deb466a82f47450f70b1ffeb44f933b8dfd553d95128505f446a73"
+    },
+    "figures/r4_02_risk_coverage.png": {
+      "exists": true,
+      "sha256": "4bb6db705e98ea4ebd8c33b58cc75f72792847b6be7330fb16e2051e839c6831"
+    },
+    "figures/r4_03_minivess_abc_topology.png": {
+      "exists": true,
+      "sha256": "9810932521aee35716d7457c80d93576e8b0b8322fc3acd854c1462881f6b973"
+    },
+    "figures/r4_05_cross_photon_overview.png": {
+      "exists": true,
+      "sha256": "baa7b1690533313a6f47712d1523cbea7c25972ec5125ebf1b2ee257dd7673dc"
+    },
+    "figures/r4_06a_auto_vs_known_roi_event_f1.png": {
+      "exists": true,
+      "sha256": "c78367b3fa49894f707f433a78a3d9032eb3bdc2b1a5dbb96e98a577ac6addfe"
+    },
+    "r4_final_report.md": {
+      "exists": true,
+      "sha256": "63aa742c1eccb5d99768fb3f2ae23e9020ebbd3888dc8144474d514f359918f4"
+    },
+    "r4_main_table1_per_unit.csv": {
+      "exists": true,
+      "sha256": "737ea479688644270514b478626ad837d66375cbb06075fb0abdc34594040e4f"
+    },
+    "r4_final_manifest.json": {
+      "exists": true,
+      "sha256": "480e27f508f3787b4a3c9a0498ae6ed8745c8575cdea20afb268907cce2896fb"
+    }
+  },
+  "r4_05_training_summary_present": true,
+  "r4_05_selection_metric": "val_joint_func_score",
+  "r4_05_effective_updates": 4000,
+  "r4_05_amp_skipped_steps": 0,
+  "r4_05_n_parameters": 734025,
+  "git_head": "f05436a12ce617e7e8811e9cbcacf831a3f8b5cc"
+}

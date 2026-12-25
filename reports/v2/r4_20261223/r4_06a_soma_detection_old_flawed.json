@@ -1,0 +1,1036 @@
+{
+  "schema": "spur_mpm_v2_r4_06a_soma_eval_v1",
+  "n_frames": 1600,
+  "detector_params": {
+    "score_threshold": 1.2,
+    "min_area": 12,
+    "max_area": 400,
+    "min_distance": 5,
+    "neighborhood_radius": 1,
+    "smoothing_sigma": 1.0
+  },
+  "frozen_match": {
+    "iou_threshold": 0.2,
+    "centroid_dist_px": 6.0
+  },
+  "detector_frozen_on": "neurofinder.00.08 [0,1600) dense reference",
+  "rows": [
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "Dense_self_check",
+      "n_frames": 1600,
+      "n_detected": 45,
+      "n_ref": 178,
+      "tp": 35,
+      "precision": 0.7777777777777778,
+      "recall": 0.19662921348314608,
+      "f1": 0.31390134529147984,
+      "splits": 5,
+      "merges": 0,
+      "small_soma_recall": 0.17777777777777778,
+      "small_area_threshold": 65.25,
+      "n_pred": 45,
+      "end_to_end_auto_roi": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0,
+        "delta_r_near_abs": 0.0
+      },
+      "expert_roi_func": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0
+      }
+    },
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "I0_static",
+      "n_frames": 1600,
+      "n_detected": 60,
+      "n_ref": 178,
+      "tp": 41,
+      "precision": 0.6833333333333333,
+      "recall": 0.2303370786516854,
+      "f1": 0.3445378151260505,
+      "splits": 5,
+      "merges": 0,
+      "small_soma_recall": 0.2,
+      "small_area_threshold": 65.25,
+      "n_pred": 60,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.5677025527192009,
+        "event_precision": 0.4834593572778828,
+        "event_recall": 0.6875,
+        "dff_pearson_median": 0.9035938196468882,
+        "delta_r_near_abs": 0.08447018887247146
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5188612099644128,
+        "event_precision": 0.43678849610545234,
+        "event_recall": 0.6389132340052586,
+        "dff_pearson_median": 0.8562414460014807
+      }
+    },
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "I0_psis_st",
+      "n_frames": 1600,
+      "n_detected": 52,
+      "n_ref": 178,
+      "tp": 41,
+      "precision": 0.7884615384615384,
+      "recall": 0.2303370786516854,
+      "f1": 0.3565217391304348,
+      "splits": 3,
+      "merges": 0,
+      "small_soma_recall": 0.2,
+      "small_area_threshold": 65.25,
+      "n_pred": 52,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.5616730687153223,
+        "event_precision": 0.5782073813708261,
+        "event_recall": 0.546058091286307,
+        "dff_pearson_median": 0.9499135396595844,
+        "delta_r_near_abs": 0.02162466103995543
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5353392885127723,
+        "event_precision": 0.5774171737660582,
+        "event_recall": 0.49897750511247446,
+        "dff_pearson_median": 0.9118609690424816
+      }
+    },
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "I0_gauss_psis",
+      "n_frames": 1600,
+      "n_detected": 70,
+      "n_ref": 178,
+      "tp": 46,
+      "precision": 0.6571428571428571,
+      "recall": 0.25842696629213485,
+      "f1": 0.3709677419354839,
+      "splits": 1,
+      "merges": 3,
+      "small_soma_recall": 0.24444444444444444,
+      "small_area_threshold": 65.25,
+      "n_pred": 70,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.49239823442864156,
+        "event_precision": 0.6121951219512195,
+        "event_recall": 0.4118129614438064,
+        "dff_pearson_median": 0.9337970632063753,
+        "delta_r_near_abs": 0.03215390348837222
+      },
+      "expert_roi_func": {
+        "event_f1": 0.4935437589670014,
+        "event_precision": 0.6391082210868555,
+        "event_recall": 0.40198656149576395,
+        "dff_pearson_median": 0.9117538904240248
+      }
+    },
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "unet3d_l1_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 51,
+      "n_ref": 178,
+      "tp": 39,
+      "precision": 0.7647058823529411,
+      "recall": 0.21910112359550563,
+      "f1": 0.3406113537117904,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.2,
+      "small_area_threshold": 65.25,
+      "n_pred": 51,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.4571428571428572,
+        "event_precision": 0.6715328467153284,
+        "event_recall": 0.3465160075329567,
+        "dff_pearson_median": 0.9683776931252918,
+        "delta_r_near_abs": 0.06383678690728233
+      },
+      "expert_roi_func": {
+        "event_f1": 0.4835096453018046,
+        "event_precision": 0.5171381031613976,
+        "event_recall": 0.4539877300613497,
+        "dff_pearson_median": 0.9214786473184253
+      }
+    },
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "ad_recon_func_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 50,
+      "n_ref": 178,
+      "tp": 41,
+      "precision": 0.82,
+      "recall": 0.2303370786516854,
+      "f1": 0.3596491228070175,
+      "splits": 2,
+      "merges": 0,
+      "small_soma_recall": 0.2,
+      "small_area_threshold": 65.25,
+      "n_pred": 50,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.5562411010915995,
+        "event_precision": 0.5961342828077314,
+        "event_recall": 0.5213523131672598,
+        "dff_pearson_median": 0.9658425926624123,
+        "delta_r_near_abs": 0.02878732761745997
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5230278884462151,
+        "event_precision": 0.5753856942496494,
+        "event_recall": 0.4794040315512708,
+        "dff_pearson_median": 0.9253465394612788
+      }
+    },
+    {
+      "sample_id": "neurofinder.02.01",
+      "method": "lp6x_ad_recon_pg_dc",
+      "n_frames": 1600,
+      "n_detected": 39,
+      "n_ref": 178,
+      "tp": 33,
+      "precision": 0.8461538461538461,
+      "recall": 0.1853932584269663,
+      "f1": 0.30414746543778803,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.15555555555555556,
+      "small_area_threshold": 65.25,
+      "n_pred": 39,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.4447974583002383,
+        "event_precision": 0.6292134831460674,
+        "event_recall": 0.343980343980344,
+        "dff_pearson_median": 0.9616382305669483,
+        "delta_r_near_abs": 0.1319008684083984
+      },
+      "expert_roi_func": {
+        "event_f1": 0.34989561586638834,
+        "event_precision": 0.6130212143379663,
+        "event_recall": 0.2448144902132632,
+        "dff_pearson_median": 0.8766910752819197
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "Dense_self_check",
+      "n_frames": 1600,
+      "n_detected": 33,
+      "n_ref": 345,
+      "tp": 31,
+      "precision": 0.9393939393939394,
+      "recall": 0.08985507246376812,
+      "f1": 0.16402116402116404,
+      "splits": 2,
+      "merges": 4,
+      "small_soma_recall": 0.08045977011494253,
+      "small_area_threshold": 170.0,
+      "n_pred": 33,
+      "end_to_end_auto_roi": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0,
+        "delta_r_near_abs": 0.0
+      },
+      "expert_roi_func": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "I0_static",
+      "n_frames": 1600,
+      "n_detected": 38,
+      "n_ref": 345,
+      "tp": 36,
+      "precision": 0.9473684210526315,
+      "recall": 0.10434782608695652,
+      "f1": 0.18798955613577023,
+      "splits": 1,
+      "merges": 4,
+      "small_soma_recall": 0.10344827586206896,
+      "small_area_threshold": 170.0,
+      "n_pred": 38,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.48630887185104055,
+        "event_precision": 0.4703389830508475,
+        "event_recall": 0.5034013605442177,
+        "dff_pearson_median": 0.8271223759758504,
+        "delta_r_near_abs": 0.10697632735792646
+      },
+      "expert_roi_func": {
+        "event_f1": 0.506551078711457,
+        "event_precision": 0.46009305654974947,
+        "event_recall": 0.5634451019066403,
+        "dff_pearson_median": 0.7740613322025828
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "I0_psis_st",
+      "n_frames": 1600,
+      "n_detected": 36,
+      "n_ref": 345,
+      "tp": 35,
+      "precision": 0.9722222222222222,
+      "recall": 0.10144927536231885,
+      "f1": 0.1837270341207349,
+      "splits": 0,
+      "merges": 4,
+      "small_soma_recall": 0.10344827586206896,
+      "small_area_threshold": 170.0,
+      "n_pred": 36,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.43956043956043955,
+        "event_precision": 0.5245901639344263,
+        "event_recall": 0.37825059101654845,
+        "dff_pearson_median": 0.8845774568172105,
+        "delta_r_near_abs": 0.030146116172376274
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5151235280535673,
+        "event_precision": 0.544279092461576,
+        "event_recall": 0.48893271970195046,
+        "dff_pearson_median": 0.8402946367422949
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "I0_gauss_psis",
+      "n_frames": 1600,
+      "n_detected": 40,
+      "n_ref": 345,
+      "tp": 39,
+      "precision": 0.975,
+      "recall": 0.11304347826086956,
+      "f1": 0.2025974025974026,
+      "splits": 1,
+      "merges": 4,
+      "small_soma_recall": 0.10344827586206896,
+      "small_area_threshold": 170.0,
+      "n_pred": 40,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.40316205533596833,
+        "event_precision": 0.5406360424028268,
+        "event_recall": 0.32142857142857145,
+        "dff_pearson_median": 0.8847824366922243,
+        "delta_r_near_abs": 0.024622816910418104
+      },
+      "expert_roi_func": {
+        "event_f1": 0.46747051808665696,
+        "event_precision": 0.5911528150134048,
+        "event_recall": 0.3865877712031558,
+        "dff_pearson_median": 0.829111533658415
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "unet3d_l1_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 37,
+      "n_ref": 345,
+      "tp": 35,
+      "precision": 0.9459459459459459,
+      "recall": 0.10144927536231885,
+      "f1": 0.18324607329842932,
+      "splits": 1,
+      "merges": 4,
+      "small_soma_recall": 0.10344827586206896,
+      "small_area_threshold": 170.0,
+      "n_pred": 37,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.3932107496463932,
+        "event_precision": 0.5110294117647058,
+        "event_recall": 0.3195402298850575,
+        "dff_pearson_median": 0.9011132837851207,
+        "delta_r_near_abs": 0.0348375491837163
+      },
+      "expert_roi_func": {
+        "event_f1": 0.4244327101469959,
+        "event_precision": 0.6084288052373159,
+        "event_recall": 0.32588209511286437,
+        "dff_pearson_median": 0.8626271049895368
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "ad_recon_func_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 36,
+      "n_ref": 345,
+      "tp": 34,
+      "precision": 0.9444444444444444,
+      "recall": 0.09855072463768116,
+      "f1": 0.17847769028871394,
+      "splits": 1,
+      "merges": 4,
+      "small_soma_recall": 0.09195402298850575,
+      "small_area_threshold": 170.0,
+      "n_pred": 36,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.4265644955300128,
+        "event_precision": 0.4477211796246649,
+        "event_recall": 0.4073170731707317,
+        "dff_pearson_median": 0.8972574888407213,
+        "delta_r_near_abs": 0.020158149758422884
+      },
+      "expert_roi_func": {
+        "event_f1": 0.49774185880675065,
+        "event_precision": 0.5437548688652298,
+        "event_recall": 0.4589086127547666,
+        "dff_pearson_median": 0.8644445404779837
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.00",
+      "method": "lp6x_ad_recon_pg_dc",
+      "n_frames": 1600,
+      "n_detected": 29,
+      "n_ref": 345,
+      "tp": 28,
+      "precision": 0.9655172413793104,
+      "recall": 0.08115942028985507,
+      "f1": 0.14973262032085563,
+      "splits": 1,
+      "merges": 4,
+      "small_soma_recall": 0.06896551724137931,
+      "small_area_threshold": 170.0,
+      "n_pred": 29,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.2976939203354298,
+        "event_precision": 0.44936708860759494,
+        "event_recall": 0.2225705329153605,
+        "dff_pearson_median": 0.8651455079544478,
+        "delta_r_near_abs": 0.14484852229619016
+      },
+      "expert_roi_func": {
+        "event_f1": 0.3400549954170486,
+        "event_precision": 0.5612708018154312,
+        "event_recall": 0.24391847468770544,
+        "dff_pearson_median": 0.8270222927533907
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "Dense_self_check",
+      "n_frames": 1600,
+      "n_detected": 35,
+      "n_ref": 350,
+      "tp": 28,
+      "precision": 0.8,
+      "recall": 0.08,
+      "f1": 0.14545454545454545,
+      "splits": 2,
+      "merges": 2,
+      "small_soma_recall": 0.03409090909090909,
+      "small_area_threshold": 149.25,
+      "n_pred": 35,
+      "end_to_end_auto_roi": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0,
+        "delta_r_near_abs": 0.0
+      },
+      "expert_roi_func": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "I0_static",
+      "n_frames": 1600,
+      "n_detected": 51,
+      "n_ref": 350,
+      "tp": 40,
+      "precision": 0.7843137254901961,
+      "recall": 0.11428571428571428,
+      "f1": 0.19950124688279303,
+      "splits": 3,
+      "merges": 2,
+      "small_soma_recall": 0.056818181818181816,
+      "small_area_threshold": 149.25,
+      "n_pred": 51,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.5711797997387897,
+        "event_precision": 0.5355102040816326,
+        "event_recall": 0.6119402985074627,
+        "dff_pearson_median": 0.8957354435330713,
+        "delta_r_near_abs": 0.14191750889427632
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5661331086773379,
+        "event_precision": 0.5239474270438851,
+        "event_recall": 0.6157068062827226,
+        "dff_pearson_median": 0.8657991178147901
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "I0_psis_st",
+      "n_frames": 1600,
+      "n_detected": 46,
+      "n_ref": 350,
+      "tp": 37,
+      "precision": 0.8043478260869565,
+      "recall": 0.10571428571428572,
+      "f1": 0.18686868686868688,
+      "splits": 1,
+      "merges": 2,
+      "small_soma_recall": 0.056818181818181816,
+      "small_area_threshold": 149.25,
+      "n_pred": 46,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.554467564259486,
+        "event_precision": 0.6205479452054794,
+        "event_recall": 0.5011061946902655,
+        "dff_pearson_median": 0.9367597310617555,
+        "delta_r_near_abs": 0.02866517767866798
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5410565604364054,
+        "event_precision": 0.5990146217418945,
+        "event_recall": 0.49332460732984296,
+        "dff_pearson_median": 0.9174993486512232
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "I0_gauss_psis",
+      "n_frames": 1600,
+      "n_detected": 49,
+      "n_ref": 350,
+      "tp": 38,
+      "precision": 0.7755102040816326,
+      "recall": 0.10857142857142857,
+      "f1": 0.1904761904761905,
+      "splits": 2,
+      "merges": 2,
+      "small_soma_recall": 0.06818181818181818,
+      "small_area_threshold": 149.25,
+      "n_pred": 49,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.4938271604938272,
+        "event_precision": 0.6531881804043546,
+        "event_recall": 0.39697542533081287,
+        "dff_pearson_median": 0.9472782077798774,
+        "delta_r_near_abs": 0.033965245472235256
+      },
+      "expert_roi_func": {
+        "event_f1": 0.4887345554389082,
+        "event_precision": 0.6379928315412187,
+        "event_recall": 0.3960732984293194,
+        "dff_pearson_median": 0.9175851151020273
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "unet3d_l1_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 45,
+      "n_ref": 350,
+      "tp": 37,
+      "precision": 0.8222222222222222,
+      "recall": 0.10571428571428572,
+      "f1": 0.18734177215189873,
+      "splits": 0,
+      "merges": 2,
+      "small_soma_recall": 0.06818181818181818,
+      "small_area_threshold": 149.25,
+      "n_pred": 45,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.4295403165033911,
+        "event_precision": 0.6390134529147982,
+        "event_recall": 0.32349602724177073,
+        "dff_pearson_median": 0.9531972603722293,
+        "delta_r_near_abs": 0.033881725614254954
+      },
+      "expert_roi_func": {
+        "event_f1": 0.42159383033419023,
+        "event_precision": 0.653117275473771,
+        "event_recall": 0.3112565445026178,
+        "dff_pearson_median": 0.9354906894367697
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "ad_recon_func_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 45,
+      "n_ref": 350,
+      "tp": 36,
+      "precision": 0.8,
+      "recall": 0.10285714285714286,
+      "f1": 0.18227848101265823,
+      "splits": 1,
+      "merges": 2,
+      "small_soma_recall": 0.06818181818181818,
+      "small_area_threshold": 149.25,
+      "n_pred": 45,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.5394736842105262,
+        "event_precision": 0.5834411384217335,
+        "event_recall": 0.5016685205784205,
+        "dff_pearson_median": 0.9512661134994812,
+        "delta_r_near_abs": 0.034026257460205996
+      },
+      "expert_roi_func": {
+        "event_f1": 0.5208087367178277,
+        "event_precision": 0.5969215155615697,
+        "event_recall": 0.4619109947643979,
+        "dff_pearson_median": 0.9335725790574332
+      }
+    },
+    {
+      "sample_id": "neurofinder.01.01",
+      "method": "lp6x_ad_recon_pg_dc",
+      "n_frames": 1600,
+      "n_detected": 28,
+      "n_ref": 350,
+      "tp": 24,
+      "precision": 0.8571428571428571,
+      "recall": 0.06857142857142857,
+      "f1": 0.12698412698412698,
+      "splits": 1,
+      "merges": 2,
+      "small_soma_recall": 0.045454545454545456,
+      "small_area_threshold": 149.25,
+      "n_pred": 28,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.335,
+        "event_precision": 0.6568627450980392,
+        "event_recall": 0.22483221476510068,
+        "dff_pearson_median": 0.9440286227701258,
+        "delta_r_near_abs": 0.1999314153549361
+      },
+      "expert_roi_func": {
+        "event_f1": 0.3148567490400709,
+        "event_precision": 0.635280095351609,
+        "event_recall": 0.20929319371727748,
+        "dff_pearson_median": 0.8746655665360552
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "Dense_self_check",
+      "n_frames": 1600,
+      "n_detected": 41,
+      "n_ref": 621,
+      "tp": 2,
+      "precision": 0.04878048780487805,
+      "recall": 0.00322061191626409,
+      "f1": 0.006042296072507553,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.00641025641025641,
+      "small_area_threshold": 103.0,
+      "n_pred": 41,
+      "end_to_end_auto_roi": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0,
+        "delta_r_near_abs": 0.0
+      },
+      "expert_roi_func": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "I0_static",
+      "n_frames": 1600,
+      "n_detected": 85,
+      "n_ref": 621,
+      "tp": 2,
+      "precision": 0.023529411764705882,
+      "recall": 0.00322061191626409,
+      "f1": 0.005665722379603399,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.0,
+      "small_area_threshold": 103.0,
+      "n_pred": 85,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.18333333333333332,
+        "event_precision": 0.8461538461538461,
+        "event_recall": 0.102803738317757,
+        "dff_pearson_median": 0.6026586977621929,
+        "delta_r_near_abs": 0.07061713140296563
+      },
+      "expert_roi_func": {
+        "event_f1": 0.45726984982153684,
+        "event_precision": 0.5215854970041481,
+        "event_recall": 0.40707434052757796,
+        "dff_pearson_median": 0.5930935322654413
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "I0_psis_st",
+      "n_frames": 1600,
+      "n_detected": 67,
+      "n_ref": 621,
+      "tp": 2,
+      "precision": 0.029850746268656716,
+      "recall": 0.00322061191626409,
+      "f1": 0.005813953488372094,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.0,
+      "small_area_threshold": 103.0,
+      "n_pred": 67,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.37185929648241206,
+        "event_precision": 0.6981132075471698,
+        "event_recall": 0.2534246575342466,
+        "dff_pearson_median": 0.5886188165166335,
+        "delta_r_near_abs": 0.047403623563679526
+      },
+      "expert_roi_func": {
+        "event_f1": 0.46541950113378683,
+        "event_precision": 0.568953568953569,
+        "event_recall": 0.3937649880095923,
+        "dff_pearson_median": 0.6079889194496354
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "I0_gauss_psis",
+      "n_frames": 1600,
+      "n_detected": 107,
+      "n_ref": 621,
+      "tp": 3,
+      "precision": 0.028037383177570093,
+      "recall": 0.004830917874396135,
+      "f1": 0.008241758241758242,
+      "splits": 3,
+      "merges": 1,
+      "small_soma_recall": 0.0,
+      "small_area_threshold": 103.0,
+      "n_pred": 107,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.412,
+        "event_precision": 0.5255102040816326,
+        "event_recall": 0.33881578947368424,
+        "dff_pearson_median": 0.5443074232523283,
+        "delta_r_near_abs": 0.04281595352925548
+      },
+      "expert_roi_func": {
+        "event_f1": 0.450932436563742,
+        "event_precision": 0.6218381112984823,
+        "event_recall": 0.3537170263788969,
+        "dff_pearson_median": 0.5655791554374705
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "unet3d_l1_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 77,
+      "n_ref": 621,
+      "tp": 2,
+      "precision": 0.025974025974025976,
+      "recall": 0.00322061191626409,
+      "f1": 0.005730659025787966,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.0,
+      "small_area_threshold": 103.0,
+      "n_pred": 77,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.38795986622073575,
+        "event_precision": 0.5686274509803921,
+        "event_recall": 0.29441624365482233,
+        "dff_pearson_median": 0.5835484641033641,
+        "delta_r_near_abs": 0.043527660830574466
+      },
+      "expert_roi_func": {
+        "event_f1": 0.45137828205687686,
+        "event_precision": 0.5736735071177667,
+        "event_recall": 0.3720623501199041,
+        "dff_pearson_median": 0.607288973355586
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "ad_recon_func_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 61,
+      "n_ref": 621,
+      "tp": 2,
+      "precision": 0.03278688524590164,
+      "recall": 0.00322061191626409,
+      "f1": 0.005865102639296188,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.0,
+      "small_area_threshold": 103.0,
+      "n_pred": 61,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.4031620553359684,
+        "event_precision": 0.51,
+        "event_recall": 0.3333333333333333,
+        "dff_pearson_median": 0.6026540469394588,
+        "delta_r_near_abs": 0.05051354165069852
+      },
+      "expert_roi_func": {
+        "event_f1": 0.46631350176582453,
+        "event_precision": 0.537750626566416,
+        "event_recall": 0.4116306954436451,
+        "dff_pearson_median": 0.6166729680983127
+      }
+    },
+    {
+      "sample_id": "neurofinder.03.00",
+      "method": "lp6x_ad_recon_pg_dc",
+      "n_frames": 1600,
+      "n_detected": 39,
+      "n_ref": 621,
+      "tp": 3,
+      "precision": 0.07692307692307693,
+      "recall": 0.004830917874396135,
+      "f1": 0.009090909090909092,
+      "splits": 0,
+      "merges": 0,
+      "small_soma_recall": 0.00641025641025641,
+      "small_area_threshold": 103.0,
+      "n_pred": 39,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.18404907975460122,
+        "event_precision": 0.14018691588785046,
+        "event_recall": 0.26785714285714285,
+        "dff_pearson_median": 0.6155505031439061,
+        "delta_r_near_abs": 0.14737053449183488
+      },
+      "expert_roi_func": {
+        "event_f1": 0.3292864005590008,
+        "event_precision": 0.6063042779028627,
+        "event_recall": 0.2260191846522782,
+        "dff_pearson_median": 0.38502417280504303
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "Dense_self_check",
+      "n_frames": 1600,
+      "n_detected": 65,
+      "n_ref": 235,
+      "tp": 10,
+      "precision": 0.15384615384615385,
+      "recall": 0.0425531914893617,
+      "f1": 0.06666666666666667,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 65,
+      "end_to_end_auto_roi": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0,
+        "delta_r_near_abs": 0.0
+      },
+      "expert_roi_func": {
+        "event_f1": 1.0,
+        "event_precision": 1.0,
+        "event_recall": 1.0,
+        "dff_pearson_median": 1.0
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "I0_static",
+      "n_frames": 1600,
+      "n_detected": 84,
+      "n_ref": 235,
+      "tp": 9,
+      "precision": 0.10714285714285714,
+      "recall": 0.03829787234042553,
+      "f1": 0.05642633228840124,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 84,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.663826161056668,
+        "event_precision": 0.5883685800604229,
+        "event_recall": 0.761485826001955,
+        "dff_pearson_median": 0.9385632418510933,
+        "delta_r_near_abs": 0.03206959933828327
+      },
+      "expert_roi_func": {
+        "event_f1": 0.6025382174790885,
+        "event_precision": 0.596516276413478,
+        "event_recall": 0.6086829836829837,
+        "dff_pearson_median": 0.8410305239158062
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "I0_psis_st",
+      "n_frames": 1600,
+      "n_detected": 76,
+      "n_ref": 235,
+      "tp": 10,
+      "precision": 0.13157894736842105,
+      "recall": 0.0425531914893617,
+      "f1": 0.06430868167202572,
+      "splits": 0,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 76,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.5745967741935484,
+        "event_precision": 0.4960835509138381,
+        "event_recall": 0.6826347305389222,
+        "dff_pearson_median": 0.9508545798802566,
+        "delta_r_near_abs": 0.016927555410302494
+      },
+      "expert_roi_func": {
+        "event_f1": 0.6261295757390105,
+        "event_precision": 0.6599935421375525,
+        "event_recall": 0.5955710955710956,
+        "dff_pearson_median": 0.8842603427121382
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "I0_gauss_psis",
+      "n_frames": 1600,
+      "n_detected": 100,
+      "n_ref": 235,
+      "tp": 13,
+      "precision": 0.13,
+      "recall": 0.05531914893617021,
+      "f1": 0.07761194029850746,
+      "splits": 1,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 100,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.6774987690792713,
+        "event_precision": 0.6859421734795613,
+        "event_recall": 0.669260700389105,
+        "dff_pearson_median": 0.9473545695818189,
+        "delta_r_near_abs": 0.03657200175844651
+      },
+      "expert_roi_func": {
+        "event_f1": 0.644362663098026,
+        "event_precision": 0.7564807541241163,
+        "event_recall": 0.5611888111888111,
+        "dff_pearson_median": 0.8747942220201953
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "unet3d_l1_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 80,
+      "n_ref": 235,
+      "tp": 10,
+      "precision": 0.125,
+      "recall": 0.0425531914893617,
+      "f1": 0.06349206349206349,
+      "splits": 0,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 80,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.6373056994818653,
+        "event_precision": 0.7420814479638009,
+        "event_recall": 0.5584562996594779,
+        "dff_pearson_median": 0.9532211971101605,
+        "delta_r_near_abs": 0.02792119962505305
+      },
+      "expert_roi_func": {
+        "event_f1": 0.6128752385910116,
+        "event_precision": 0.7576147576147576,
+        "event_recall": 0.5145687645687645,
+        "dff_pearson_median": 0.8873018710859247
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "ad_recon_func_psis_ky4",
+      "n_frames": 1600,
+      "n_detected": 79,
+      "n_ref": 235,
+      "tp": 10,
+      "precision": 0.12658227848101267,
+      "recall": 0.0425531914893617,
+      "f1": 0.06369426751592357,
+      "splits": 0,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 79,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.6715328467153285,
+        "event_precision": 0.6465863453815262,
+        "event_recall": 0.6984815618221258,
+        "dff_pearson_median": 0.9593453326297519,
+        "delta_r_near_abs": 0.026830959459281194
+      },
+      "expert_roi_func": {
+        "event_f1": 0.6310710839498231,
+        "event_precision": 0.7042354630294329,
+        "event_recall": 0.5716783216783217,
+        "dff_pearson_median": 0.8890290350891807
+      }
+    },
+    {
+      "sample_id": "neurofinder.04.00",
+      "method": "lp6x_ad_recon_pg_dc",
+      "n_frames": 1600,
+      "n_detected": 52,
+      "n_ref": 235,
+      "tp": 5,
+      "precision": 0.09615384615384616,
+      "recall": 0.02127659574468085,
+      "f1": 0.03484320557491289,
+      "splits": 0,
+      "merges": 0,
+      "small_soma_recall": 0.01694915254237288,
+      "small_area_threshold": 56.5,
+      "n_pred": 52,
+      "end_to_end_auto_roi": {
+        "event_f1": 0.6063829787234042,
+        "event_precision": 0.679920477137177,
+        "event_recall": 0.5472,
+        "dff_pearson_median": 0.9435633694153867,
+        "delta_r_near_abs": 0.07416220106870564
+      },
+      "expert_roi_func": {
+        "event_f1": 0.46853823814133594,
+        "event_precision": 0.6982111944604732,
+        "event_recall": 0.3525641025641026,
+        "dff_pearson_median": 0.7674298206046073
+      }
+    }
+  ],
+  "retracted": true,
+  "retracted_reason": "3 audit defects: unobserved fill -0.2; threshold 1.2 not grid-selected/no background removal; end-to-end Auto-ROI F1 silently removed missed cells from denominator. Superseded by r4_06a_soma_detection.json (schema spur_mpm_v2_r4_06a_soma_eval_v2_audit_fixed)."
+}

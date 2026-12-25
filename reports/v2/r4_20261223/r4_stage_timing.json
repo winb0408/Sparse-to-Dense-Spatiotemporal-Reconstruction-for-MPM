@@ -1,0 +1,897 @@
+{
+  "schema": "spur_mpm_v2_r4_stage_timing_v1",
+  "device": "cuda",
+  "repeats": 1,
+  "functional_max_frames": 512,
+  "functional_input_factors": [
+    1.0,
+    6.0
+  ],
+  "functional_network_factors": [
+    1.0
+  ],
+  "notes": "Synchronized CUDA timing with a cheap single-tile warmup; median/P95 over --repeats. Stages: input_construction (mask + obs-only norm/noise fit + I0 interpolation + distance map), network (tiled forward with DC bypassed), dc (full - network), total (input + full). IO, plotting and metrics are excluded. Functional arm input construction is per-arm (blind_obs pipeline on the degraded observation). Functional network/DC cost is factor-independent, so it is timed at --functional-network-factors only; input construction is timed at --functional-input-factors. I0_psis_st / I0_gauss_psis are CPU analytic references: network=dc=0, total = input_construction + post-step (temporal blend / Gaussian sigma=0.8).",
+  "arms": {
+    "AD_old": {
+      "task": "structural",
+      "dataset": "MiniVess fold-0 mv08",
+      "shape": [
+        51,
+        512,
+        512
+      ],
+      "sampling": "ZYX staggered_yz ky=2 kz=2",
+      "n_parameters": 894562,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 0.003697994048707187,
+          "p95": 0.003697994048707187,
+          "min": 0.003697994048707187,
+          "max": 0.003697994048707187,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 0.07919989398214966,
+          "p95": 0.07919989398214966,
+          "min": 0.07919989398214966,
+          "max": 0.07919989398214966,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 0.10727590089663863,
+          "p95": 0.10727590089663863,
+          "min": 0.10727590089663863,
+          "max": 0.10727590089663863,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 3.5445340441074222,
+        "p95": 3.5445340441074222,
+        "min": 3.5445340441074222,
+        "max": 3.5445340441074222,
+        "n": 1
+      },
+      "dc": {
+        "median": 0.20652105379849672,
+        "p95": 0.20652105379849672
+      },
+      "total": {
+        "median": 3.8583309988025576,
+        "p95": 3.8583309988025576
+      },
+      "peak_vram_mb": 5405.2841796875,
+      "repeats": 1
+    },
+    "AD_winattn": {
+      "task": "structural",
+      "dataset": "MiniVess fold-0 mv08",
+      "shape": [
+        51,
+        512,
+        512
+      ],
+      "sampling": "ZYX staggered_yz ky=2 kz=2",
+      "n_parameters": 855681,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 0.003697994048707187,
+          "p95": 0.003697994048707187,
+          "min": 0.003697994048707187,
+          "max": 0.003697994048707187,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 0.07919989398214966,
+          "p95": 0.07919989398214966,
+          "min": 0.07919989398214966,
+          "max": 0.07919989398214966,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 0.10727590089663863,
+          "p95": 0.10727590089663863,
+          "min": 0.10727590089663863,
+          "max": 0.10727590089663863,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 4.189957028022036,
+        "p95": 4.189957028022036,
+        "min": 4.189957028022036,
+        "max": 4.189957028022036,
+        "n": 1
+      },
+      "dc": {
+        "median": -0.0914680149871856,
+        "p95": -0.0914680149871856
+      },
+      "total": {
+        "median": 4.205764913931489,
+        "p95": 4.205764913931489
+      },
+      "peak_vram_mb": 5405.55224609375,
+      "repeats": 1
+    },
+    "UNet3D_C": {
+      "task": "structural",
+      "dataset": "MiniVess fold-0 mv08",
+      "shape": [
+        51,
+        512,
+        512
+      ],
+      "sampling": "ZYX staggered_yz ky=2 kz=2",
+      "n_parameters": 1027969,
+      "ensemble_count": 1,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 0.003697994048707187,
+          "p95": 0.003697994048707187,
+          "min": 0.003697994048707187,
+          "max": 0.003697994048707187,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 0.07919989398214966,
+          "p95": 0.07919989398214966,
+          "min": 0.07919989398214966,
+          "max": 0.07919989398214966,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 0.10727590089663863,
+          "p95": 0.10727590089663863,
+          "min": 0.10727590089663863,
+          "max": 0.10727590089663863,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 2.9894383740611374,
+        "p95": 2.9894383740611374,
+        "min": 2.9894383740611374,
+        "max": 2.9894383740611374,
+        "n": 1
+      },
+      "dc": {
+        "median": -0.10387628304306418,
+        "p95": -0.10387628304306418
+      },
+      "total": {
+        "median": 2.992837991914712,
+        "p95": 2.992837991914712
+      },
+      "peak_vram_mb": 3750.07177734375,
+      "repeats": 1
+    },
+    "UNet3D_A_static_ky2kz2": {
+      "task": "structural",
+      "dataset": "MiniVess fold-0 mv08",
+      "shape": [
+        51,
+        512,
+        512
+      ],
+      "sampling": "ZYX staggered_yz ky=2 kz=2",
+      "n_parameters": 1027969,
+      "ensemble_count": 1,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 0.003697994048707187,
+          "p95": 0.003697994048707187,
+          "min": 0.003697994048707187,
+          "max": 0.003697994048707187,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 0.07919989398214966,
+          "p95": 0.07919989398214966,
+          "min": 0.07919989398214966,
+          "max": 0.07919989398214966,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 0.10727590089663863,
+          "p95": 0.10727590089663863,
+          "min": 0.10727590089663863,
+          "max": 0.10727590089663863,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 2.9442686489783227,
+        "p95": 2.9442686489783227,
+        "min": 2.9442686489783227,
+        "max": 2.9442686489783227,
+        "n": 1
+      },
+      "dc": {
+        "median": 0.006682134931907058,
+        "p95": 0.006682134931907058
+      },
+      "total": {
+        "median": 3.0582266848068684,
+        "p95": 3.0582266848068684
+      },
+      "peak_vram_mb": 3750.07177734375,
+      "repeats": 1
+    },
+    "UNet3D_B_static_ky4kz1": {
+      "task": "structural",
+      "dataset": "MiniVess fold-0 mv08",
+      "shape": [
+        51,
+        512,
+        512
+      ],
+      "sampling": "ZYX staggered_yz ky=2 kz=2",
+      "n_parameters": 1027969,
+      "ensemble_count": 1,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 0.003697994048707187,
+          "p95": 0.003697994048707187,
+          "min": 0.003697994048707187,
+          "max": 0.003697994048707187,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 0.07919989398214966,
+          "p95": 0.07919989398214966,
+          "min": 0.07919989398214966,
+          "max": 0.07919989398214966,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 0.10727590089663863,
+          "p95": 0.10727590089663863,
+          "min": 0.10727590089663863,
+          "max": 0.10727590089663863,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 2.9231264799600467,
+        "p95": 2.9231264799600467,
+        "min": 2.9231264799600467,
+        "max": 2.9231264799600467,
+        "n": 1
+      },
+      "dc": {
+        "median": -0.16489474289119244,
+        "p95": -0.16489474289119244
+      },
+      "total": {
+        "median": 2.865507637965493,
+        "p95": 2.865507637965493
+      },
+      "peak_vram_mb": 3750.07177734375,
+      "repeats": 1
+    },
+    "I0_psis_st@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "post_step": {
+        "median": 3.325185996014625,
+        "p95": 3.325185996014625,
+        "min": 3.325185996014625,
+        "max": 3.325185996014625,
+        "n": 1
+      },
+      "network": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "dc": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total": {
+        "median": 6.958049324923195,
+        "p95": 6.958049324923195
+      },
+      "peak_vram_mb": 0.0,
+      "repeats": 1,
+      "device_executed": "cpu",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference (no learned network, no CUDA context): network=dc=0; total = input_construction + post_step. post_step = temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 73.58384169052317
+    },
+    "I0_gauss_psis@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "post_step": {
+        "median": 3.536159091978334,
+        "p95": 3.536159091978334,
+        "min": 3.536159091978334,
+        "max": 3.536159091978334,
+        "n": 1
+      },
+      "network": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "dc": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total": {
+        "median": 7.169022420886904,
+        "p95": 7.169022420886904
+      },
+      "peak_vram_mb": 0.0,
+      "repeats": 1,
+      "device_executed": "cpu",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference (no learned network, no CUDA context): network=dc=0; total = input_construction + post_step. post_step = temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 71.41838453570615
+    },
+    "I0_psis_st@6x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 6.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.190080469008535,
+          "p95": 2.190080469008535,
+          "min": 2.190080469008535,
+          "max": 2.190080469008535,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0836122720502317,
+          "p95": 1.0836122720502317,
+          "min": 1.0836122720502317,
+          "max": 1.0836122720502317,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.294488754007034,
+          "p95": 3.294488754007034,
+          "min": 3.294488754007034,
+          "max": 3.294488754007034,
+          "n": 1
+        }
+      },
+      "post_step": {
+        "median": 3.310005016042851,
+        "p95": 3.310005016042851,
+        "min": 3.310005016042851,
+        "max": 3.310005016042851,
+        "n": 1
+      },
+      "network": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "dc": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total": {
+        "median": 6.604493770049885,
+        "p95": 6.604493770049885
+      },
+      "peak_vram_mb": 0.0,
+      "repeats": 1,
+      "device_executed": "cpu",
+      "alpha_override": 1.2141660962318854,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference (no learned network, no CUDA context): network=dc=0; total = input_construction + post_step. post_step = temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 77.52297417885713
+    },
+    "I0_gauss_psis@6x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 6.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.190080469008535,
+          "p95": 2.190080469008535,
+          "min": 2.190080469008535,
+          "max": 2.190080469008535,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0836122720502317,
+          "p95": 1.0836122720502317,
+          "min": 1.0836122720502317,
+          "max": 1.0836122720502317,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.294488754007034,
+          "p95": 3.294488754007034,
+          "min": 3.294488754007034,
+          "max": 3.294488754007034,
+          "n": 1
+        }
+      },
+      "post_step": {
+        "median": 3.572579202009365,
+        "p95": 3.572579202009365,
+        "min": 3.572579202009365,
+        "max": 3.572579202009365,
+        "n": 1
+      },
+      "network": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "dc": {
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total": {
+        "median": 6.867067956016399,
+        "p95": 6.867067956016399
+      },
+      "peak_vram_mb": 0.0,
+      "repeats": 1,
+      "device_executed": "cpu",
+      "alpha_override": 1.2141660962318854,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference (no learned network, no CUDA context): network=dc=0; total = input_construction + post_step. post_step = temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 74.55874956813625
+    },
+    "unet3d_l1_psis_ky4@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 1027969,
+      "ensemble_count": 1,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 40.96408073697239,
+        "p95": 40.96408073697239,
+        "min": 40.96408073697239,
+        "max": 40.96408073697239,
+        "n": 1
+      },
+      "dc": {
+        "median": 0.507297036005184,
+        "p95": 0.507297036005184
+      },
+      "total": {
+        "median": 45.104241101886146,
+        "p95": 45.104241101886146
+      },
+      "peak_vram_mb": 2117.0712890625,
+      "repeats": 1,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 11.351482421429976,
+      "note": "Both PG-DC and Hard-DC are implemented in model.pg_dc (mode='pg_soft' / 'hard'); the network stage bypasses them via mode='none' and dc = full - network. Input construction is the blind_obs pipeline on the degraded observation at this factor; the network/DC forward cost is factor-independent, so other factors reuse this network/DC timing with their own input_construction."
+    },
+    "ad_recon_func_psis_ky4_s0@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 734025,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 86.33889405801892,
+        "p95": 86.33889405801892,
+        "min": 86.33889405801892,
+        "max": 86.33889405801892,
+        "n": 1
+      },
+      "dc": {
+        "median": 2.7074547809315845,
+        "p95": 2.7074547809315845
+      },
+      "total": {
+        "median": 92.67921216785908,
+        "p95": 92.67921216785908
+      },
+      "peak_vram_mb": 9760.509765625,
+      "repeats": 1,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 5.524431941357831,
+      "note": "Both PG-DC and Hard-DC are implemented in model.pg_dc (mode='pg_soft' / 'hard'); the network stage bypasses them via mode='none' and dc = full - network. Input construction is the blind_obs pipeline on the degraded observation at this factor; the network/DC forward cost is factor-independent, so other factors reuse this network/DC timing with their own input_construction."
+    },
+    "lp6x_ad_recon_pg_dc@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 734025,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 87.53031667298637,
+        "p95": 87.53031667298637,
+        "min": 87.53031667298637,
+        "max": 87.53031667298637,
+        "n": 1
+      },
+      "dc": {
+        "median": 1.0427320430753753,
+        "p95": 1.0427320430753753
+      },
+      "total": {
+        "median": 92.20591204497032,
+        "p95": 92.20591204497032
+      },
+      "peak_vram_mb": 9761.197265625,
+      "repeats": 1,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 5.552789280477908,
+      "note": "Both PG-DC and Hard-DC are implemented in model.pg_dc (mode='pg_soft' / 'hard'); the network stage bypasses them via mode='none' and dc = full - network. Input construction is the blind_obs pipeline on the degraded observation at this factor; the network/DC forward cost is factor-independent, so other factors reuse this network/DC timing with their own input_construction."
+    },
+    "lp6x_ad_recon_hard_dc@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 734025,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 87.99538060103077,
+        "p95": 87.99538060103077,
+        "min": 87.99538060103077,
+        "max": 87.99538060103077,
+        "n": 1
+      },
+      "dc": {
+        "median": 0.03348012699279934,
+        "p95": 0.03348012699279934
+      },
+      "total": {
+        "median": 91.66172405693214,
+        "p95": 91.66172405693214
+      },
+      "peak_vram_mb": 9751.509765625,
+      "repeats": 1,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 5.585755725934098,
+      "note": "Both PG-DC and Hard-DC are implemented in model.pg_dc (mode='pg_soft' / 'hard'); the network stage bypasses them via mode='none' and dc = full - network. Input construction is the blind_obs pipeline on the degraded observation at this factor; the network/DC forward cost is factor-independent, so other factors reuse this network/DC timing with their own input_construction."
+    },
+    "lp6x_unet3d_l1_psis@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 1027969,
+      "ensemble_count": 1,
+      "has_pg_dc": false,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 41.364266369026154,
+        "p95": 41.364266369026154,
+        "min": 41.364266369026154,
+        "max": 41.364266369026154,
+        "n": 1
+      },
+      "dc": {
+        "median": -0.06471999105997384,
+        "p95": -0.06471999105997384
+      },
+      "total": {
+        "median": 44.93240970687475,
+        "p95": 44.93240970687475
+      },
+      "peak_vram_mb": 2117.0712890625,
+      "repeats": 1,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 11.394892981260762,
+      "note": "Both PG-DC and Hard-DC are implemented in model.pg_dc (mode='pg_soft' / 'hard'); the network stage bypasses them via mode='none' and dc = full - network. Input construction is the blind_obs pipeline on the degraded observation at this factor; the network/DC forward cost is factor-independent, so other factors reuse this network/DC timing with their own input_construction."
+    },
+    "r4_05_mixed_ad_recon_pg_dc@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX psis ky=4",
+      "photon_factor": 1.0,
+      "n_parameters": 734025,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction": {
+        "mask_norm_noise_s:float": {
+          "median": 2.574446397018619,
+          "p95": 2.574446397018619,
+          "min": 2.574446397018619,
+          "max": 2.574446397018619,
+          "n": 1
+        },
+        "i0_dist_s:float": {
+          "median": 1.0445279610576108,
+          "p95": 1.0445279610576108,
+          "min": 1.0445279610576108,
+          "max": 1.0445279610576108,
+          "n": 1
+        },
+        "total_s:float": {
+          "median": 3.63286332890857,
+          "p95": 3.63286332890857,
+          "min": 3.63286332890857,
+          "max": 3.63286332890857,
+          "n": 1
+        }
+      },
+      "network": {
+        "median": 86.81362448597793,
+        "p95": 86.81362448597793,
+        "min": 86.81362448597793,
+        "max": 86.81362448597793,
+        "n": 1
+      },
+      "dc": {
+        "median": 0.9465090470621362,
+        "p95": 0.9465090470621362
+      },
+      "total": {
+        "median": 91.39299686194863,
+        "p95": 91.39299686194863
+      },
+      "peak_vram_mb": 9761.197265625,
+      "repeats": 1,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 5.602179790355147,
+      "note": "Both PG-DC and Hard-DC are implemented in model.pg_dc (mode='pg_soft' / 'hard'); the network stage bypasses them via mode='none' and dc = full - network. Input construction is the blind_obs pipeline on the degraded observation at this factor; the network/DC forward cost is factor-independent, so other factors reuse this network/DC timing with their own input_construction."
+    }
+  }
+}

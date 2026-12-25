@@ -1,0 +1,85 @@
+{
+  "schema": "spur_mpm_v2_r4_05_g_blend_dev_v1",
+  "split": "dev/val only",
+  "sample_id": "neurofinder.00.08",
+  "frame_slice": [
+    0,
+    1600
+  ],
+  "a_definition": "I0_gauss_psis (Gaussian baseline sigma fit on validation clip)",
+  "p_definition": "runs_v2/r4_20261223/r4_05_mixed_ad_recon_pg_dc__s0/best.pt",
+  "g_values": [
+    0.0,
+    0.5,
+    1.0
+  ],
+  "note": "g=0 is an explicit fallback to interpolation and must never be counted as a network win.",
+  "factors": {
+    "1": {
+      "sigma_gauss_psis": 0.8,
+      "alpha_override": 0.2533914393352092,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.008928571428571428,
+      "g": {
+        "0.0": {
+          "event_f1": 0.3021690351533283,
+          "event_precision": 0.3350710900473934,
+          "event_recall": 0.275150807550107,
+          "n_rois": 460.0
+        },
+        "0.5": {
+          "event_f1": 0.3206516708321762,
+          "event_precision": 0.3057909604519774,
+          "event_recall": 0.33703055069079585,
+          "n_rois": 460.0
+        },
+        "1.0": {
+          "event_f1": 0.31386304712520974,
+          "event_precision": 0.2580564263322884,
+          "event_recall": 0.4004670169293637,
+          "n_rois": 460.0
+        }
+      },
+      "residual_stats": {
+        "mean_abs_p_minus_a": 0.0325925275683403,
+        "rms_p_minus_a": 0.04864036291837692,
+        "corr_p_a": 0.5045474680218428,
+        "mean_abs_a_minus_ref": 0.0902271717786789,
+        "mean_abs_p_minus_ref": 0.07989902794361115
+      }
+    },
+    "6": {
+      "sigma_gauss_psis": 0.8,
+      "alpha_override": 0.3030388149458433,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "g": {
+        "0.0": {
+          "event_f1": 0.11149062318747181,
+          "event_precision": 0.08334939294661785,
+          "event_recall": 0.16832068495816307,
+          "n_rois": 460.0
+        },
+        "0.5": {
+          "event_f1": 0.11874059746400172,
+          "event_precision": 0.08201588361909003,
+          "event_recall": 0.21502237789453202,
+          "n_rois": 460.0
+        },
+        "1.0": {
+          "event_f1": 0.13665115792775367,
+          "event_precision": 0.09342387419585418,
+          "event_recall": 0.25432963611597587,
+          "n_rois": 460.0
+        }
+      },
+      "residual_stats": {
+        "mean_abs_p_minus_a": 0.019978201016783714,
+        "rms_p_minus_a": 0.028958622366189957,
+        "corr_p_a": 0.17928482910418514,
+        "mean_abs_a_minus_ref": 0.025896837934851646,
+        "mean_abs_p_minus_ref": 0.022710120305418968
+      }
+    }
+  }
+}
