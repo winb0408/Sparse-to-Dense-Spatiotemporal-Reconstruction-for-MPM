@@ -175,7 +175,7 @@
     },
     "r4_final_manifest.json": {
       "exists": true,
-      "sha256": "480e27f508f3787b4a3c9a0498ae6ed8745c8575cdea20afb268907cce2896fb"
+      "sha256": "2f5d863cda230efe6cd67409965331a9b008d20a59520e480c01b6b829e1f293"
     }
   },
   "r4_05_training_summary_present": true,
@@ -183,5 +183,5 @@
   "r4_05_effective_updates": 4000,
   "r4_05_amp_skipped_steps": 0,
   "r4_05_n_parameters": 734025,
-  "git_head": "f05436a12ce617e7e8811e9cbcacf831a3f8b5cc"
+  "git_head": "dd3fd181606899aff9c8d131b04b2f5d2df63153"
 }
