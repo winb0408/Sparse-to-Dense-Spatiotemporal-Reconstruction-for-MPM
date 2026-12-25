@@ -152,8 +152,9 @@ def main(argv=None):
         nref = next(r["n_ref"] for r in tests if r["sample_id"] == mv)
         ax.text(xm[i], 59.0, f"n_ref={nref}", ha="center", fontsize=6.6, color="#333")
         if mv in ("neurofinder.01.00", "neurofinder.03.00"):
-            ax.text(xm[i] + 4.6 * bw, 55.0, "domain drift:\nall methods <= ~5%", ha="left", va="top",
-                    fontsize=6.0, color="#8b0000")
+            ax.text(xm[i], 46.0, "domain drift:\nall methods ≤ ~5%", ha="center", va="top",
+                    fontsize=6.2, color="#8b0000", fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.22", fc="#fff5f5", ec="#d4a0a0", lw=0.6))
     ax.set_xticks(xm, [m.replace("neurofinder.", "") for m in movies], fontsize=8)
     ax.set_ylim(0, 66)
     ax.set_ylabel("matched expert cells / total (%)", fontsize=8)

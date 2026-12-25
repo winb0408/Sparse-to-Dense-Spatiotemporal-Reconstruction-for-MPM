@@ -59,7 +59,7 @@
     },
     "r4_05_cross_photon.md": {
       "exists": true,
-      "sha256": "7221e9173db82b7972457bd793c937142501852d95e4c968a0420f458f219967"
+      "sha256": "96fa85afabb44a2d3ef7ec5c0bb488bb639eb1ab51947f2476eb6a7c0ad94879"
     },
     "r4_05_eval_blind.json": {
       "exists": true,
@@ -127,11 +127,11 @@
     },
     "plot_r4_05_overview.py": {
       "exists": true,
-      "sha256": "db85666081a933113575b689122a3406d84b777bb30b9ae1430e47d98e3eaf93"
+      "sha256": "2f6b703f918ee95ce5275fd97627baaaa93ce5fa980bdee0914d362b102f5f9e"
     },
     "plot_r4_06a_figures.py": {
       "exists": true,
-      "sha256": "ecbca9535c29322992fd37b6341207d2bbc8992972f190ec2c3a4efb695fb291"
+      "sha256": "28c9745a0974d4fc82176f695d07780b34cf5bfad9eed9fb18fe6f27928991f1"
     },
     "dump_r4_06a_overlay_04_00.py": {
       "exists": true,
@@ -159,15 +159,15 @@
     },
     "figures/r4_05_cross_photon_overview.png": {
       "exists": true,
-      "sha256": "baa7b1690533313a6f47712d1523cbea7c25972ec5125ebf1b2ee257dd7673dc"
+      "sha256": "21830cd8fbb9276550962a83951bc5ee3d12ce58efab7fdf30b7906d1d4493fc"
     },
     "figures/r4_06a_auto_vs_known_roi_event_f1.png": {
       "exists": true,
-      "sha256": "c78367b3fa49894f707f433a78a3d9032eb3bdc2b1a5dbb96e98a577ac6addfe"
+      "sha256": "b60145864cf7135c321336ecd4f459adb37d16389d7b4bccbbaa48fb0e45850a"
     },
     "r4_final_report.md": {
       "exists": true,
-      "sha256": "63aa742c1eccb5d99768fb3f2ae23e9020ebbd3888dc8144474d514f359918f4"
+      "sha256": "1e47163ce52186ceb6ccaa33047ed40510ab247334c02ab392791901fcd747c7"
     },
     "r4_main_table1_per_unit.csv": {
       "exists": true,
@@ -175,7 +175,7 @@
     },
     "r4_final_manifest.json": {
       "exists": true,
-      "sha256": "2f5d863cda230efe6cd67409965331a9b008d20a59520e480c01b6b829e1f293"
+      "sha256": "77c5ee0b33e5af58abc756f09dce7dbbab8007c02ebbfa7749b157b976e4c37b"
     }
   },
   "r4_05_training_summary_present": true,
@@ -183,5 +183,5 @@
   "r4_05_effective_updates": 4000,
   "r4_05_amp_skipped_steps": 0,
   "r4_05_n_parameters": 734025,
-  "git_head": "dd3fd181606899aff9c8d131b04b2f5d2df63153"
+  "git_head": "df711d35e4c7a83c69059d445bbffd91596ba7fd"
 }

@@ -23,21 +23,21 @@ SSD = Path("/ssd2/wjb/SPUR_MPM_v2_ssd2/r4_runs_20261223").resolve()
 FIG = REP / "figures"
 
 ARMS = [
-    ("r4_05_best", "R4-05\nbest u800", "#1f77b4"),
-    ("r4_05_last", "R4-05\nlast u4000", "#9ecae1"),
+    ("r4_05_best", "R4-05 best", "#1f77b4"),
+    ("r4_05_last", "R4-05 last", "#9ecae1"),
     ("I0_psis_st", "I0_psis_st", "#7f7f7f"),
-    ("I0_gauss_psis", "I0_gauss\npsis", "#bcbd22"),
-    ("ad_recon_func_psis_ky4_s0", "AD s0\n(native)", "#ff7f0e"),
-    ("lp6x_ad_recon_pg_dc", "LP6x\nPG-DC", "#d62728"),
+    ("I0_gauss_psis", "I0_gauss", "#bcbd22"),
+    ("ad_recon_func_psis_ky4_s0", "AD s0 (1×)", "#ff7f0e"),
+    ("lp6x_ad_recon_pg_dc", "LP6x PG-DC", "#d62728"),
 ]
 
 METRICS = [
-    ("event_f1", "Event F1 (higher better)", (0.0, 0.62), "{:.2f}"),
-    ("r", "ΔF/F Pearson r (higher better)", (0.0, 1.0), "{:.2f}"),
-    ("nrmse", "ΔF/F nRMSE (lower better)", (0.0, 2.45), "{:.2f}"),
-    ("near", "|Δr| near-neighbor (lower better)", (0.0, 0.25), "{:.3f}"),
-    ("peak", "Peak rel. error (lower better)", (0.0, 2.55), "{:.2f}"),
-    ("picp", "PICP@90", (0.0, 1.0), "{:.2f}"),
+    ("event_f1", "Event F1 (higher better)", (0.0, 0.65), "{:.2f}"),
+    ("r", "ΔF/F Pearson r (higher better)", (0.0, 1.05), "{:.2f}"),
+    ("nrmse", "ΔF/F nRMSE (lower better)", (0.0, 2.60), "{:.2f}"),
+    ("near", "|Δr| near-neighbor (lower better)", (0.0, 0.28), "{:.3f}"),
+    ("peak", "Peak rel. error (lower better)", (0.0, 2.70), "{:.2f}"),
+    ("picp", "PICP@90", (0.0, 1.08), "{:.2f}"),
 ]
 
 
@@ -116,7 +116,7 @@ def main():
         ax.tick_params(axis="y", labelsize=7.2)
         ax.set_xticks(x)
         if show_xlabels:
-            ax.set_xticklabels([lab for _, lab, _ in ARMS], fontsize=6.6, rotation=30, ha="right")
+            ax.set_xticklabels([lab for _, lab, _ in ARMS], fontsize=7.0, rotation=42, ha="right", rotation_mode="anchor")
         else:
             ax.set_xticklabels([])
         ax.set_title(ml, fontsize=9.2)

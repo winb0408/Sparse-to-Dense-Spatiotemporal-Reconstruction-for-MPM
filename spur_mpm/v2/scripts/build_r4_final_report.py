@@ -252,7 +252,7 @@ def main(argv=None):
 
     # ---- build markdown ----
     L: list[str] = []
-    L.append("# SPUR-MPM v2 · R4 最终归档报告（2026-12-23 计划，证据归档 2026-12-24）")
+    L.append("# SPUR-MPM v2 · R4 最终归档报告（2026-12-23 计划，证据归档 2026-12-25）")
     L.append("")
     L.append("> 本报告仅汇总 `reports/v2/r4_20261223/` 已归档 JSON/CSV/图；不新增评测。旧 P0 缺陷口径报告已标历史/撤回。")
     L.append("> 评分口径：功能 = 物理正荧光 ΔF/F（P20 F0 floor，±250 ms 事件匹配）；结构 = 专家 3D GT clDice/SkelF1；严格输入 = obs-only 归一化 + 盲估噪声（`blind_obs`）。")
@@ -426,7 +426,7 @@ def main(argv=None):
             if r4_05_cal_last:
                 _row5(r4_05_cal_last["rows"], "last (u=4000), calibrated_metadata", f)
         L.append("")
-        L.append("- 解读：`best` 由验证集冻结的跨倍率联合功能分选择（u=800）；`last` 在 1× Event F1 上略高（+0.010）但 6× 略低（−0.004），且 nRMSE/近邻偏移更差，说明早停选择在 1×/6× 间做了合理折中。`blind_obs` 与训练噪声设置一致，在 1× 明显优于 `calibrated_metadata`（该模式 α 更高导致轻度过平滑；见 `r4_05_cross_photon.md`）。`calibrated_metadata` 交叉核对不替代主协议。")
+        L.append("- 解读：`best` 由验证集冻结的跨倍率联合功能分选择（u=800）；相对 `best`，`last`（u=4000）在 1× Event F1 上略高（+0.0102），且在 1×/6× 的 nRMSE、Peak rel err 与 6× 波形 r（0.6596 vs 0.6096）上亦明显更优，但在 6× Event F1（−0.0044）、近邻相关偏移 Δr_near（1× 0.0785 vs 0.0604；6× 0.1586 vs 0.1221）与 6× PICP@90（0.8677 vs 0.8916）上略弱，体现清晰的事件/防串扰 vs 波形幅值权衡。`blind_obs` 与训练噪声设置一致，在 1× 明显优于 `calibrated_metadata`（该模式 α 更高导致轻度过平滑；见 `r4_05_cross_photon.md`）。`calibrated_metadata` 交叉核对不替代主协议。")
         L.append("")
     if g_blend is not None:
         L.append("**R4-05 g-blend 开发诊断（仅在验证片 00.08 [0,1600) 稠密参照，460 ROIs；不全量评测）**")
@@ -452,7 +452,7 @@ def main(argv=None):
     L.append("| 因果问题 | 数据 / 单位 | 对照 A | 对照 B | 主指标差（A−B） | 胜场 | 结论 |")
     L.append("|---|---|---|---|---|---:|---|")
     # Q1 fixed phase vs staggered (R4-03 C-B, R4-04 AD vs UNet)
-    L.append(f"| Q1 固定相位 vs 交错相位 | MiniVess fold-0, 14 卷 | C staggered_yz (32.269 dB) | B static ky=4,kz=1 (32.197 dB) | ΔclDice {pd['C_minus_B']['cl_dice']['mean']:+.4f}; ΔPSNR {pd['C_minus_B']['psnr_missing']['mean']:+.3f} dB | {pd['C_minus_B']['cl_dice']['wins']}/14 | 逐层覆盖后相位轮换增益近零；主要收益来自层分配（B−A +0.0361 clDice / +0.638 dB，13/14） |")
+    L.append(f"| Q1 固定相位 vs 交错相位 | MiniVess fold-0, 14 卷 | C staggered_yz (32.269 dB) | B static ky=4,kz=1 (32.197 dB) | ΔclDice {pd['C_minus_B']['cl_dice']['mean']:+.4f}; ΔPSNR {pd['C_minus_B']['psnr_missing']['mean']:+.3f} dB | {pd['C_minus_B']['cl_dice']['wins']}/14 | 逐层覆盖后相位轮换增益近零；主要收益来自层分配（B−A +0.0361 clDice 11/14 胜、+0.638 dB 13/14 胜） |")
     # Q2 full vs no_funcloss (R4-02)
     fl = r4_02["r4_05_gate"]["functional_loss_ablation"]
     f1_a = per_arm["1x"]["ad_recon_func_psis_ky4_s0"]["event_f1"]
