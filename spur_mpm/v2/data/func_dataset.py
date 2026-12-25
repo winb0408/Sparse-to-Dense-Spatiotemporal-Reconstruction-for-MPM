@@ -113,7 +113,16 @@ def fit_movie_obs_norm(
     """
     t_tot, h, w = movie.shape
     border = max(0, min(int(black_border), (h - 1) // 2, (w - 1) // 2))
-    step_t = max(1, t_tot // max(1, int(max_frames)))
+    # R5/Q0 Fix E: choose a sampling stride COPRIME with ky so a 1600-frame movie
+    # with max_frames=128 does not sample only ONE PSIS phase (legacy step=12 with
+    # ky=4 gives plan 12%4==0 -> only phase 0).  We start from ceil(t/max_frames)
+    # (evenly covers the movie) and increment until gcd(step, ky)==1.
+    step_t = max(1, int(np.ceil(float(t_tot) / float(max(1, int(max_frames))))))
+    if spec is not None and spec.axes == "TYX":
+        ky_int = int(spec.ky)
+        if ky_int > 1:
+            while step_t < t_tot and np.gcd(step_t, ky_int) != 1:
+                step_t += 1
     sub_t = np.arange(0, t_tot, step_t)[:max_frames]
     sub = np.asarray(movie[sub_t], dtype=np.float32)
     interior = np.ones((h, w), dtype=bool)
@@ -537,14 +546,59 @@ def _extract_degraded_raw_clip(
     c_raw = n_raw.copy() if same else np.asarray(clean[sl], dtype=np.float32)
     if low_photon_reduction is not None:
         params = rec.get("noise_params", {})
+        b0 = float(params.get("dark_pedestal_b0", rec.get("norm_stats", {}).get("dark_b0", 0.0)))
+        # R5/Q0 P0-1: callers must pass an already-sanitized clip (unobserved
+        # pixels set to the dark pedestal b0) before this RNG-consuming Poisson
+        # draw; see _extract_degraded_raw_clip_sanitized.  This legacy function
+        # keeps the old behaviour for any untouched caller.
         n_raw, _ = simulate_low_photon_movie(
             n_raw,
             photon_reduction=low_photon_reduction,
             alpha_adu=float(params.get("alpha_adu", 1.0)),
             read_var_adu=float(params.get("read_var_adu", 1.0)),
-            dark_pedestal_b0=float(params.get("dark_pedestal_b0", rec.get("norm_stats", {}).get("dark_b0", 0.0))),
+            dark_pedestal_b0=b0,
             seed=int(noise_seed),
         )
+    return np.asarray(n_raw, dtype=np.float32), c_raw
+
+
+def _extract_degraded_raw_clip_sanitized(
+    rec: dict[str, Any],
+    sl: tuple[slice, slice, slice],
+    mask_pre: np.ndarray,
+    *,
+    low_photon_reduction: float | None = None,
+    noise_seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Slice, zero/sanitize unobserved pixels to b0, THEN inject noise.
+
+    R5/Q0 P0-1: the Poisson-Gaussian simulator draws one Poisson+normal sample
+    per pixel in row-major order.  Sanitizing unobserved pixels to the dark
+    pedestal before the draw makes them contribute zero expected photons and
+    keeps them from altering the RNG sample received by observed pixels, so
+    unobserved-pixel perturbation invariance holds exactly even under noise.
+    """
+    noisy = rec.get("raw_noisy", rec["noisy"])
+    clean = rec.get("raw_clean", rec["clean"])
+    n_raw = np.asarray(noisy[sl], dtype=np.float32)
+    same = clean is noisy
+    c_raw = n_raw.copy() if same else np.asarray(clean[sl], dtype=np.float32)
+    m_pre = np.asarray(mask_pre, dtype=bool)
+    if m_pre.shape != n_raw.shape:
+        raise ValueError(f"mask_pre shape {m_pre.shape} != clip shape {n_raw.shape}")
+    if low_photon_reduction is not None:
+        params = rec.get("noise_params", {})
+        b0 = float(params.get("dark_pedestal_b0", rec.get("norm_stats", {}).get("dark_b0", 0.0)))
+        n_san = np.where(m_pre, n_raw, np.float32(b0)).astype(np.float32)
+        n_raw, _ = simulate_low_photon_movie(
+            n_san,
+            photon_reduction=low_photon_reduction,
+            alpha_adu=float(params.get("alpha_adu", 1.0)),
+            read_var_adu=float(params.get("read_var_adu", 1.0)),
+            dark_pedestal_b0=b0,
+            seed=int(noise_seed),
+        )
+        n_raw = np.where(m_pre, n_raw, np.float32(b0)).astype(np.float32)
     return np.asarray(n_raw, dtype=np.float32), c_raw
 
 
@@ -558,16 +612,31 @@ def _prepare_tyx_clip_obs_only(
     black_border: int = 16,
     noise_estimation: str = "blind_obs",
     low_photon_reduction: float | None = None,
+    mask: np.ndarray | None = None,
+    y0: int = 0,
 ) -> dict[str, Any]:
-    """R4-01 P0-1: mask first, then fit normalization + noise from observed degraded clip only."""
+    """R4-01 P0-1: mask first, then fit normalization + noise from observed degraded clip only.
+
+    R5/Q0 fixes:
+    - ``mask`` may be precomputed (post-augmentation single mask) so normalization,
+      blind noise estimation and assembly all share the exact same mask.
+    - ``y0`` is passed into ``generate_mask`` as ``axis1_offset`` so cropped masks
+      match the full-movie slice point-wise (Fix D).
+    - ``cool``: clips are augmented (flipped) BEFORE this function is called by
+      ``FuncClipDataset`` so normalization never sees a un-flipped raw clip.
+    """
     t_len, h, w = raw_degraded.shape
-    mask = generate_mask((t_len, h, w), spec, axis0_offset=int(t0))
+    if mask is None:
+        mask = generate_mask((t_len, h, w), spec, axis0_offset=int(t0), axis1_offset=int(y0))
+    else:
+        mask = np.asarray(mask, dtype=bool)
     st = fit_movie_obs_norm(raw_degraded, obs_mask=mask, black_border=black_border)
     # R4-01 P0-1: only OBSERVED degraded pixels may enter the normalized stream;
     # unobserved pixels are zeroed BEFORE normalization so they cannot leak into
     # the input tensor (even via a clip clamp).
     y_obs_raw = np.where(mask, raw_degraded, np.float32(0.0))
     n_clip = apply_robust_norm(y_obs_raw, st, clip_min=-0.2, clip_max=4.0)
+    # Fix G: re-zero unobserved pixels AFTER normalization (clamp can lift 0 to -0.2).
     n_clip = np.where(mask, n_clip, np.float32(0.0))
     c_clip = apply_robust_norm(raw_clean, st, clip_min=-0.2, clip_max=4.0)
     dark_offset = (float(st["offset"]) - float(st["dark_b0"])) / max(float(st["scale"]), 1e-6)
@@ -607,6 +676,38 @@ def _dark_offset_norm(rec: dict[str, Any]) -> float:
     return float((float(st.get("offset", 0.0)) - float(st.get("dark_b0", 0.0))) / scale)
 
 
+def _build_dist_map(
+    mask: np.ndarray,
+    spec: SamplingSpecV2,
+    pixel_um: float,
+    *,
+    dist_map_mode: str = "normalized",
+) -> np.ndarray:
+    """Build the TYX distance-to-observed map.
+
+    ``dist_map_mode="normalized"`` (default, T0-compatible): normalized by
+    ``ky * pixel_um`` per geometry.
+    ``dist_map_mode="physical_um"`` (T1/T2): true physical distance in µm divided
+    by the fixed constant scale 10 µm, so ``ky=2/4/8`` share one reference scale.
+    """
+    if dist_map_mode == "physical_um":
+        return distance_to_observed(
+            mask,
+            axes="TYX",
+            sampling_dy_dz=(1.0, float(pixel_um)),
+            normalize_by_stride=False,
+            fixed_scale_um=10.0,
+        )
+    if dist_map_mode != "normalized":
+        raise ValueError(f"Unsupported dist_map_mode={dist_map_mode!r}")
+    return distance_to_observed(
+        mask,
+        axes="TYX",
+        sampling_dy_dz=(1.0, float(pixel_um)),
+        normalize_by=max(float(spec.ky) * float(pixel_um), 1e-3),
+    )
+
+
 def _build_tyx_item(
     noisy_clip: np.ndarray,
     clean_clip: np.ndarray,
@@ -622,21 +723,24 @@ def _build_tyx_item(
     noise_fallback: float | None = None,
     noise_source: str | None = None,
     val_factor: float | None = None,
+    mask: np.ndarray | None = None,
+    y0: int = 0,
+    dist_map_mode: str = "normalized",
 ) -> dict[str, Any]:
     t_len, h, w = noisy_clip.shape
-    mask = generate_mask((t_len, h, w), spec, axis0_offset=t0)
+    if mask is None:
+        mask = generate_mask((t_len, h, w), spec, axis0_offset=t0, axis1_offset=int(y0))
+    else:
+        mask = np.asarray(mask, dtype=bool)
     y_obs = apply_mask(noisy_clip, mask)
     i0 = interpolate_sparse(y_obs, mask, axes="TYX", temporal_blend=temporal_blend_i0)
-    dist_y = distance_to_observed(
-        mask,
-        axes="TYX",
-        sampling_dy_dz=(1.0, pixel_um),
-        normalize_by=max(float(spec.ky) * pixel_um, 1e-3),
-    )
+    dist_y = _build_dist_map(mask, spec, pixel_um, dist_map_mode=dist_map_mode)
 
     item = {
         "sample_id": sample_id,
         "t0": int(t0),
+        "y0": int(y0),
+        "spec_tag": spec.tag,
         "target": torch.from_numpy(clean_clip[None, ...].copy()),
         "y_obs": torch.from_numpy(y_obs[None, ...].copy()),
         "mask": torch.from_numpy(mask[None, ...].astype(np.float32)),
@@ -647,8 +751,8 @@ def _build_tyx_item(
         item["alpha_override"] = float(alpha_override)
     if read_var_override is not None:
         item["read_var_override"] = float(read_var_override)
-    if dark_offset_norm:
-        item["dark_offset_norm"] = float(dark_offset_norm)
+    # Fix G: always emit the key (even 0.0) so B>1 DataLoader collation never fails.
+    item["dark_offset_norm"] = float(dark_offset_norm)
     if noise_fallback is not None:
         item["noise_fallback"] = float(noise_fallback)
     if noise_source is not None:
@@ -658,8 +762,111 @@ def _build_tyx_item(
     return item
 
 
+def _random_flip_flags(rng: np.random.Generator, augment: bool) -> tuple[bool, bool]:
+    """Return ``(flip_y, flip_x)``; ordering matches the legacy RNG consumption.
+
+    Legacy: first ``rng.random()`` decided X flip, second decided Y flip.  We
+    keep that exact order so non-augmented and flipped draws are reproducible.
+    """
+    if not augment:
+        return False, False
+    fx = bool(rng.random() < 0.5)
+    fy = bool(rng.random() < 0.5)
+    return fy, fx
+
+
+def _apply_flip_3d(arr: np.ndarray, *, flip_y: bool, flip_x: bool) -> np.ndarray:
+    out = arr
+    if flip_y:
+        out = out[:, ::-1, :]
+    if flip_x:
+        out = out[:, :, ::-1]
+    return np.ascontiguousarray(out)
+
+
+def _stratified_schedule(
+    n: int,
+    choices: list[Any],
+    *,
+    seed: int,
+    epoch: int,
+    stream_tag: int,
+) -> list[Any]:
+    """Deterministic per-epoch stratified shuffled schedule (exact counts up to 1).
+
+    Every epoch draws an independent permutation seeded only by
+    ``(seed, epoch, stream_tag)``.  Geometry and photon-factor schedules use
+    distinct ``stream_tag`` values so they are statistically independent and can
+    never be bound by ``idx % k``.
+    """
+    n = int(n)
+    if n <= 0 or not choices:
+        return []
+    base = [choices[i % len(choices)] for i in range(n)]
+    rng = np.random.default_rng([int(seed), int(epoch), int(stream_tag)])
+    order = rng.permutation(n)
+    return [base[int(i)] for i in order]
+
+
+def _is_sparse_record(rec: dict[str, Any]) -> bool:
+    if rec.get("sparse_y_obs") is not None and rec.get("sparse_mask") is not None:
+        return True
+    return bool(rec.get("is_sparse")) and rec.get("y_obs") is not None and rec.get("mask") is not None
+
+
+def _get_sparse_arrays(rec: dict[str, Any]) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    if rec.get("sparse_y_obs") is not None and rec.get("sparse_mask") is not None:
+        y = np.asarray(rec["sparse_y_obs"], dtype=np.float32)
+        m = np.asarray(rec["sparse_mask"], dtype=bool)
+        cl = rec.get("sparse_clean")
+    else:
+        y = np.asarray(rec["y_obs"], dtype=np.float32)
+        m = np.asarray(rec["mask"], dtype=bool)
+        cl = rec.get("clean_array")
+    if y.shape != m.shape or y.ndim != 3:
+        raise ValueError(f"Sparse y_obs/mask must be matching 3D TYX arrays, got {y.shape} vs {m.shape}")
+    c = None if cl is None else np.asarray(cl, dtype=np.float32)
+    if c is not None and c.shape != y.shape:
+        raise ValueError(f"Sparse clean shape {c.shape} != {y.shape}")
+    return y, m, c
+
+
+def _degrade_sparse_observed(
+    y_obs: np.ndarray,
+    mask: np.ndarray,
+    factor: float | None,
+    params: dict[str, float],
+    *,
+    dark_b0: float,
+    seed: int,
+) -> np.ndarray:
+    if factor is None or float(factor) == 1.0:
+        return np.asarray(y_obs, dtype=np.float32)
+    noisy, _ = simulate_low_photon_movie(
+        np.where(mask, y_obs, np.float32(0.0)),
+        photon_reduction=float(factor),
+        alpha_adu=float(params.get("alpha_adu", 1.0)),
+        read_var_adu=float(params.get("read_var_adu", 1.0)),
+        dark_pedestal_b0=float(params.get("dark_pedestal_b0", dark_b0)),
+        seed=int(seed),
+    )
+    return np.where(mask, noisy, np.float32(0.0)).astype(np.float32, copy=False)
+
+
 class FuncClipDataset(Dataset):
-    """Random ``(T, Y, X)`` clip dataset for functional calcium imaging training."""
+    """Random ``(T, Y, X)`` clip dataset for functional calcium imaging training.
+
+    R5/Q0 fixes:
+    - Spatial flips are applied to the degraded dense clip and clean target
+      BEFORE a single observation mask is generated for the global ``(t0, y0)``
+      offset; obs-only normalization, blind noise estimation and assembly all
+      reuse that exact mask (eliminating the Y-flip double-mask bug).
+    - Real sparse input ``(y_obs, mask)`` records are supported with a
+      synchronous flip path that flips observations and mask together.
+    - Multi-``ky`` stratified geometry sampling (``ky_choices`` +
+      ``pattern_by_ky``) decoupled from ``low_photon_reductions`` via
+      independent per-epoch permutations.
+    """
 
     axes: str = "TYX"
 
@@ -678,6 +885,9 @@ class FuncClipDataset(Dataset):
         low_photon_reductions: tuple[float, ...] | list[float] | None = None,
         noise_estimation: str = "blind_obs",
         black_border: int = 16,
+        ky_choices: tuple[int, ...] | list[int] | None = None,
+        pattern_by_ky: dict[int, tuple[str, ...] | list[str]] | None = None,
+        dist_map_mode: str = "normalized",
     ) -> None:
         if spec.axes != "TYX":
             raise ValueError(f"FuncClipDataset requires TYX SamplingSpecV2, got {spec.axes!r}")
@@ -685,6 +895,8 @@ class FuncClipDataset(Dataset):
             raise ValueError("FuncClipDataset received empty items list")
         if noise_estimation not in ("blind_obs", "calibrated_metadata"):
             raise ValueError(f"Unsupported noise_estimation={noise_estimation!r}")
+        if dist_map_mode not in ("normalized", "physical_um"):
+            raise ValueError(f"Unsupported dist_map_mode={dist_map_mode!r}")
         self.items = items
         self.spec = spec
         self.crop_tyx = tuple(int(c) for c in crop_tyx)
@@ -705,14 +917,135 @@ class FuncClipDataset(Dataset):
             self.low_photon_reductions = None
         self.noise_estimation = str(noise_estimation)
         self.black_border = int(black_border)
+        self.dist_map_mode = str(dist_map_mode)
         if self.low_photon_reduction is not None and self.low_photon_reduction <= 0:
             raise ValueError("low_photon_reduction must be > 0 when provided")
+
+        # Geometry sampling schedule (multi-ky support).  Defaults to the single
+        # spec geometry, so legacy behaviour is unchanged.
+        if ky_choices is not None:
+            kyc = tuple(int(k) for k in ky_choices)
+            if not kyc or any(k < 1 for k in kyc):
+                raise ValueError("ky_choices must be a non-empty sequence of positive integers")
+            self.ky_choices: tuple[int, ...] | None = kyc
+        else:
+            self.ky_choices = None
+        patterns_map: dict[int, tuple[str, ...]] | None = None
+        if pattern_by_ky is not None:
+            patterns_map = {}
+            for k, pats in pattern_by_ky.items():
+                pp = tuple(str(p).lower() for p in pats)
+                if not pp or any(p not in ("static", "psis") for p in pp):
+                    raise ValueError(f"pattern_by_ky[{k}] must contain only 'static'/'psis', got {pp!r}")
+                patterns_map[int(k)] = pp
+        self.pattern_by_ky = patterns_map
+        self._geom_choices: list[tuple[int, str]] = self._build_geom_choices()
+        self._drawn_joint_counts: dict[tuple[int, str, float], int] = {}
+        self._geom_sched_cache: tuple[int, list[tuple[int, str]]] | None = None
         self._groups = sorted({str(item.get("group_id", item["sample_id"])) for item in items})
         self._items_by_group = {
             group: [item for item in items if str(item.get("group_id", item["sample_id"])) == group]
             for group in self._groups
         }
         self.epoch = 0
+
+    def _build_geom_choices(self) -> list[tuple[int, str]]:
+        if self.ky_choices is None:
+            return [(int(self.spec.ky), str(self.spec.pattern))]
+        return [(int(ky), "") for ky in self.ky_choices]
+
+    def _geom_schedule(self, epoch: int) -> list[tuple[int, str]]:
+        """Per-epoch deterministic (ky, pattern) schedule, independent for ky and pattern.
+
+        ``ky_choices`` (e.g. ``[4, 4, 4, 2, 8]``) is stratified-shuffled; then for
+        each ky the pattern list ``pattern_by_ky[ky]`` (e.g. 3:1 psis:static for
+        ky=4) is stratified-shuffled across ONLY that ky's clip slots.  Exact
+        counts are preserved up to 1; geometry never binds to ``idx % k``.
+        """
+        cache = getattr(self, "_geom_sched_cache", None)
+        if cache is not None and cache[0] == int(epoch):
+            return cache[1]
+        n = int(self.clips_per_epoch)
+        if self.ky_choices is None:
+            sched = [(int(self.spec.ky), str(self.spec.pattern)) for _ in range(n)]
+            self._geom_sched_cache = (int(epoch), sched)
+            return sched
+        ky_seq = _stratified_schedule(n, list(self.ky_choices), seed=self.seed, epoch=epoch, stream_tag=0x6E0)
+        sched: list[tuple[int, str]] = [(int(ky), "") for ky in ky_seq]
+        by_ky: dict[int, list[int]] = {}
+        for i, (ky, _) in enumerate(sched):
+            by_ky.setdefault(ky, []).append(i)
+        for ky, idxs in by_ky.items():
+            if self.pattern_by_ky is not None and ky in self.pattern_by_ky:
+                pats = list(self.pattern_by_ky[ky])
+            else:
+                pats = [str(self.spec.pattern)]
+            pat_seq = _stratified_schedule(len(idxs), pats, seed=self.seed, epoch=epoch,
+                                           stream_tag=0x7A7 ^ (int(ky) & 0xFFF))
+            for i, pat in zip(idxs, pat_seq):
+                sched[i] = (int(ky), str(pat))
+        self._geom_sched_cache = (int(epoch), sched)
+        return sched
+
+    def _geom_for_idx(self, idx: int, epoch: int) -> tuple[int, str]:
+        sched = self._geom_schedule(epoch)
+        return sched[int(idx) % max(1, len(sched))]
+
+    def _factor_for_idx(self, idx: int, epoch: int) -> float | None:
+        if self.low_photon_reductions is not None:
+            if len(self.low_photon_reductions) > 1:
+                sched = _stratified_schedule(
+                    self.clips_per_epoch, list(self.low_photon_reductions),
+                    seed=self.seed, epoch=epoch, stream_tag=0xF0C,
+                )
+                return float(sched[int(idx)])
+            return float(self.low_photon_reductions[0])
+        return self.low_photon_reduction
+
+    def _spec_for_geometry(self, ky: int, pattern: str) -> SamplingSpecV2:
+        if ky == int(self.spec.ky) and pattern == str(self.spec.pattern):
+            return self.spec
+        # phase_order is a permutation of 0..ky-1: only carry it when ky matches.
+        po = self.spec.phase_order if ky == int(self.spec.ky) else None
+        py = int(self.spec.phase_y) % int(ky)
+        return SamplingSpecV2(
+            axes="TYX", pattern=pattern, ky=int(ky), kz=1,
+            phase_y=py, phase_order=po, cycle_start=int(self.spec.cycle_start),
+        )
+
+    def get_sampling_manifest_summary(self, epochs: int | None = None) -> dict[str, Any]:
+        """Return deterministic joint frequency table of ``(ky, pattern, photon_factor)``.
+
+        Counts are derived from the per-epoch stratified schedules (independent
+        streams, never ``idx % k``) for the requested number of epochs (default:
+        the current epoch), plus any in-process observed draws.
+        """
+        e_end = int(self.epoch) + 1 if epochs is None else max(0, int(epochs))
+        e_start = 0 if epochs is not None else int(self.epoch)
+        joint: dict[tuple[int, str, float | None], int] = {}
+        for e in range(e_start, e_end):
+            for idx in range(self.clips_per_epoch):
+                ky, pat = self._geom_for_idx(idx, e)
+                fac = self._factor_for_idx(idx, e)
+                key = (int(ky), str(pat), None if fac is None else float(fac))
+                joint[key] = joint.get(key, 0) + 1
+        rows = [
+            {"ky": k[0], "pattern": k[1], "photon_factor": k[2], "count": int(v)}
+            for k, v in sorted(joint.items(), key=lambda kv: (kv[0][0], kv[0][1], -1.0 if kv[0][2] is None else kv[0][2]))
+        ]
+        return {
+            "epochs": [e_start, e_end],
+            "n_clips": int(sum(joint.values())),
+            "joint_counts": rows,
+            "ky_choices": None if self.ky_choices is None else list(self.ky_choices),
+            "pattern_by_ky": None if self.pattern_by_ky is None else {int(k): list(v) for k, v in self.pattern_by_ky.items()},
+            "photon_factors": None if self.low_photon_reductions is None else list(self.low_photon_reductions),
+            "dist_map_mode": self.dist_map_mode,
+            "observed_joint_counts": [
+                {"ky": k[0], "pattern": k[1], "photon_factor": k[2], "count": int(v)}
+                for k, v in sorted(self._drawn_joint_counts.items())
+            ],
+        }
 
     def set_epoch(self, epoch: int) -> None:
         self.epoch = int(epoch)
@@ -728,7 +1061,12 @@ class FuncClipDataset(Dataset):
             rec = group_items[int(rng.integers(0, len(group_items)))]
         else:
             rec = self.items[int(rng.integers(0, len(self.items)))]
-        t_tot, h_tot, w_tot = rec["noisy"].shape
+        sparse_mode = _is_sparse_record(rec)
+        if sparse_mode:
+            sp_y_full, sp_m_full, _ = _get_sparse_arrays(rec)
+            t_tot, h_tot, w_tot = sp_m_full.shape
+        else:
+            t_tot, h_tot, w_tot = rec["noisy"].shape
         ct, cy, cx = self.crop_tyx
         ct_eff, cy_eff, cx_eff = min(ct, t_tot), min(cy, h_tot), min(cx, w_tot)
 
@@ -742,40 +1080,62 @@ class FuncClipDataset(Dataset):
         x0 = int(rng.integers(x_min, x_max + 1))
 
         sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
-        # R4-05: stratified balanced multi-factor sampling.  Factor is used ONLY to
-        # degrade the raw ADU observation (never passed to the model as a label).
-        if self.low_photon_reductions is not None:
-            factor = float(self.low_photon_reductions[int(idx) % len(self.low_photon_reductions)])
-            deg_factor = None if factor == 1.0 else factor
-            noise_seed = self.seed + self.epoch * 1_000_003 + int(idx) * 131 + int(round(factor * 1000))
-        else:
-            factor = self.low_photon_reduction
-            deg_factor = factor
-            noise_seed = self.seed + self.epoch * 1_000_003 + int(idx) * 131
-        raw_n, raw_c = _extract_degraded_raw_clip(
-            rec, sl, low_photon_reduction=deg_factor,
-            noise_seed=noise_seed,
+
+        # R5/Q0: geometry (ky/pattern) and photon factor come from independent
+        # per-epoch stratified schedules (never bound via `idx % k`).
+        ky_idx, pattern_idx = self._geom_for_idx(idx, self.epoch)
+        spec_used = self._spec_for_geometry(ky_idx, pattern_idx)
+        factor = self._factor_for_idx(idx, self.epoch)
+        deg_factor = None if factor is None or float(factor) == 1.0 else float(factor)
+        noise_seed = self.seed + self.epoch * 1_000_003 + int(idx) * 131 + (
+            0 if factor is None else int(round(float(factor) * 1000))
         )
+
+        # Spatial flips are drawn now (same two rng.random() calls as legacy).
+        flip_y, flip_x = _random_flip_flags(rng, self.augment)
+
+        if sparse_mode:
+            item = self._build_sparse_item(
+                rec, sl, spec_used, factor, deg_factor, noise_seed,
+                t0=t0, y0=y0, flip_y=flip_y, flip_x=flip_x,
+            )
+            jkey = (int(spec_used.ky), str(spec_used.pattern), None if factor is None else float(factor))
+            self._drawn_joint_counts[jkey] = self._drawn_joint_counts.get(jkey, 0) + 1
+            return item
+
+        # 1) Generate the ONE canonical mask for global (t0, y0) BEFORE any
+        #    degradation; it defines which pixels are observed.
+        mask_pre = generate_mask(
+            (ct_eff, cy_eff, cx_eff), spec_used, axis0_offset=int(t0), axis1_offset=int(y0),
+        )
+        # 2) Dense degraded clip + clean target extracted SECOND (physical ADU):
+        #    unobserved pixels are sanitized to the dark pedestal before the
+        #    RNG-consuming Poisson-Gaussian draw, so unobserved perturbation is
+        #    exactly invariant and the observed stream is deterministic.
+        raw_n, raw_c = _extract_degraded_raw_clip_sanitized(
+            rec, sl, mask_pre, low_photon_reduction=deg_factor, noise_seed=noise_seed,
+        )
+        # 3) Synchronous spatial flips on clip, clean target and mask itself.
+        mask = mask_pre
+        if flip_y or flip_x:
+            raw_n = _apply_flip_3d(raw_n, flip_y=flip_y, flip_x=flip_x)
+            raw_c = _apply_flip_3d(raw_c, flip_y=flip_y, flip_x=flip_x)
+            mask = _apply_flip_3d(mask, flip_y=flip_y, flip_x=flip_x)
+        # 3) obs-only normalization, blind noise estimation and clean
+        #    normalization all operate on the SAME flipped dense arrays and the
+        #    SAME flipped mask; the item assembly reuses that exact mask.
+        # 4) obs-only normalization, blind noise estimation, clean normalization
+        #    all operate on the SAME flipped dense arrays and the SAME mask.
         prep = _prepare_tyx_clip_obs_only(
-            rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
+            rec, raw_n, raw_c, spec_used, t0=t0, black_border=self.black_border,
             noise_estimation=self.noise_estimation, low_photon_reduction=factor,
+            mask=mask,
         )
-        n_clip, c_clip = prep["noisy_norm"], prep["clean_norm"]
-
-        if self.augment:
-            # Spatial flips only (NEVER reverse time: calcium kinetics are asymmetric!)
-            if rng.random() < 0.5:
-                n_clip = n_clip[:, :, ::-1]
-                c_clip = c_clip[:, :, ::-1]
-            if rng.random() < 0.5:
-                n_clip = n_clip[:, ::-1, :]
-                c_clip = c_clip[:, ::-1, :]
-
-        return _build_tyx_item(
-            n_clip.copy(),
-            c_clip.copy(),
+        item = _build_tyx_item(
+            prep["noisy_norm"].copy(),
+            prep["clean_norm"].copy(),
             rec["pixel_um"],
-            self.spec,
+            spec_used,
             t0=t0,
             sample_id=rec["sample_id"],
             temporal_blend_i0=self.temporal_blend_i0,
@@ -784,6 +1144,67 @@ class FuncClipDataset(Dataset):
             dark_offset_norm=prep["dark_offset_norm"],
             noise_fallback=prep["noise_fallback"],
             noise_source=prep["noise_source"],
+            mask=mask,
+            y0=y0,
+            dist_map_mode=self.dist_map_mode,
+        )
+        jkey = (int(spec_used.ky), str(spec_used.pattern), None if factor is None else float(factor))
+        self._drawn_joint_counts[jkey] = self._drawn_joint_counts.get(jkey, 0) + 1
+        return item
+
+    def _build_sparse_item(
+        self,
+        rec: dict[str, Any],
+        sl: tuple[slice, slice, slice],
+        spec_used: SamplingSpecV2,
+        factor: float | None,
+        deg_factor: float | None,
+        noise_seed: int,
+        *,
+        t0: int,
+        y0: int,
+        flip_y: bool,
+        flip_x: bool,
+    ) -> dict[str, Any]:
+        """Real sparse-input path: flip observed values and mask synchronously."""
+        sp_y_full, sp_m_full, sp_c_full = _get_sparse_arrays(rec)
+        sp_y = np.asarray(sp_y_full[sl], dtype=np.float32)
+        sp_m = np.asarray(sp_m_full[sl], dtype=bool)
+        sp_c = (
+            np.asarray(sp_c_full[sl], dtype=np.float32)
+            if sp_c_full is not None
+            else sp_y.copy()
+        )
+        if flip_y or flip_x:
+            sp_y = _apply_flip_3d(sp_y, flip_y=flip_y, flip_x=flip_x)
+            sp_m = _apply_flip_3d(sp_m, flip_y=flip_y, flip_x=flip_x)
+            sp_c = _apply_flip_3d(sp_c, flip_y=flip_y, flip_x=flip_x)
+        sp_y = np.where(sp_m, sp_y, np.float32(0.0))
+        params = dict(rec.get("noise_params", {}) or {})
+        b0 = float(params.get("dark_pedestal_b0", rec.get("norm_stats", {}).get("dark_b0", 0.0)))
+        raw_n = _degrade_sparse_observed(sp_y, sp_m, deg_factor, params, dark_b0=b0, seed=noise_seed)
+        raw_c = np.where(sp_m, sp_c, np.float32(0.0)) if sp_c is not None else raw_n
+        prep = _prepare_tyx_clip_obs_only(
+            rec, raw_n, raw_c, spec_used, t0=t0, black_border=self.black_border,
+            noise_estimation=self.noise_estimation, low_photon_reduction=factor,
+            mask=sp_m,
+        )
+        return _build_tyx_item(
+            prep["noisy_norm"].copy(),
+            prep["clean_norm"].copy(),
+            float(rec.get("pixel_um", 1.0)),
+            spec_used,
+            t0=t0,
+            sample_id=rec["sample_id"],
+            temporal_blend_i0=self.temporal_blend_i0,
+            alpha_override=prep["alpha_override"],
+            read_var_override=prep["read_var_override"],
+            dark_offset_norm=prep["dark_offset_norm"],
+            noise_fallback=prep["noise_fallback"],
+            noise_source=prep["noise_source"],
+            mask=sp_m,
+            y0=y0,
+            dist_map_mode=self.dist_map_mode,
         )
 
 
@@ -804,11 +1225,14 @@ class FuncWindowDataset(Dataset):
         low_photon_reductions: tuple[float, ...] | list[float] | None = None,
         noise_estimation: str = "blind_obs",
         black_border: int = 16,
+        dist_map_mode: str = "normalized",
     ) -> None:
         if spec.axes != "TYX":
             raise ValueError(f"FuncWindowDataset requires TYX SamplingSpecV2, got {spec.axes!r}")
         if noise_estimation not in ("blind_obs", "calibrated_metadata"):
             raise ValueError(f"Unsupported noise_estimation={noise_estimation!r}")
+        if dist_map_mode not in ("normalized", "physical_um"):
+            raise ValueError(f"Unsupported dist_map_mode={dist_map_mode!r}")
         self.items = items
         self.spec = spec
         self.crop_tyx = tuple(int(c) for c in crop_tyx)
@@ -825,6 +1249,7 @@ class FuncWindowDataset(Dataset):
             self.low_photon_reductions = None
         self.noise_estimation = str(noise_estimation)
         self.black_border = int(black_border)
+        self.dist_map_mode = str(dist_map_mode)
         self.windows: list[tuple[Any, ...]] = []
         ct, cy, cx = self.crop_tyx
         if self.low_photon_reductions is not None:
@@ -863,13 +1288,16 @@ class FuncWindowDataset(Dataset):
 
         sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
         deg_factor = None if (self.low_photon_reductions is not None and factor is not None and float(factor) == 1.0) else factor
-        raw_n, raw_c = _extract_degraded_raw_clip(
-            rec, sl, low_photon_reduction=deg_factor,
+        mask_pre = generate_mask((ct_eff, cy_eff, cx_eff), self.spec, axis0_offset=int(t0), axis1_offset=int(y0))
+        raw_n, raw_c = _extract_degraded_raw_clip_sanitized(
+            rec, sl, mask_pre, low_photon_reduction=deg_factor,
             noise_seed=idx + 1_000_003,
         )
+        # Fix D: pass crop y-origin so the window mask matches the full-movie slice.
         prep = _prepare_tyx_clip_obs_only(
             rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
             noise_estimation=self.noise_estimation, low_photon_reduction=factor,
+            y0=y0, mask=mask_pre,
         )
         return _build_tyx_item(
             prep["noisy_norm"].copy(),
@@ -885,4 +1313,7 @@ class FuncWindowDataset(Dataset):
             noise_fallback=prep["noise_fallback"],
             noise_source=prep["noise_source"],
             val_factor=(float(factor) if self.low_photon_reductions is not None and factor is not None else None),
+            mask=prep["mask"],
+            y0=y0,
+            dist_map_mode=self.dist_map_mode,
         )

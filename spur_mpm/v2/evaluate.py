@@ -73,12 +73,18 @@ def infer_tiled_axis0(
     read_var_override: float | torch.Tensor | None = None,
     precomputed_inputs: dict[str, np.ndarray] | None = None,
     dark_offset_norm: float | torch.Tensor = 0.0,
+    return_pre_dc: bool = False,
 ) -> dict[str, np.ndarray]:
     """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array.
 
     When ``tile_xy`` is set, also tiles along Y and X with smooth raised-cosine
     blending so large 512x512 functional clips keep full ``window_d=64`` temporal
     context within bounded GPU VRAM.
+
+    R5/Q0 (Fix I / M1 support): when ``return_pre_dc=True`` the output also
+    contains the identically tiled/blended **pre-fusion** ``mu_raw`` and
+    ``var_prior`` (model prior before PG-DC fusion), so ``M1`` can switch
+    ``none / hard / soft`` fusion on the SAME predictions under one definition.
     """
     model.eval()
     vol = np.asarray(volume, dtype=np.float32)
@@ -91,7 +97,9 @@ def infer_tiled_axis0(
         full_mask = precomputed_inputs["mask"]
         full_y_obs = precomputed_inputs["y_obs"]
         full_i0 = precomputed_inputs["i0"]
-        full_dist = precomputed_inputs["dist"]
+        full_dist = precomputed_inputs.get("dist", precomputed_inputs.get("dist_map"))
+        if full_dist is None:
+            raise KeyError("precomputed_inputs must provide 'dist' or 'dist_map'")
         if "dark_offset_norm" in precomputed_inputs:
             dark_offset_norm = precomputed_inputs["dark_offset_norm"]
     else:
@@ -110,6 +118,9 @@ def infer_tiled_axis0(
                 sampling_dy_dz=(1.0, dy),
                 normalize_by=max(float(spec.ky) * dy, 1e-3),
             )
+
+    model_has_pre_dc = hasattr(model, "pg_dc")
+    want_pre = bool(return_pre_dc or model_has_pre_dc)
 
     def _tile_starts(total: int, tile: int, overlap: int) -> tuple[int, list[int]]:
         t = min(int(tile), total)
@@ -135,6 +146,8 @@ def infer_tiled_axis0(
     mu_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
     var_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
     w_acc = np.zeros((d_tot, h, w) if spatial_tiled else (d_tot, 1, 1), dtype=acc_dtype)
+    mu_raw_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
+    var_prior_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
     log_aniso = float(np.log(max(dz, 1e-4) / max(dy, 1e-4)))
 
     bw_d = _blend_weights_1d(win)[:, None, None]
@@ -178,6 +191,19 @@ def infer_tiled_axis0(
 
                 mu_acc[sl] += mu_tile * bw_3d
                 var_acc[sl] += var_tile * bw_3d
+                if want_pre:
+                    if "mu_raw" in out:
+                        mu_raw_acc[sl] += out["mu_raw"].float().squeeze(0).squeeze(0).cpu().numpy() * bw_3d
+                        if "var_prior" in out:
+                            vp = out["var_prior"].float().squeeze(0).squeeze(0).cpu().numpy()
+                        elif "log_var_prior" in out:
+                            vp = torch.exp(out["log_var_prior"].float().clamp(-12.0, 6.0)).squeeze(0).squeeze(0).cpu().numpy()
+                        else:
+                            vp = np.exp(np.clip(out.get("log_var", torch.zeros_like(out["mu"])).float().squeeze(0).squeeze(0).cpu().numpy(), -12.0, 6.0))
+                        var_prior_acc[sl] += vp * bw_3d
+                    else:
+                        mu_raw_acc[sl] += mu_tile * bw_3d
+                        var_prior_acc[sl] += var_tile * bw_3d
                 if spatial_tiled:
                     w_acc[sl] += bw_3d
         if not spatial_tiled:
@@ -185,13 +211,17 @@ def infer_tiled_axis0(
 
     mu_full = (mu_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
     var_full = (var_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
-    return {
+    result = {
         "mu": mu_full,
         "var": var_full,
         "i0": full_i0,
         "mask": full_mask,
         "y_obs": full_y_obs,
     }
+    if want_pre:
+        result["mu_raw"] = (mu_raw_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
+        result["var_prior"] = (var_prior_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
+    return result
 
 
 def infer_ensemble_axis0(

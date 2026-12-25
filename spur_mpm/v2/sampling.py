@@ -63,7 +63,18 @@ def bit_reversed_phases(k: int) -> list[int]:
 
 @dataclass(frozen=True)
 class SamplingSpecV2:
-    """Explicit sparse-scanning specification with strict ZYX vs TYX semantics."""
+    """Explicit sparse-scanning specification with strict ZYX vs TYX semantics.
+
+    R5/Q0 extensions (all optional with backward-compatible defaults):
+    - ``phase_order``: explicit permutation of ``0..ky-1`` cycled frame by frame
+      (first element is the starting phase, e.g. PSIS ``(0, 2, 1, 3)``).  When
+      ``None`` the legacy rule applies: ``psis`` uses bit-reversed phases and
+      all other patterns ignore ``phase_order``.
+    - ``cycle_start``: global frame index at which the ``phase_order`` cycle
+      starts, so a cropped clip can keep the exact global phase alignment.
+    - ``axis1_offset``: global starting row along Y (``y0`` of a crop) so
+      cropped masks equal the full-movie mask slice ``mask[:, y0:y0+h]``.
+    """
 
     axes: AxesMode
     pattern: SamplingPattern
@@ -71,12 +82,24 @@ class SamplingSpecV2:
     kz: int = 1
     phase_y: int = 0
     phase_z: int = 0
+    phase_order: tuple[int, ...] | None = None
+    cycle_start: int = 0
+    axis1_offset: int = 0
 
     def __post_init__(self) -> None:
         if self.axes not in ("ZYX", "TYX"):
             raise ValueError(f"axes must be 'ZYX' or 'TYX', got {self.axes!r}")
         if self.ky < 1 or self.kz < 1:
             raise ValueError(f"ky and kz must be >= 1, got ky={self.ky}, kz={self.kz}")
+        if self.phase_order is not None:
+            po = tuple(int(v) for v in self.phase_order)
+            if sorted(po) != list(range(int(self.ky))):
+                raise ValueError(
+                    f"phase_order must be a permutation of 0..{int(self.ky) - 1}, got {po!r}"
+                )
+            object.__setattr__(self, "phase_order", po)
+        object.__setattr__(self, "cycle_start", int(self.cycle_start))
+        object.__setattr__(self, "axis1_offset", int(self.axis1_offset))
         if self.axes == "TYX":
             if self.kz != 1:
                 raise ValueError(
@@ -100,11 +123,23 @@ class SamplingSpecV2:
     @property
     def tag(self) -> str:
         if self.axes == "TYX":
-            return f"tyx_{self.pattern}_ky{self.ky}"
-        return f"zyx_{self.pattern}_ky{self.ky}_kz{self.kz}"
+            base = f"tyx_{self.pattern}_ky{self.ky}"
+        else:
+            base = f"zyx_{self.pattern}_ky{self.ky}_kz{self.kz}"
+        if self.phase_order is not None:
+            po = "".join(str(v) for v in self.phase_order)
+            base += f"_po{po}"
+        if self.phase_y:
+            base += f"_py{self.phase_y}"
+        if self.cycle_start:
+            base += f"_cs{self.cycle_start}"
+        if self.axis1_offset:
+            base += f"_y0{self.axis1_offset}"
+        return base
 
     @classmethod
     def from_dict(cls, cfg: dict) -> "SamplingSpecV2":
+        po = cfg.get("phase_order")
         return cls(
             axes=str(cfg["axes"]).upper(),  # type: ignore[arg-type]
             pattern=str(cfg["pattern"]).lower(),  # type: ignore[arg-type]
@@ -112,6 +147,9 @@ class SamplingSpecV2:
             kz=int(cfg.get("kz", 1)),
             phase_y=int(cfg.get("phase_y", 0)),
             phase_z=int(cfg.get("phase_z", 0)),
+            phase_order=tuple(int(v) for v in po) if po is not None else None,
+            cycle_start=int(cfg.get("cycle_start", 0)),
+            axis1_offset=int(cfg.get("axis1_offset", 0)),
         )
 
 
@@ -120,6 +158,7 @@ def generate_mask(
     spec: SamplingSpecV2,
     *,
     axis0_offset: int = 0,
+    axis1_offset: int | None = None,
 ) -> np.ndarray:
     """Generate a boolean observation mask of shape ``(D, H, W)`` (Z/T, Y, X).
 
@@ -132,21 +171,33 @@ def generate_mask(
     axis0_offset:
         Global starting index along axis 0 (Z or T) so cropped windows/clips
         preserve exact global phase alignment with the full stack/movie.
+    axis1_offset:
+        Optional global starting row along Y (crop origin ``y0``).  Defaults to
+        ``spec.axis1_offset``.  Cropping the full mask as
+        ``generate_mask(full_shape, spec, axis0_offset=0)[t0:t0+d, y0:y0+h]``
+        is point-wise identical to
+        ``generate_mask((d, h, w), spec, axis0_offset=t0, axis1_offset=y0)``.
     """
     if len(shape) != 3:
         raise ValueError(f"Expected 3D shape (Z/T, Y, X), got {shape}")
     d, h, w = (int(s) for s in shape)
     mask_dy = np.zeros((d, h), dtype=bool)
-    y_idx = np.arange(h)
+    y_off = int(spec.axis1_offset if axis1_offset is None else axis1_offset)
+    y_idx = np.arange(h) + y_off
 
     if spec.axes == "TYX":
         if spec.pattern == "static":
             target_y = (y_idx % spec.ky) == (spec.phase_y % spec.ky)
             mask_dy[:, target_y] = True
         elif spec.pattern == "psis":
-            phases = bit_reversed_phases(spec.ky)
+            phases = (
+                list(spec.phase_order)
+                if spec.phase_order is not None
+                else bit_reversed_phases(spec.ky)
+            )
+            cs = int(spec.cycle_start)
             for t in range(d):
-                phi = (spec.phase_y + phases[(axis0_offset + t) % spec.ky]) % spec.ky
+                phi = (spec.phase_y + phases[(cs + axis0_offset + t) % spec.ky]) % spec.ky
                 mask_dy[t, (y_idx % spec.ky) == phi] = True
     else:  # ZYX
         if spec.pattern == "static":
@@ -193,6 +244,8 @@ def distance_to_observed(
     axes: AxesMode,
     sampling_dy_dz: tuple[float, float] = (1.0, 1.0),
     normalize_by: float | None = None,
+    normalize_by_stride: bool = True,
+    fixed_scale_um: float | None = None,
 ) -> np.ndarray:
     """Compute distance to nearest observed line in ``(Z/T, Y)`` broadcast to ``(D, H, W)``.
 
@@ -200,6 +253,16 @@ def distance_to_observed(
     so temporal distance is never conflated with spatial distance.
     For ``ZYX``, computes 2D Euclidean distance in ``(Z, Y)`` weighted by
     ``sampling_dy_dz = (dz, dy)`` so anisotropic voxel spacing is honoured.
+
+    R5/Q0 multi-``ky`` support (backward compatible default):
+    - ``normalize_by_stride=True`` (default): legacy behaviour, divide the
+      physical distance by ``normalize_by`` when positive (e.g. ``ky*dy`` so
+      the map ranges over ~[0, 1] hole widths).
+    - ``normalize_by_stride=False``: emit **true physical distance** in µm
+      (when ``sampling_dy_dz`` is in µm).  If ``fixed_scale_um`` is also
+      given (> 0), divide by that single constant scale (e.g. 10.0 µm) so
+      ``ky=2/4/8`` share one constant reference scale and the network can
+      directly perceive the absolute hole width across geometries.
     """
     m = np.asarray(mask, dtype=bool)
     if m.ndim != 3:
@@ -223,8 +286,13 @@ def distance_to_observed(
         else:
             dist_2d = np.full((d, h), float(np.hypot(d * dz, h * dy)), dtype=np.float32)
 
-    if normalize_by is not None and normalize_by > 0:
-        dist_2d = dist_2d / float(normalize_by)
+    if normalize_by_stride:
+        if normalize_by is not None and normalize_by > 0:
+            dist_2d = dist_2d / float(normalize_by)
+    else:
+        # Physical distance mode (µm or caller's unit): optional fixed constant scale
+        if fixed_scale_um is not None and float(fixed_scale_um) > 0:
+            dist_2d = dist_2d / float(fixed_scale_um)
 
     return np.broadcast_to(dist_2d[:, :, None], (d, h, w)).copy()
 

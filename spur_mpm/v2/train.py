@@ -79,14 +79,21 @@ def build_v2_loss(cfg: dict[str, Any]) -> torch.nn.Module:
             cldice_iters=int(lcfg.get("cldice_iters", 5)),
         )
     if axes == "TYX":
+        # R5/Q0: loss.func_loss_weight (default 1.0 = current behaviour) scales
+        # only the functional-fidelity terms (w_hp / w_dt / w_corr / w_anti_bleed)
+        # by pre-multiplying their weights here, so the loss module API stays
+        # unchanged (T1 sets 0.0 = functional loss OFF; T2 sets 1.0).
+        flw = float(lcfg.get("func_loss_weight", 1.0))
+        if not math.isfinite(flw) or flw < 0.0:
+            raise ValueError(f"loss.func_loss_weight must be finite and >= 0, got {flw}")
         return FunctionalFidelityLoss(
             use_nll=bool(lcfg.get("use_nll", True)),
             beta_nll=float(lcfg.get("beta_nll", 0.5)),
             w_miss=float(lcfg.get("w_miss", 1.0)),
-            w_hp=float(lcfg.get("w_hp", 0.50)),
-            w_dt=float(lcfg.get("w_dt", 0.30)),
-            w_corr=float(lcfg.get("w_corr", 0.25)),
-            w_anti_bleed=float(lcfg.get("w_anti_bleed", 0.25)),
+            w_hp=float(lcfg.get("w_hp", 0.50)) * flw,
+            w_dt=float(lcfg.get("w_dt", 0.30)) * flw,
+            w_corr=float(lcfg.get("w_corr", 0.25)) * flw,
+            w_anti_bleed=float(lcfg.get("w_anti_bleed", 0.25)) * flw,
             hp_window=int(lcfg.get("hp_window", 25)),
             patch_size=int(lcfg.get("patch_size", 8)),
             temporal_pool_size=int(lcfg.get("temporal_pool_size", 4)),
@@ -507,6 +514,8 @@ def train_v2_from_datasets(
     start_update = 0
     best_psnr_miss = float("-inf")
     resume_path = run_dir / "resume.pt"
+    resume_micro_offset = 0
+    resume_epoch: int | None = None
     if resume and resume_path.exists():
         ck = torch.load(resume_path, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"])
@@ -515,16 +524,36 @@ def train_v2_from_datasets(
         scaler.load_state_dict(ck["scaler"])
         start_update = int(ck["update"])
         best_psnr_miss = float(ck["best_psnr_miss"])
+        # R5/Q0 Fix G: restore the data cursor (halved-epoch micro-step offset)
+        # and the generator RNG state saved alongside the optimizer state.
+        resume_micro_offset = int(ck.get("micro_steps_executed", start_update * grad_accum))
+        resume_epoch = ck.get("epoch")
+        if resume_epoch is None:
+            resume_epoch = (resume_micro_offset // max(1, batch_size)) // max(1, (512 if hasattr(train_ds, "clips_per_epoch") else len(train_ds)))
+        if "rng" in ck and ck["rng"] is not None:
+            try:
+                rng_state = ck["rng"]
+                if isinstance(rng_state, dict) and "torch_generator" in rng_state:
+                    g.set_state(rng_state["torch_generator"])
+            except Exception:
+                pass
 
     micro_per_epoch = max(1, len(train_loader))
-    epoch = (start_update * grad_accum) // micro_per_epoch
+    total_micro_before = resume_micro_offset
+    epoch = int(resume_epoch) if resume_epoch is not None else (total_micro_before // micro_per_epoch)
+    micro_skip = int(total_micro_before % micro_per_epoch) if resume and resume_path.exists() else 0
 
     def _micro_iter():
         nonlocal epoch
+        first = True
         while True:
             if hasattr(train_ds, "set_epoch"):
                 train_ds.set_epoch(epoch)
-            for b in train_loader:
+            skip_n = micro_skip if first else 0
+            first = False
+            for bi, b in enumerate(train_loader):
+                if bi < skip_n:
+                    continue
                 yield b
             epoch += 1
 
@@ -667,6 +696,9 @@ def train_v2_from_datasets(
                 "scaler": scaler.state_dict(),
                 "update": update,
                 "best_psnr_miss": best_psnr_miss,
+                "micro_steps_executed": int(micro_steps_executed),
+                "epoch": int(epoch),
+                "rng": {"torch_generator": g.get_state()},
             }
             tmp_ckpt = run_dir / "resume.pt.tmp"
             torch.save(snap, tmp_ckpt)
@@ -720,6 +752,11 @@ def train_v2_from_datasets(
         "final_val": final_val,
         "elapsed_s": round(time.monotonic() - t_start, 2),
     }
+    if hasattr(train_ds, "get_sampling_manifest_summary"):
+        try:
+            summary["sampling_manifest"] = train_ds.get_sampling_manifest_summary()  # type: ignore[attr-defined]
+        except Exception as exc:  # pragma: no cover - defensive
+            summary["sampling_manifest"] = {"error": str(exc)}
     if device.type == "cuda":
         summary["gpu_peak_allocated_mb"] = round(torch.cuda.max_memory_allocated(device) / (1024 ** 2), 1)
         summary["gpu_peak_reserved_mb"] = round(torch.cuda.max_memory_reserved(device) / (1024 ** 2), 1)
@@ -855,6 +892,23 @@ def run_v2_training(
                 "train_groups": list(fold["train_groups"]),
             }
         crop = tuple(int(c) for c in dcfg.get("crop_tyx", [64, 128, 128]))
+        # R5/Q0 multi-ky geometry schedule (optional, defaults keep T0 legacy).
+        # Locked R5 contract: ky_choices / pattern_by_ky live under ``sampling:``
+        # and take precedence; legacy configs that put them under ``data:`` or
+        # ``dist_map_mode`` under ``data:`` still work via fallback.
+        scfg = cfg.get("sampling", {}) or {}
+        ky_choices_raw = scfg.get("ky_choices")
+        if ky_choices_raw is None:
+            ky_choices_raw = dcfg.get("ky_choices")
+        ky_choices = [int(k) for k in ky_choices_raw] if ky_choices_raw is not None else None
+        pattern_by_ky_raw = scfg.get("pattern_by_ky")
+        if pattern_by_ky_raw is None:
+            pattern_by_ky_raw = dcfg.get("pattern_by_ky")
+        pattern_by_ky = (
+            {int(k): [str(p) for p in v] for k, v in pattern_by_ky_raw.items()}
+            if pattern_by_ky_raw is not None else None
+        )
+        dist_map_mode = str(scfg.get("dist_map_mode", dcfg.get("dist_map_mode", "normalized")))
         train_ds = FuncClipDataset(
             train_items,
             spec,
@@ -868,6 +922,9 @@ def run_v2_training(
             low_photon_reductions=low_photon_reductions,
             noise_estimation=data_noise_estimation,
             black_border=int(dcfg.get("black_border", 16)),
+            ky_choices=ky_choices,
+            pattern_by_ky=pattern_by_ky,
+            dist_map_mode=dist_map_mode,
         )
         raw_val_factors = dcfg.get("val_photon_factors")
         val_factors = (
@@ -889,6 +946,7 @@ def run_v2_training(
             low_photon_reductions=val_lpr,
             noise_estimation=data_noise_estimation,
             black_border=int(dcfg.get("black_border", 16)),
+            dist_map_mode=dist_map_mode,
         )
 
     return train_v2_from_datasets(
@@ -909,8 +967,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fold", type=int, default=None)
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--set", dest="overrides", action="append", default=[], help="dotted override key=val")
-    p.add_argument("--out-root", type=Path, default=Path("runs_v2"))
-    p.add_argument("--name", default=None)
+    p.add_argument("--out-root", type=Path, default=None, help="Output root (default: data.out_root or runs_v2)")
+    p.add_argument("--name", default=None, help="Run name (default: data.run_name or auto)")
     p.add_argument("--resume", action="store_true")
     args = p.parse_args(argv)
 
@@ -922,8 +980,16 @@ def main(argv: list[str] | None = None) -> int:
         cfg.setdefault("data", {})["fold"] = args.fold
     if args.seed is not None:
         cfg.setdefault("run", {})["seed"] = args.seed
+    # R5/Q0: allow the config YAML to carry its own output location / run name
+    # (e.g. r5_t0_corrected.yaml -> runs_v2/r5_20261225); CLI flags still win.
+    out_root = args.out_root
+    if out_root is None:
+        out_root = Path(str(cfg.get("data", {}).get("out_root", cfg.get("run", {}).get("out_root", "runs_v2"))))
+    run_name = args.name
+    if run_name is None:
+        run_name = cfg.get("data", {}).get("run_name", cfg.get("run", {}).get("run_name"))
 
-    summary = run_v2_training(cfg, out_root=args.out_root, run_name=args.name, resume=args.resume)
+    summary = run_v2_training(cfg, out_root=out_root, run_name=run_name, resume=args.resume)
     print(json.dumps(summary, indent=2, default=str))
     return 0
 

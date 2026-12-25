@@ -125,33 +125,70 @@ class MaskNormalizedBaselineAnchor(nn.Module):
        ``ReLU(Y - B_init)`` are down-weighted so bright spikes do not inflate B_t.
     3. Graceful fallback to ``i0`` where local temporal coverage is near zero (e.g.,
        permanently skipped rows under static line-skipping baselines).
+
+    R5/Q0 ``exclude_center=True`` strict Leave-One-Out (LOO) option:
+    - The centre frame ``t=0`` gets ZERO weight in every temporal convolution, in
+      BOTH the initial pass and the robust pass (the robust weights are also
+      multiplied by the centre-excluded kernel), so ``B_t`` can never read the
+      target frame's own observation.  Perturbing the observed values of frame
+      ``t`` therefore leaves ``B_t`` exactly unchanged.
+    - Default ``exclude_center=False`` preserves the historical T0 behaviour.
     """
 
-    def __init__(self, window_radius: int = 6, spike_scale_init: float = 0.25) -> None:
+    def __init__(
+        self,
+        window_radius: int = 6,
+        spike_scale_init: float = 0.25,
+        exclude_center: bool = False,
+    ) -> None:
         super().__init__()
         self.window_radius = max(1, int(window_radius))
+        self.exclude_center = bool(exclude_center)
         k = 2 * self.window_radius + 1
         t = torch.arange(-self.window_radius, self.window_radius + 1, dtype=torch.float32)
         sigma = max(1.0, self.window_radius / 2.0)
         weights = torch.exp(-0.5 * (t / sigma) ** 2)
         weights = weights / weights.sum()
         self.register_buffer("temporal_kernel", weights.view(1, 1, k, 1, 1))
+        if self.exclude_center:
+            loo = weights.clone()
+            c = self.window_radius
+            loo[c] = 0.0
+            if float(loo.sum()) <= 0.0:
+                # Single-tap window cannot exclude centre; keep zero kernel (coverage 0).
+                pass
+            else:
+                loo = loo / loo.sum()
+            self.register_buffer("loo_kernel", loo.view(1, 1, k, 1, 1))
+        else:
+            self.register_buffer("loo_kernel", weights.view(1, 1, k, 1, 1))
         self.log_spike_scale = nn.Parameter(torch.tensor(math.log(max(spike_scale_init, 1e-3))))
 
-    def _temporal_conv(self, x: torch.Tensor) -> torch.Tensor:
+    def _temporal_conv(self, x: torch.Tensor, *, loo: bool = False) -> torch.Tensor:
         r = self.window_radius
         t_len = x.shape[2]
+        use_loo = bool(loo or self.exclude_center)
+        kernel = self.loo_kernel if use_loo else self.temporal_kernel
         if t_len == 1:
+            # Under LOO the centre-only frame has no support in the kernel.
+            if use_loo:
+                k_single = kernel[:, :, r : r + 1]
+                return x * k_single
             return x
-        # Pad along temporal dimension only using replicate at boundaries
+        # Under LOO, boundary padding MUST NOT replicate the edge frame: a
+        # replicated copy of frame 0 would receive kernel weight (positions
+        # left of centre) and leak y_obs[0] back into B_0.  Zero padding makes
+        # the mask-normalized ratio exact (missing entries have mask 0).
+        pad_mode = "constant" if use_loo else "replicate"
         pad_r = min(r, t_len - 1)
         if pad_r == r:
-            x_pad = F.pad(x, (0, 0, 0, 0, r, r), mode="replicate")
-            return F.conv3d(x_pad, self.temporal_kernel)
-        # Short clip fallback: slice & renormalize kernel to available temporal window
-        k = self.temporal_kernel[:, :, r - pad_r : r + pad_r + 1]
-        k = k / k.sum().clamp_min(1e-6)
-        x_pad = F.pad(x, (0, 0, 0, 0, pad_r, pad_r), mode="replicate")
+            x_pad = F.pad(x, (0, 0, 0, 0, r, r), mode=pad_mode)
+            return F.conv3d(x_pad, kernel)
+        # Short clip fallback: slice kernel to available temporal window
+        k = kernel[:, :, r - pad_r : r + pad_r + 1]
+        if not use_loo:
+            k = k / k.sum().clamp_min(1e-6)
+        x_pad = F.pad(x, (0, 0, 0, 0, pad_r, pad_r), mode=pad_mode)
         return F.conv3d(x_pad, k)
 
     def forward(
@@ -161,11 +198,18 @@ class MaskNormalizedBaselineAnchor(nn.Module):
         i0_fallback: torch.Tensor,
         eps: float = 1e-5,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return ``(baseline B_t, coverage C_t, residual_obs ΔY_t)``."""
+        """Return ``(baseline B_t, coverage C_t, residual_obs ΔY_t)``.
+
+        The returned ``delta_y = m * (y_obs - baseline)`` still uses the full
+        observation at the centre frame (its residual is a target, not a
+        baseline leak); only ``baseline`` is centre-excluded when
+        ``exclude_center=True``.
+        """
         m = mask.to(dtype=y_obs.dtype)
-        # Pass 1: mask-normalized temporal mean
-        coverage = self._temporal_conv(m).clamp(0.0, 1.0)
-        num1 = self._temporal_conv(m * y_obs)
+        loo = self.exclude_center
+        # Pass 1: mask-normalized temporal mean (centre excluded under LOO)
+        coverage = self._temporal_conv(m, loo=loo).clamp(0.0, 1.0)
+        num1 = self._temporal_conv(m * y_obs, loo=loo)
         b_init = num1 / (coverage + eps)
         # Blend fallback where coverage is near zero (static skipped rows)
         has_cov = (coverage > 1e-3).to(dtype=y_obs.dtype)
@@ -173,10 +217,28 @@ class MaskNormalizedBaselineAnchor(nn.Module):
 
         # Pass 2: asymmetric positive-transient downweighting (calcium spikes are > 0)
         tau = torch.exp(self.log_spike_scale).clamp(0.02, 5.0)
-        pos_excess = F.relu(y_obs - b_init.detach())
+        if loo:
+            # Strict LOO: the robust weight at frame s must NOT read the target
+            # frame t (nor any other frame) through a baseline that mixes time,
+            # otherwise B_t would still depend on y_obs[t].  Use a SAME-FRAME
+            # spatial-only reference (mean of observed same-frame y-1 / y+1
+            # neighbours) with weight 1 where no spatial neighbour exists.
+            w_sp = torch.zeros_like(m)
+            if m.shape[-2] > 1:
+                w_sp[..., 1:, :] = m[..., :-1, :]
+                w_sp[..., :-1, :] = w_sp[..., :-1, :] + m[..., 1:, :]
+            num_sp = torch.zeros_like(y_obs)
+            if m.shape[-2] > 1:
+                num_sp[..., 1:, :] = num_sp[..., 1:, :] + (m * y_obs)[..., :-1, :]
+                num_sp[..., :-1, :] = num_sp[..., :-1, :] + (m * y_obs)[..., 1:, :]
+            ref_sp = torch.where(w_sp > 0, num_sp / w_sp.clamp_min(1.0), y_obs)
+            pos_excess = F.relu(y_obs - ref_sp)
+        else:
+            pos_excess = F.relu(y_obs - b_init.detach())
         robust_w = m * torch.exp(-pos_excess / tau)
-        denom2 = self._temporal_conv(robust_w)
-        num2 = self._temporal_conv(robust_w * y_obs)
+        # Under LOO the centre weight stays zero in the second pass too.
+        denom2 = self._temporal_conv(robust_w, loo=loo)
+        num2 = self._temporal_conv(robust_w * y_obs, loo=loo)
         b_robust = num2 / (denom2 + eps)
 
         valid2 = (denom2 > 1e-4).to(dtype=y_obs.dtype)
