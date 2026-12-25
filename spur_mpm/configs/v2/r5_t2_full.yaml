@@ -1,0 +1,98 @@
+# R5 T2: full method (R5PretrainedFullNet, registry name r5_pretrained_full).
+# Shares with T1 the EXACT same frozen DINOv3 ViT-S/16 encoder + 1x1 projection,
+# the same SRDTrans pretrained backbone (105/105 keys, identity-init adapter,
+# grad checkpointing) and the same full-temporal-resolution convolutional
+# bypass; trainable parameter count aligned within +/-5% of T1.  Adds the full
+# mechanism package: strict leave-one-out slow baseline B_t (with coverage and
+# fallback), explicit residual dynamics M*(Y-B_t) -> delta -> mu_raw = B_t+delta,
+# anatomy+DINOv3 guided 3x3 spatial gated mixing, PG-DC soft fusion with
+# dark_offset_norm, and the audited functional fidelity loss combination.
+experiment: r5_t2_full
+run:
+  device: cuda
+  seed: 0
+  min_free_gb: 5.0
+sampling:
+  axes: TYX
+  pattern: psis
+  ky: 4
+  kz: 1
+  phase_y: 0
+  # Independent stratified multi-geometry schedule, decoupled from photon factor.
+  ky_choices: [4, 4, 4, 2, 8]
+  pattern_by_ky:
+    4: [psis, psis, psis, static]
+    2: [psis]
+    8: [psis]
+model:
+  name: r5_pretrained_full
+  srdtrans_ckpt: /ssd2/wjb/SPUR_MPM_v2_ssd2/pretrained/srdtrans_03hz.pth
+  srdtrans_img_time: 64
+  srdtrans_grad_checkpoint: true
+  dino_model: vit_small_patch16_dinov3.lvd1689m
+  dino_dim: 32
+  baseline_window_radius: 18
+  bypass_channels: 32
+  head_channels: 32
+  dc_mode: pg_soft
+  pg_alpha: 0.01
+  pg_read_var: 0.0001
+  pg_learnable: false
+  anatomy_gate: true
+  anatomy_anat_dim: 8
+  dropout: 0.0
+loss:
+  # Audited functional fidelity loss combination (same as r4_05_mixed.yaml).
+  func_loss_weight: 1.0
+  use_nll: true
+  beta_nll: 0.5
+  w_miss: 1.0
+  w_hp: 0.50
+  w_dt: 0.30
+  w_corr: 0.25
+  w_anti_bleed: 0.25
+  hp_window: 25
+  patch_size: 8
+  temporal_pool_size: 4
+  rising_boost: 1.5
+  neighbor_boost: 2.0
+data:
+  records_json: cache_v2/splits/neurofinder_records.json
+  split_json: cache_v2/splits/neurofinder_s1_crosslab.json
+  fold: 0
+  per_movie_norm: true
+  black_border: 16
+  balance_by_group: true
+  low_photon_reduction: null
+  low_photon_reductions: [1.0, 4.0, 6.0, 10.0]
+  val_photon_factors: [1.0, 6.0]
+  noise_estimation: blind_obs
+  noise_stats_json: cache_v2/noise_stats.json
+  crop_tyx: [64, 128, 128]
+  val_stride: 64
+  dist_map_mode: physical_um
+  # Mirror of sampling.ky_choices/pattern_by_ky so train.py works whether it reads sampling or data.
+  ky_choices: [4, 4, 4, 2, 8]
+  pattern_by_ky:
+    4: [psis, psis, psis, static]
+    2: [psis]
+    8: [psis]
+  out_root: runs_v2/r5_20261225
+  run_name: r5_t2_full__s0
+train:
+  optimizer_updates: 4000
+  max_updates: 4000
+  warmup_updates: 200
+  batch_size: 1
+  grad_accum: 8
+  lr: 3.0e-4
+  min_lr_ratio: 0.01
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  amp: true
+  amp_dtype: bf16
+  samples_per_epoch: 512
+  num_workers: 2
+  log_every_updates: 20
+  val_every_updates: 400
+  ckpt_every_updates: 1000

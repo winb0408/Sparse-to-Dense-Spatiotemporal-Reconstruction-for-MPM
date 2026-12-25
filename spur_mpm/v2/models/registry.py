@@ -9,6 +9,8 @@ import torch.nn as nn
 from spur_mpm.v2.models.ad_recon_func import ADReconFunc
 from spur_mpm.v2.models.ad_recon_struct import ADReconStruct
 from spur_mpm.v2.models.baselines import IRISStaticBaseline, UNet3DBaseline
+from spur_mpm.v2.models.pretrained_backbones import DEFAULT_DINO_MODEL, DEFAULT_SRDTRANS_CKPT
+from spur_mpm.v2.models.r5_func_pretrained import R5PretrainedControlNet, R5PretrainedFullNet
 
 __all__ = ["build_v2_model", "count_parameters", "AVAILABLE_MODELS"]
 
@@ -17,6 +19,8 @@ AVAILABLE_MODELS = (
     "ad_recon_func",
     "unet3d_l1",
     "iris_static",
+    "r5_pretrained_control",
+    "r5_pretrained_full",
 )
 
 
@@ -77,5 +81,34 @@ def build_v2_model(cfg: dict[str, Any]) -> nn.Module:
         if axes != "TYX":
             raise ValueError("iris_static is a TYX functional baseline.")
         return IRISStaticBaseline(base_channels=int(mcfg.get("base_channels", 32)))
+
+    if name in ("r5_pretrained_control", "r5_pretrained_full"):
+        if axes != "TYX":
+            raise ValueError(f"{name} is a TYX functional pretrained model (R5 T1/T2).")
+        shared_kwargs = dict(
+            srdtrans_ckpt=mcfg.get("srdtrans_ckpt", DEFAULT_SRDTRANS_CKPT),
+            srdtrans_img_time=int(mcfg.get("srdtrans_img_time", 64)),
+            srdtrans_grad_checkpoint=bool(mcfg.get("srdtrans_grad_checkpoint", True)),
+            dino_model=str(mcfg.get("dino_model", DEFAULT_DINO_MODEL)),
+            dino_dim=int(mcfg.get("dino_dim", 32)),
+            baseline_window_radius=int(mcfg.get("baseline_window_radius", 18)),
+            bypass_channels=int(mcfg.get("bypass_channels", 32)),
+            head_channels=int(mcfg.get("head_channels", 32)),
+            pg_alpha=float(mcfg.get("pg_alpha", 0.01)),
+            pg_read_var=float(mcfg.get("pg_read_var", 1e-4)),
+            pg_learnable=bool(mcfg.get("pg_learnable", False)),
+            dropout=float(mcfg.get("dropout", 0.0)),
+        )
+        if name == "r5_pretrained_control":
+            return R5PretrainedControlNet(
+                **shared_kwargs,
+                dc_mode=str(mcfg.get("dc_mode", "none")),  # type: ignore[arg-type]
+            )
+        return R5PretrainedFullNet(
+            **shared_kwargs,
+            dc_mode=str(mcfg.get("dc_mode", "pg_soft")),  # type: ignore[arg-type]
+            anatomy_gate=bool(mcfg.get("anatomy_gate", True)),
+            anatomy_anat_dim=int(mcfg.get("anatomy_anat_dim", 8)),
+        )
 
     raise AssertionError("unreachable")
