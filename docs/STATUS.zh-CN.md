@@ -1,6 +1,6 @@
 # SPUR-MPM 项目进度与状态总览（中文）
 
-> **更新时间**：2026-12-17（Phase 1 CNR/R2 闭环、Phase 1 八页图册、Phase 2 Wave 1 全量 16/16 runs 训评与压力深析、全项目审阅手册均已落盘；待独立 R3 复审后决定是否启动 Wave 2）  
+> **更新时间**：2026-12-25（**R4 可靠性整改与分层升级全 7 项（R4-01…R4-07）已完成**：P0/P1 物理根因修复、固定权重严格输入复评、等预算采样条件因果对照、结构窗口注意力挑战（诚实负结果）、跨倍率单权重 PG-DC 训练与锁定评测、零训练自动胞体检测、计时基准；全量 149 项单测与 `run_phase0_check` 通过；**Wave 2 仍待复审批准**）  
 > **当前活动分支**：`spur-mpm-v2`（旧版 v1 `PUR-MPM` 冻结在 `3d82545`，只读零改动隔离）  
 > **全景审阅入口**：[交互网页版审阅手册](../reports/v2/review_dossier/index.html) ｜ [GitHub 阅读版](../reports/v2/review_dossier/README.zh-CN.md)
 
@@ -14,8 +14,9 @@
 | **v2 Phase 0：代码底座与四层隔离** | **VERIFIED (Gate 0 通过)** | `spur_mpm/v2/` 独立命名空间、AST 零 v1 导入、`runs_v2`/`cache_v2`/`data_v2` 全软链至 `/data2`、GPU 2 硬禁用、**100/100 单元测试通过** |
 | **v2 Phase 3 前置：物理散粒噪声标定** | **VERIFIED (R1-03 整改完结)** | 完成 `MPM-3P-SQH`（3 组多分辨率 3P 录像，补齐 `No-DC (9-Frame Prior)` 对照与 `SQH_M3_512` 非平稳漂移警示）、`FMD 2P`（4 子集）与 `Dryad 3P`（3 独立鼠分深度）标定，报告见 [phase3_shot_noise_calibration.md](../reports/v2/phase3_shot_noise_calibration.md)，2 张图见 `figures/v2/phase3_shot_noise/` |
 | **v2 Phase 1（静态结构 + CNR 闭环）** | **VERIFIED（含 R2 闭环与图册）** | Dryad 3P 全 3-Fold（[报告](../reports/v2/phase1_dryad_3p_results.md)）+ MiniVess 70 例全 5-Fold 专家 GT（[报告](../reports/v2/phase1_minivess_results.md)）+ 血管 CNR & Mondrian U-Calib 零重训闭环（[报告](../reports/v2/phase1_cnr_r2_closure.md)）+ 8 页 PPT/PDF 图册（[索引](../reports/v2/phase1_figure_atlas/README.md)） |
-| **v2 Phase 2 Wave 1（Neurofinder S1）** | **COMPLETE · 待 R3 独立复审** | 11 包只读数据 `data_v2/08_func_neurofinder/`；`cache_v2/neurofinder_npy` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy`，`runs_v2/phase2_neurofinder` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`。全部 **16/16 runs** 与 5 部测试片全长评估（17,325 帧 / 1,729 专家 ROI / 245 项评测，扫 1×/4×/6×/10×）已完结，见 [Wave 1 原始汇总](../reports/v2/phase2_neurofinder_results.md) 与 [深度分析与压力图表](../reports/v2/phase2_wave1_analysis_20261217/README.zh-CN.md) |
-| **v2 Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）** | **NOT STARTED（门控等待）** | 须待 R3 复审收口 ROI 物理域校准口径、低光方差头异常 NLL、等预算对比及 `03.00` 域偏移诊断后再决策启动 |
+| **v2 Phase 2 Wave 1（Neurofinder S1）** | **HISTORICAL（R4-01 审计发现 P0 缺陷，已被 R4-02 严格复评取代）** | 11 包只读数据 `data_v2/08_func_neurofinder/`；`cache_v2/neurofinder_npy` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/neurofinder_npy`，`runs_v2/phase2_neurofinder` → `/ssd2/wjb/SPUR_MPM_v2_ssd2/phase2_runs`。16/16 runs 与 5 部测试片全片评估（17,325 帧 / 1,729 专家 ROI / 245 项评测，扫 1×/4×/6×/10×）**仅作历史参考**，因 P0-1 观测-参考耦合、P0-4 峰幅自比、P1-1 归一化域/物理域口径分裂等缺陷，不再作为 R4 证据；见 [Wave 1 原始汇总](../reports/v2/phase2_neurofinder_results.md) 与 [深度分析与压力图表](../reports/v2/phase2_wave1_analysis_20261217/README.zh-CN.md)（文件头已标注 HISTORICAL） |
+| **v2 R4 可靠性整改与分层升级（R4-01…R4-07）** | **COMPLETE（2026-12-25 终审归档）** | 全部证据归档于 [`reports/v2/r4_20261223/`](../reports/v2/r4_20261223/)：最终归档报告 [r4_final_report.md](../reports/v2/r4_20261223/r4_final_report.md)（三面板主表 1 + 因果主表 2 + 计时表）、逐单位 CSV [r4_main_table1_per_unit.csv](../reports/v2/r4_20261223/r4_main_table1_per_unit.csv)、SHA-256 清单 [r4_final_manifest.json](../reports/v2/r4_20261223/r4_final_manifest.json)、跨光子专题 [r4_05_cross_photon.md](../reports/v2/r4_20261223/r4_05_cross_photon.md)、Gap 可行性 [DIADEM R4-06b](../reports/v2/r4_20261223/diadem_l1_axons_feasibility.md) / [DeepR-SXYZ R4-07](../reports/v2/r4_20261223/deepr_sxyz_feasibility.md)；4 张分层升级主图见 `reports/v2/r4_20261223/figures/`；审阅手册已增“R4 可靠性整改与分层升级专章” |
+| **v2 Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）** | **NOT STARTED（门控等待）** | R4 已收口 ROI 物理域校准口径、低光方差头 NLL 异常、等预算对比与 `03.00` 域偏移诊断；Wave 2 启动仍须复审批准 |
 
 ---
 
@@ -50,4 +51,46 @@
   - 原生 1× 五包均值：`AD-Recon-Func (PSIS ens3)` 事件 F1 `0.5414` 胜 `UNet3D (PSIS)` `0.4885`（`+0.0529`），消融功能损失后 F1 跌回 `0.4882`；但简单解析基线 `I0-PSIS` 事件 F1 `0.5423`、近邻相关偏移 `0.0357` 亦表现强劲，不可宣称神经网络全面击败解析基线。
   - 6× 合成低光压力测试：原生模型退化严重（nRMSE 飙升至 `2.93`，10× 达 `4.34`）；6× 专训后 `LP6 PG-DC` 在五包均值下取得最高事件 F1（`0.3720` vs `LP6 UNet 0.3133`）与最低近邻偏移（`0.1126` vs `No-DC 0.1834`），但波形 r 低于 `LP6 UNet`（`0.6386` vs `0.6849`），且仅看四包外室时 nRMSE 均值优势消失（`0.8019` vs `0.7708`）。
   - 明确负结果与风险告警：外室难域 `03.00`（海马 CA1 / GCaMP6f）显著退化（原生 r `0.6265`、6× PG r `0.2313` / F1 `0.2140`、归一化覆盖 `0.7375`）；`LP6 PG-DC` best 权重 NLL 异常约 `14,200`、`LP6 No-DC` 末步 NaN；ROI 校准与主功能指标存在归一化域/物理域口径分裂。
-- **下一步优先级**：将全部阶段成果与 [全景审阅手册](../reports/v2/review_dossier/index.html) 同步至 GitHub，开展独立 **R3 复审**，优先修整物理域校准、低光方差头数值稳定性与等预算对照，经批准后再决策是否启动 Wave 2。
+- **R4 复审已完成上述 4 项收口**（见下节）；Phase 2 的最新有效数字一律以 R4-02/R4-05 严格复评为准。
+
+---
+
+## 四、R4 可靠性整改与分层升级（R4-01…R4-07，2026-12-25 终审归档）
+
+> 全部证据在 [`reports/v2/r4_20261223/`](../reports/v2/r4_20261223/)；旧 Wave 1 口径与 `r4_06a_soma_detection_old_flawed.{json,md}` 已标历史/撤回。评分口径：功能 = 物理正荧光 ΔF/F（P20 F0 floor，±250 ms 事件匹配）；结构 = 专家 3D GT clDice/SkelF1；严格输入 = obs-only 归一化 + 盲估噪声（`blind_obs`）。
+
+### 1. R4-01 零训练根因修复与审计（[r4_01_audit.md](../reports/v2/r4_20261223/r4_01_audit.md)）
+- **P0-1 输入独立性**：`fit_movie_obs_norm` / `estimate_obs_noise_blind` 仅用观测像素，未观测像素扰动下 `norm_stats`、噪声参数与固定权重输出严格不变；三条噪声路径（simulator / calibrated / blind）显式分离并计数回退（22/22 盲估成功，fallback=0）。
+- **P0-2 分层 PICP 一致**：单一区间命中图精确加权还原全局；**P0-3 高斯选参**只在验证折；**P0-4 峰幅自比**恒等双峰 0.50 → 0.0 且 Event F1 不变。
+- **P1-2 数值稳定性**：PG-DC 暗区解析期望方差（不再 `clamp(mu,0)` 归零）、注意力聚合 FP32、bf16 AMP + 有效更新计数 + NaN 早停。旧 `LP6 PG-DC` NLL 14,200 根因 = 9.55% 暗观测像素（`var_p50=1e-6`，`w_obs≈0.984`）贡献 651,746；`LP6 No-DC` NaN 根因 = FP16 溢出（FP32/bf16 全有限）。旧权重不“洗白”，由 R4-05 重训验证。
+
+### 2. R4-02 固定权重严格输入复评（[r4_02_reeval.md](../reports/v2/r4_20261223/r4_02_reeval.md)）
+- 5 部测试片 [0,1600)、盲估 `blind_obs`、物理域 ΔF/F，105 行；**R4-05 门控（6× LP6 PG-DC 配对胜插值）PASS**（vs `I0_psis_st` +0.0246、4/5；vs `I0_gauss_psis` +0.0156、5/5）。P0-2/P0-3 闭环重算（[phase1_cnr_r2_closure_r4.md](../reports/v2/r4_20261223/phase1_cnr_r2_closure_r4.md)）：MiniVess `AD-ens3` 全局 PICP 0.8975 / FG 0.8500 / BG 0.9009；Dryad 0.8777 / 0.8038 / 0.8924。
+- **1× Event F1**：`I0_psis_st` 0.5366、`ad_recon_func s0` 0.5280、`I0_gauss_psis` 0.5090、`UNet3D-L1` 0.4788；**6×**：`lp6x_ad_recon_pg_dc` 0.3556 最高，`lp6x_unet` 0.3020，原生 AD 0.3288（nRMSE 11.31、Peak err 45.73 崩溃），`I0_psis_st` 0.3310 (nRMSE 2.20、Peak err 3.39)。诚实保留：1× 已知掩膜下普通插值仍最强。
+
+### 3. R4-03 采样条件因果对照（MiniVess fold-0，n=14 卷；[r4_03_minivess_b_fold0.md](../reports/v2/r4_20261223/r4_03_minivess_b_fold0.md)）
+- A `static ky=2,kz=2`（半 Z 层空）clDice 0.8299 / PSNR-miss 30.310；B `static ky=4,kz=1` 0.8660 / 30.948；C `staggered_yz ky=2,kz=2` 0.8681 / 31.020。
+- **B−A**：+0.0361 clDice (11/14)、+0.638 dB → 同预算下“行/层分配”是主要收益来源；**C−B**：+0.0021 (7/14)、+0.072 dB → **逐层覆盖后相位轮换近相等，不主张显著**（推翻 Wave 1 把交错相位当唯一主因的叙事）。
+
+### 4. R4-04 结构窗口注意力挑战（诚实负结果；[r4_04_minivess_fold0.md](../reports/v2/r4_20261223/r4_04_minivess_fold0.md)）
+- `AD_winattn`（局部 (4,8,8) 窗口注意力，855,681 参数，较旧 AD 少 4.35%）vs `AD_old`：ΔclDice +0.0001、ΔSkelF1 +0.0002、ΔPSNR −0.051 dB；仍低于 `UNet3D_C`（0.8681 / 0.6820 / 31.020）。Gate 1/2 双 FAIL → **止损不补第二种子**，保留简单 `AD-Recon-Struct`。
+
+### 5. R4-05 跨倍率单权重 PG-DC 训练与锁定评测（[r4_05_cross_photon.md](../reports/v2/r4_20261223/r4_05_cross_photon.md)）
+- 单一无条件 `ad_recon_func` PG-DC（734,025 参数），噪声分层 1×/4×/6×/10×，4000 有效更新，bf16 `amp_skipped_steps=0`，13.0 h，峰值显存 9171 MB；冻结联合验证指标选 `best.pt`（u=800，val_joint 0.5186，6× NLL −1.609）；旧 NLL 崩塌消失（last NLL −1.100，6× −1.726，无 NaN）。
+- **锁定评测 best.pt（blind_obs）**：1× Event F1 **0.5113** / r 0.8354 / nRMSE 0.5744 / Δr_near 0.0604 / Peak err 0.3884 / PICP 0.8818；6× **0.3640** / r 0.6096 / nRMSE 0.9229 / Δr_near 0.1221 / Peak err 0.5292 / PICP 0.8916 → **6× 为三组 R4-02 6× 基线中最高**（优于 `lp6x PG-DC` 0.3556、`I0_psis_st` 0.3310、`I0_gauss_psis` 0.3400，且 nRMSE/Peak err 大幅优于插值）。`last.pt`（u=4000）：1× 0.5215、6× 0.3596（r 0.6596 / nRMSE 0.8160 更优，F1 略低）。`calibrated_metadata` 对照：1× 0.4939（α 更高致轻度过平滑）、6× 0.3609。
+- **诚实边界**：已知专家掩膜 1× Event F1 仍比 `I0_psis_st` 低 0.015–0.025（0/5 配对胜），Δr_near/Peak err 亦差于插值；不宣称击败插值。**停机理由**：单权重已实现 1×/6× 同权重目标、噪声崩塌根因已修、FiLM 条件化违反严格输入口径且预期收益 < 噪声；不进行第二轮 FiLM 训练。g-blend 仅验证片开发诊断（g=0 为回退插值不计胜场），不参与任何选择。
+
+### 6. R4-06a 零训练自动胞体检测（[r4_06a_soma_detection.md](../reports/v2/r4_20261223/r4_06a_soma_detection.md)）+ R4-06b/R4-07 边界
+- 冻结检测器（`score_threshold=0.15, min_area=16, max_area=500, min_distance=8, neighborhood_radius=1, smoothing_sigma=0.3, background_sigma=1.0, corr_weight=0.25`；匹配 IoU≥0.2 / 质心≤6 px），仅 00.08 [0,1600) 稠密参照选参后冻结。
+- 5 部测试片等权均值：Dense 自比对象 F1 0.161 / 端到端 Auto-ROI Event F1 0.095（上限）| AD s0 0.062 / 0.022 | UNet 0.080 / 0.020 | `I0_static` 0.049 / 0.016 | `I0_psis_st` 0.024 / 0.007 | `I0_gauss_psis` 0.014 / 0.005 | LP6 PG-DC 0.042 / 0.012（已知专家 ROI 口径仍为 0.361–0.537）。
+- **`04.00`**：AD s0 匹配 **53/235** 个专家胞体（检出 501）；`I0_psis_st` 0 检出、`I0_gauss_psis` 0 检出、`I0_static` 5 检出 0 匹配 → 插值“已知掩膜高分”依赖外部专家掩膜；Dense 上限 113/235。**跨片域漂移**：`01.00`（Dense 2/345）、`03.00`（13/621）全方法都极低。
+- R4-06b DIADEM 轴突：官方包可达（HTTP 200，~72.4 MiB RAR）但下载限速阻塞且无坐标配准/轴突容差协议 → **未完成，声明显式收窄**（[diadem_l1_axons_feasibility.md](../reports/v2/r4_20261223/diadem_l1_axons_feasibility.md)）。R4-07 DeepR-SXYZ：第 4 档阻塞（仓库缺 XY 超分阶段、无权重/Release、`Model(-1)` 报错、Vimeo90K RGB 帧插值不可对齐物理协议）→ 仅相关工作与适用条件表（[deepr_sxyz_feasibility.md](../reports/v2/r4_20261223/deepr_sxyz_feasibility.md)）。
+
+### 7. 推理计时基准（[r4_stage_timing.json](../reports/v2/r4_20261223/r4_stage_timing.json)）
+- 同设备（共享 RTX A6000，GPU 1）、`--repeats 1` 单发、one-tile 预热、排除 IO/绘图/指标；结构体 = mv08；功能片段 = 02.01 前 512 帧。结构：`AD_old` 3.86 s / 5405 MB、`AD_winattn` 4.21 s / 5406 MB、`UNet3D_C` 2.99 s / 3750 MB；功能 CPU 解析：`I0_psis_st@1x` 6.96 s、`I0_gauss_psis@1x` 7.17 s（6× 6.60/6.87 s）；功能网络：`UNet3D` 45.1 s / 2117 MB / 11.4 fps；`AD-Recon s0` 92.7 s / 9761 MB / 5.5 fps；`R4-05 mixed PG-DC` 91.4 s / 9761 MB / 5.6 fps（网络+DC 与光子倍率无关，仅在 1× 计一次）。
+- **三面板主表 1 摘要**：结构 `AD-Recon-Struct ens3` clDice 0.8659 / SkelF1 0.6496 / Missing PSNR 28.908 / 70 卷 5 折（`UNet3D staggered` 0.8683 / 28.777）；胞体/功能见上。完整数字、逐单位 CSV 与配对差以 [r4_final_report.md](../reports/v2/r4_20261223/r4_final_report.md) 为准。
+
+### 8. 质量门与复现
+- `pytest spur_mpm/v2/tests` **149 passed**（11.05 s，含 R4 新增 37 项）；`python3 -m spur_mpm.v2.scripts.run_phase0_check` EXIT=0（静态隔离 0 旧导入、三软链正常、参数预算达标、GPU 2 禁用在列）；旧 `PUR-MPM@3d82545` 只读零改动；R4 权重/缓存全部在 `/ssd2/wjb/SPUR_MPM_v2_ssd2/`，`/ssd1` 无大新增。
+- 归档图：`reports/v2/r4_20261223/figures/r4_02_risk_coverage.png`、`r4_03_minivess_abc_topology.png`、`r4_05_cross_photon_overview.png`、`r4_06a_auto_vs_known_roi_event_f1.png`；绘图脚本 `plot_r4_02_figures.py`、`plot_r4_05_overview.py`、`plot_r4_06a_figures.py`、`dump_r4_06a_overlay_04_00.py`（纯 CPU 读已落盘 JSON/NPZ）。
+- **下一步**：待独立复审审阅 R4 归档后，决定是否启动 Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）；R4-05 单权重之外暂不追加训练。

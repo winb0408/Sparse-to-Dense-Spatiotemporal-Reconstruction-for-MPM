@@ -774,7 +774,7 @@
     <div class="brand">
       <span class="brand-tag">SPUR-MPM v2 · 审阅手册</span>
       <h1>多光子稀疏重建全景审阅</h1>
-      <p>面向结构与功能协同保真 · 截至 2026-12-18（分支 <code>spur-mpm-v2</code>）</p>
+      <p>面向结构与功能协同保真 · 截至 2026-12-25（分支 <code>spur-mpm-v2</code> · R4 终审归档）</p>
     </div>
 
     <div>
@@ -785,8 +785,9 @@
         <li><a href="#goals"><span class="toc-num">02</span>核心目标与路线图</a></li>
         <li><a href="#architecture"><span class="toc-num">03</span>方法架构与四大创新</a></li>
         <li><a href="#verification"><span class="toc-num">04</span>功能验证流程与指标词典</a></li>
-        <li><a href="#figures"><span class="toc-num">05</span>全项目 21 张图表通俗解析</a></li>
-        <li><a href="#conclusions"><span class="toc-num">06</span>阶段总账、研究意义与复审</a></li>
+        <li><a href="#figures"><span class="toc-num">05</span>全项目 25 张图表通俗解析</a></li>
+        <li><a href="#r4"><span class="toc-num">06</span>R4 可靠性整改与分层升级专章</a></li>
+        <li><a href="#conclusions"><span class="toc-num">07</span>阶段总账、研究意义与复审</a></li>
       </ul>
     </div>
 
@@ -802,49 +803,49 @@
     <header class="hero" id="overview">
       <div class="hero-eyebrow">
         <span class="pill pill-teal">Phase 0/1/3 已完结</span>
-        <span class="pill pill-teal">Phase 2 Wave 1 已完结（16/16 runs）</span>
-        <span class="pill pill-warn">待独立 R3 复审 · Wave 2 尚未启动</span>
+        <span class="pill pill-teal">Phase 2 R4 可靠性整改与分层升级（R4-01…R4-07）已终审归档 · 2026-12-25</span>
+        <span class="pill pill-warn">Wave 1 旧口径仅作 HISTORICAL 参考 · 待复审决定 Wave 2</span>
       </div>
       <h2>SPUR-MPM v2：面向结构与功能协同保真的稀疏多光子显微重建</h2>
       <p class="hero-lead">
-        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 Wave 1 跨实验室动态神经元钙成像与低光子压力测试</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>21 张核心图表</strong>给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析，同时正面回答<strong>“简单插值能否保结构和功能、本研究真正不可替代的科学意义在哪里”</strong>。
+        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 跨实验室动态神经元钙成像与低光子压力测试 → R4 可靠性整改、等预算因果对照、跨倍率单权重与自动胞体端到端审计</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>25 张核心图表</strong>（含 R4 新增 4 张）给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析，同时正面回答<strong>“简单插值能否保结构和功能、本研究真正不可替代的科学意义在哪里”</strong>。
       </p>
 
       <div class="kpi-strip">
         <div class="kpi">
           <div class="kpi-label">Phase 1 · 静态血管结构</div>
           <div class="kpi-val">80 例独立动物</div>
-          <div class="kpi-sub">Dryad 3P（3 鼠 10 卷）+ MiniVess 专家 3D GT（70 卷 5 折）+ CNR 零重训闭环</div>
+          <div class="kpi-sub">Dryad 3P（3 鼠 10 卷）+ MiniVess 专家 3D GT（70 卷 5 折）+ CNR 零重训闭环；R4-03 采样因果归因（n=14）</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Phase 3 · 探测器物理标定</div>
           <div class="kpi-val">3 套真实成像</div>
-          <div class="kpi-sub">MPM-3P-SQH 超低光子 + FMD 2P 多 SNR + Dryad 3P 分深度散粒噪声律</div>
+          <div class="kpi-sub">MPM-3P-SQH 超低光子 + FMD 2P 多 SNR + Dryad 3P 分深度散粒噪声律；R4-02 固定权重重算保留 <code>No-DC &gt; PG-DC &gt; Hard-DC</code> 注记</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Phase 2 Wave 1 · 动态钙成像</div>
-          <div class="kpi-val">16 Runs · 245 评测</div>
-          <div class="kpi-sub">Neurofinder S1 跨实验室 5 部测试片（17,325 帧 / 1,729 专家 ROI），扫 1×–10× 低光子</div>
+          <div class="kpi-label">Phase 2 · R4 严格复评与升级</div>
+          <div class="kpi-val">7 项整改 · 4 张新图</div>
+          <div class="kpi-sub">固定权重严格输入复评（105 行）、R4-05 单权重 1×/6×、R4-06a 零训练自动胞体、15 臂计时基准；Wave 1 旧口径已标 HISTORICAL</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">工程隔离与代码基线</div>
-          <div class="kpi-val">100 / 100 通过</div>
-          <div class="kpi-sub">旧版 <code>PUR-MPM</code> 100% 冻结零改动；GPU 2 全程硬禁用；v2 轻量化 0.73–0.89M 参数</div>
+          <div class="kpi-val">149 / 149 通过</div>
+          <div class="kpi-sub">旧版 <code>PUR-MPM</code> 100% 冻结零改动；GPU 2 全程硬禁用；<code>run_phase0_check</code> EXIT 0；v2 轻量化 0.73–0.89M 参数</div>
         </div>
       </div>
 
       <div class="callout" style="margin-top:20px;">
-        <div class="callout-title">30 秒核心定性结论（不夸大、不藏短板）</div>
+        <div class="callout-title">30 秒核心定性结论（R4 终审版，不夸大、不藏短板）</div>
         <p>
-          <strong>已稳健证实的收益：</strong>（1）<strong>等 25% 预算下，交错三维采样（Staggered-YZ）</strong>在静态 3D 脑血管上全面超越传统静态跳行（MiniVess +0.80 dB、骨架召回 +5.9 pp；Dryad 3P +0.20 dB）；（2）<strong>泊松–高斯软一致性（PG-DC）</strong>在真实超低光子 3P 上将 Hard-DC 造成的扫描行条纹削减 49–60%；（3）<strong>功能保真损失</strong>在 Neurofinder 钙成像上相对常规 UNet 明显保护了钙瞬态事件检出（原生 1× F1 +0.053，6× 低光压力下 PG-DC 相对 UNet F1 +0.059）；（4）<strong>不确定性排序（U-Calib）</strong>能有效识别结构与功能的高误差风险区。<br />
-          <strong>必须诚实保留的边界与负结果：</strong>（1）在静态血管上，<code>AD-Recon-Struct</code> 单模型精度与 <code>UNet3D-L1</code> 接近（Dryad 几乎持平、MiniVess 小幅领先），直接加 <code>soft-clDice</code> 拓扑损失反而损害保真并已止损淘汰；（2）在原生 1× Neurofinder 上，<strong>简单时空插值 <code>I0-PSIS</code> 依然非常强</strong>（F1 与主方法相当且近邻相关偏移更小），不能宣称神经网络已全面击败所有解析基线；（3）<strong>跨实验室泛化与校准尚未完全过关</strong>——海马 GCaMP6f 外室录像 <code>03.00</code> 退化显著，6× 低光下 <code>LP6 PG-DC</code> 对高亮单峰仍有约 24% 削峰且方差头 NLL 异常偏高，Phase 1 前景覆盖与 Phase 2 归一化域/物理域校准口径仍需在 <strong>R3 独立复审</strong> 中优先修复，<strong>切忌未经复审直接启动 Wave 2</strong>。
+          <strong>已稳健证实的收益（R4 严格口径）：</strong>（1）<strong>三维采样条件因果（R4-03）</strong>：MiniVess fold-0 同 25% 预算下，行/层分配（<code>static ky=4,kz=1</code> − <code>ky=2,kz=2</code>）带来 clDice <strong>+0.0361</strong>（11/14）、Missing PSNR <strong>+0.638 dB</strong>；逐层覆盖后相位轮换仅 +0.0021（7/14，不主张显著）；（2）<strong>跨倍率单权重 PG-DC 钙重建（R4-05）</strong>：一个无条件权重（best.pt u=800，<code>blind_obs</code>）同时覆盖 1×/4×/6×/10×，6× Event F1 <strong>0.3640</strong> 为全部 6× 基线最高（<code>lp6x PG-DC</code> 0.3556、<code>I0_gauss_psis</code> 0.3400、<code>I0_psis_st</code> 0.3310），nRMSE 0.9229 / Peak err 0.5292 远优于插值，旧 Wave 1 低光 NLL 崩塌与 NaN 已消除；（3）<strong>无专家掩膜端到端自动胞体检测（R4-06a）</strong>：<code>04.00</code> 上 AD s0 匹配 <strong>53/235</strong> 个专家胞体（检出 501），三种插值 0 检出/0 匹配（<code>I0_static</code> 5 检出 0 匹配）；（4）<strong>U-Calib 物理域覆盖口径收口（R4-01/R4-02）</strong>：Lancet 分层 PICP 精确还原，MiniVess <code>AD-ens3</code> 全局 PICP 0.8975 / FG 0.8500 / BG 0.9009，Dryad 0.8777 / 0.8038 / 0.8924。<br />
+          <strong>必须诚实保留的边界与负结果：</strong>（1）<strong>1× 已知专家掩膜下普通 PSIS 插值仍最强</strong>（<code>I0_psis_st</code> 0.5366 vs R4-05 best 0.5113 / AD s0 0.5280），且 R4-05 1× Δr_near 0.0604 / Peak err 0.3884 差于插值的 0.0374 / 0.2597——<strong>不能宣称网络击败插值</strong>；（2）<strong>R4-04 窗口注意力双门槛 FAIL</strong>（相对旧 AD clDice +0.0001、PSNR −0.051 dB），已止损不补第二种子；（3）<strong>自动胞体检测跨片域漂移</strong>：端到端 Auto-ROI Event F1 最高 0.022（Dense 上限也仅 0.095），<code>01.00</code>/<code>03.00</code> 全方法几乎全漏，检测器只在 <code>00.08</code> 上冻结；（4）<code>03.00</code> 跨实验室难域仍退化（R4-05 best 1× F1 0.4304 / 6× 0.2491）；<code>LP6 PG-DC</code> 于 <code>00.08</code> 验证片 6× g-blend 弱于高斯插值（单验证片局限，未调参）；（5）<strong>R4-06b DIADEM 未完成</strong>（下载受限 + 无配准/容差协议），<strong>R4-07 DeepR-SXYZ 第 4 档阻塞</strong>（仓库缺 XY 超分阶段、无权重、协议不可对齐）——只作边界声明，不填数值；（6）旧 Phase 2 Wave 1 含 P0/P1 缺陷口径结果已标 <strong>HISTORICAL</strong>，不再引用；<strong>Wave 2 仍待复审批准，尚未启动</strong>。
         </p>
       </div>
 
       <div class="card" style="margin-top:18px; border-color: var(--accent-border); background: #fcfefd;">
         <h5 style="margin-top:0; font-size:15.5px; color: var(--accent);">审阅核心三问直答：当前说明了什么？简单插值能保结构和功能吗？研究意义在哪？</h5>
         <p style="margin-bottom:12px;">
-          一句话清醒定位：<strong>简单插值（<code>I0</code>）绝对保不住三维微血管结构，也保不住低光子（4×–10× / 真 3P 超暗态）下的神经元钙功能；但它确实在“1× 高信噪比 + 大胞体 + 已知专家 ROI 掩码”的舒适区里表现很强——这既反向证实了我们创新 1（PSIS 交错采样）的含金量，也精准划出了神经网络不可替代的物理主战场。</strong>
+          一句话清醒定位（R4 严格口径）：<strong>简单插值（<code>I0</code>）绝对保不住三维微血管结构，也保不住低光子（4×–10× / 真 3P 超暗态）下的神经元钙功能；它在“1× 高信噪比 + 大胞体 + 已知专家 ROI 掩码”的舒适区依然很强——但一旦去掉专家掩膜、让自动胞体检测端到端运行，插值重建在 <code>04.00</code> 上 0 检出（R4-06a），而 AD-Recon 仍匹配 53/235。这既反向证实了 PSIS 交错采样的信息价值，也精准划出了神经网络不可替代的物理主战场。</strong>
         </p>
         <div class="table-wrap" style="margin-bottom:14px;">
           <table>
@@ -852,24 +853,29 @@
               <tr>
                 <th style="width:20%;">应用场景</th>
                 <th style="width:16%;">简单插值能否保住？</th>
-                <th style="width:64%;">实测核心证据与物理机理（对应下方图表）</th>
+                <th style="width:64%;">实测核心证据与物理机理（R4 严格口径，对应下方图表）</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>静态 3D 微血管</strong><br/>（Phase 1）</td>
+                <td><strong>静态 3D 微血管</strong><br/>（Phase 1 + R4-03）</td>
                 <td><span class="pill pill-neg">明确不能</span></td>
-                <td>MiniVess 70 卷专家 GT 上 <code>I0</code> 仅 26.6–27.1 dB、锐度 HF-GC 0.23–0.25、骨架 F1 0.53–0.56、连通断裂 Δβ₀ 高达 <strong>687–1117</strong>；我们的交错神经重建达 <strong>28.91 dB / HF-GC 0.446 / clDice 0.868</strong>，断裂减少 4–5 倍（199–218）。Dryad 3P 上 <code>I0</code> 锐度亦不足神经网络一半（详见 <code>P1-03 / P1-06</code>）。</td>
+                <td>MiniVess 70 卷专家 GT 上 <code>I0</code> 仅 26.6–27.1 dB、锐度 HF-GC 0.23–0.25、骨架 F1 0.53–0.56、连通断裂 Δβ₀ 高达 <strong>687–1117</strong>；交错神经重建达 <strong>28.91 dB / HF-GC 0.446 / clDice 0.868</strong>，断裂减少 4–5 倍（199–218）。R4-03 进一步量化：主要收益来自行/层分配（B−A clDice +0.0361 / PSNR +0.638 dB），而不是相位轮换本身（C−B +0.0021 / +0.072 dB，近相等）。</td>
               </tr>
               <tr>
-                <td><strong>原生 1× 大胞体钙信号</strong><br/>（Phase 2, <i>k</i><sub>y</sub>=4）</td>
+                <td><strong>原生 1× 大胞体钙信号</strong><br/>（R4-02 严格复评, <i>k</i><sub>y</sub>=4）</td>
                 <td><span class="pill pill-warn">舒适区很强<br/>但图像锐度落后</span></td>
-                <td><code>I0-PSIS</code> 在 1× 下 Event F1（0.5423）追平 AD-Recon（0.5414），原因有二：① 它吃到了<strong>我们创新 1（PSIS 交错）的红利</strong>（相对传统静态插值 <code>I0_static</code>，r 从 0.780→0.830、nRMSE 0.862→0.571、峰误差 0.558→0.295、近邻偏移 0.110→0.036）；② 胞体大（65–205 px），在已知专家框内求平均天然掩盖了缺行。即便如此，1× 空间锐度 <code>I0-PSIS</code> 仍落差 31%（HF-GC 0.376 vs 0.494），详见 <code>P2-02 / P2-10</code>。</td>
+                <td><code>I0_psis_st</code> 1× Event F1 <strong>0.5366</strong> / r 0.8324 / nRMSE 0.5657 / Peak err 0.2597，高于 R4-05 best 0.5113 与 AD s0 0.5280；原因：吃到 PSIS 交错红利 + 大胞体（每帧跨 3–5 条扫线）在专家框内求平均抹平缺行。1× 空间锐度 <code>I0-PSIS</code> 仍落后 31%（HF-GC 0.376 vs 0.494）。</td>
               </tr>
               <tr>
-                <td><strong>低光子功能（4×–10×）与真 3P 超暗态</strong><br/>（Phase 2 &amp; 3）</td>
+                <td><strong>去掉专家掩膜的端到端自动胞体</strong><br/>（R4-06a 零训练检测）</td>
+                <td><span class="pill pill-neg">崩塌</span></td>
+                <td>冻结检测器（仅 <code>00.08</code> 选参）在 <code>04.00</code> 上：AD s0 匹配 <strong>53/235</strong>（检出 501）；<code>I0_psis_st</code> 0 检出、<code>I0_gauss_psis</code> 0 检出、<code>I0_static</code> 5 检出 0 匹配。5 部测试片等权均值对象 F1：AD s0 0.062、UNet 0.080、<code>I0_static</code> 0.049、<code>I0_psis_st</code> 0.024、<code>I0_gauss_psis</code> 0.014（Dense 上限 0.161）；端到端 Auto-ROI Event F1 最高 0.022（Dense 上限 0.095）。</td>
+              </tr>
+              <tr>
+                <td><strong>低光子功能（4×–10×）与真 3P 超暗态</strong><br/>（R4-02 / R4-05 / Phase 3）</td>
                 <td><span class="pill pill-neg">彻底崩盘</span></td>
-                <td>一旦降低激光剂量或进入偏暗神经元：<code>I0_static</code> 6×/10× 误差爆表（nRMSE &gt;3×10⁵）；<code>I0_psis_st</code> 散粒畸变致 6×/10× nRMSE 飙至 2.07/3.13、峰误差 2.33/6.54、近邻串扰 0.221/0.262；真 3P 超暗态 <code>I0</code> 仅 12.2/9.2/2.5 dB（落后 PG-DC 3.3–6.0 dB）；且插值<strong>零不确定性审计能力</strong>（详见 <code>P3-01 / P2-09 / P2-11</code>）。</td>
+                <td>6× 下 <code>I0_static</code> nRMSE 爆至 3.2×10⁵、<code>I0_psis_st</code> nRMSE 2.20 / Peak err 3.39 / Δr_near 0.234、<code>I0_gauss_psis</code> nRMSE 1.77 / Peak err 2.10；R4-05 单权重 6× Event F1 <strong>0.3640</strong> / nRMSE 0.9229 / Δr_near 0.1221 / Peak err 0.5292；真 3P 超暗态 <code>I0</code> 仅 12.2/9.2/2.5 dB（落后 PG-DC 3.3–6.0 dB）；且插值<strong>零不确定性审计能力</strong>。</td>
               </tr>
             </tbody>
           </table>
@@ -878,18 +884,18 @@
           <div class="card" style="margin:0; background:#ffffff;">
             <h5 style="margin-top:0; font-size:14px; color:var(--accent);">当前已站稳的 4 条硬核研究意义</h5>
             <ul style="margin:6px 0 0; padding-left:18px; font-size:13.5px;">
-              <li><strong>免硬件改造的采集物理革新（Staggered-YZ / PSIS）</strong>：同 25% 扫描时间只改行相位，就同时抬高静态血管与动态钙信号的物理信息上限。</li>
-              <li><strong>首次定量揭示“常规深度网为何毁功能”（<i>F</i>₀ 基线塌陷机理）</strong>：标准 L1 UNet 虽然 PSNR 和尺度不变 Pearson r 很漂亮，却将偏暗神经元基线 <i>F</i>₀ 压塌至趋近 0（0.062 → 0.018 / 0.002），致下游 Δ<i>F</i>/<i>F</i> 爆表与 Event F1 暴跌；我们的解耦锚定 + 功能损失 + PG-DC 精准对症。</li>
-              <li><strong>攻克多光子成像真实痛点——低光子极限区</strong>：高速防光毒、深脑 3P 必然工作在暗光子区；此处插值与常规 UNet 双双崩塌，PG-DC 守住了生理 Δ<i>F</i>/<i>F</i> 尺度、事件检出与反串扰。</li>
-              <li><strong>风险可审计的不确定性（U-Calib）与诚实边界</strong>：给出 8×8 块高相关（ρ=0.78–0.81）与优于平凡基线的 FG-AURC，并诚实标定深层 600–900 µm 与 03.00 CA1 的不可靠边界。</li>
+              <li><strong>免硬件改造的采集物理革新（Staggered-YZ / PSIS）</strong>：同 25% 扫描时间只改行相位与层分配，就同时抬高静态血管与动态钙信号的物理信息上限；R4-03 给出可归因的增益拆解（行/层分配为主，相位轮换不显著）。</li>
+              <li><strong>首次定量揭示“常规深度网为何毁功能”（<i>F</i>₀ 基线塌陷机理）</strong>：标准 L1 UNet 虽然 PSNR 和尺度不变 Pearson r 很漂亮，却将偏暗神经元基线 <i>F</i>₀ 压塌至趋近 0（0.062 → 0.018 / 0.002），致下游 Δ<i>F</i>/<i>F</i> 爆表与 Event F1 暴跌；我们的解剖基线锚定 + 功能损失 + PG-DC 精准对症。</li>
+              <li><strong>攻克多光子成像真实痛点——低光子极限区</strong>：高速防光毒、深脑 3P 必然工作在暗光子区；R4-05 一个无条件权重贯通 1×/4×/6×/10×，6× 下 Event F1、nRMSE、Peak err、Δr_near、PICP 同时优于插值与旧 6× 专训臂。</li>
+              <li><strong>风险可审计的不确定性（U-Calib）与诚实边界</strong>：给出 8×8 块高相关（ρ=0.78–0.81）与优于平凡基线的 FG-AURC；R4-01 P0-2 修复后分层 PICP 精确还原（MiniVess <code>ens3</code> 全局 0.8975 / FG 0.8500 / BG 0.9009），并诚实标定 <code>03.00</code>、自动胞体跨片漂移与 <code>01.00/03.00</code> 不可靠边界。</li>
             </ul>
           </div>
           <div class="card" style="margin:0; background:#fffaf2; border-color:var(--warn-border);">
-            <h5 style="margin-top:0; font-size:14px; color:var(--warn);">必须清醒面对与升级的 3 条短板</h5>
+            <h5 style="margin-top:0; font-size:14px; color:var(--warn);">R4 后仍必须清醒面对与升级的 3 条高杠杆方向</h5>
             <ul style="margin:6px 0 0; padding-left:18px; font-size:13.5px;">
-              <li><strong>1× 与 6× 模型割裂 + 6× 高亮削峰</strong>：目前原生模型怕低光、LP6 模型放回 1× 过平滑且 6× 对高亮单峰仍有 ~24% 削峰（详见 <code>P2-11</code>）→ 后续需做<strong>多信噪比统一噪声条件训练 + <i>F</i>₀ 无偏与瞬态保峰约束</strong>。</li>
-              <li><strong>走出 <i>k</i><sub>y</sub>=4 大胞体舒适区</strong>：已知专家大框掩盖了插值空间失真 → 后续通过 <strong><i>k</i><sub>y</sub>=8 极限稀疏（Wave 2）</strong>、<strong>无专家框自动细胞分割检出</strong>或细树突棘数据，彻底拉开空间–功能联合优势。</li>
-              <li><strong>收口 R3 校准与方差头硬伤</strong>：将 Phase 2 ROI 校准对齐回物理正荧光域，修复 LP6 方差头 NLL 异常与 No-DC 末步 NaN。</li>
+              <li><strong>1× 已知掩膜下网络仍略逊插值</strong>（0.5113 vs 0.5366，Δr_near 0.0604 vs 0.0374）→ 通过<strong>无专家掩膜自动胞体联动 + 更强的时间保真约束</strong>缩小差距；不宣称击败插值。</li>
+              <li><strong>自动胞体检测跨片域漂移</strong>：检测器只在 <code>00.08</code> 冻结，<code>01.00</code>/<code>03.00</code> 全方法几乎全漏、端到端 Auto-ROI Event F1 最高仅 0.022 → 需跨实验室无监督域自适应或更大数据。</li>
+              <li><strong>Wave 2（<i>k</i><sub>y</sub> ∈ {2, 8} + 3-Fold LOLO）仍待复审批准</strong>：在决定启动前先由独立复审审阅 R4 归档与新边界；R4-06b/R4-07 明确未完成/阻塞，不填数值。</li>
             </ul>
           </div>
         </div>
@@ -1002,7 +1008,7 @@
             <tr>
               <th>阶段</th>
               <th>验证数据集与零泄漏协议</th>
-              <th>当前状态（2026-12-17）</th>
+              <th>当前状态（2026-12-25）</th>
               <th>核心使命</th>
             </tr>
           </thead>
@@ -1010,7 +1016,7 @@
             <tr>
               <td><strong>Phase 0</strong><br/>工程底座</td>
               <td>四层目录隔离 + AST 零 v1 导入 + GPU 2 硬禁用</td>
-              <td><span class="pill pill-teal">已通过（100/100 单测）</span></td>
+              <td><span class="pill pill-teal">已通过（149/149 单测）</span></td>
               <td>杜绝代码污染、学习率步数错位、数据泄漏与轴向混用。</td>
             </tr>
             <tr>
@@ -1026,16 +1032,22 @@
               <td>检验交错采样、拓扑保真、结构 CNR 与像素/前景不确定性校准。</td>
             </tr>
             <tr>
-              <td><strong>Phase 2 Wave 1</strong><br/>动态功能主基准</td>
+              <td><strong>Phase 2 Wave 1</strong><br/>动态功能旧口径</td>
               <td>Neurofinder S1 跨实验室（Svoboda 3 鼠训 → 1 鼠验/校 → 同室新鼠 + 3 外室 4 鼠测）</td>
-              <td><span class="pill pill-teal">16/16 训评完结</span><br/><span class="pill pill-warn">待 R3 独立复审</span></td>
-              <td>检验原生 1× 与 4×/6×/10× 低光压力下的 ΔF/F、事件 F1、反串扰与 ROI 覆盖。</td>
+              <td><span class="pill pill-neutral">HISTORICAL（R4-01 审计发现 P0 缺陷，已被 R4-02 严格复评取代）</span></td>
+              <td>旧口径仅作历史参考：P0-1 观测-参考耦合、P0-4 峰幅自比、P1-1 归一化域/物理域口径分裂，不再作为 R4 证据。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 2 R4</strong><br/>可靠性整改与分层升级</td>
+              <td>R4-01 审计修复 + R4-02 固定权重严格复评（105 行）+ R4-03 采样因果（n=14）+ R4-04 窗口注意力挑战 + R4-05 单权重训练评测 + R4-06a 零训练自动胞体 + 计时基准</td>
+              <td><span class="pill pill-teal">COMPLETE（2026-12-25 终审归档）</span></td>
+              <td>修复 P0/P1 根因、等预算因果对照、跨倍率单权重 PG-DC、自动胞体端到端审计与诚实边界声明。</td>
             </tr>
             <tr>
               <td><strong>Phase 2 Wave 2</strong><br/>扩展相图与 LOLO</td>
               <td>稀疏率扫描 <i>k</i><sub>y</sub> ∈ {2, 8} + 3-Fold 留一实验室 LOLO（12 runs）</td>
-              <td><span class="pill pill-neutral">未启动（需 R3 批准）</span></td>
-              <td>修复 R3 复审发现的口径与方差头隐患后再决定是否执行。</td>
+              <td><span class="pill pill-neutral">NOT STARTED（门控等待复审批准）</span></td>
+              <td>R4 已收口物理域校准口径、低光方差头 NLL 异常、等预算对比与 <code>03.00</code> 域偏移诊断；Wave 2 启动仍须复审批准。</td>
             </tr>
           </tbody>
         </table>
@@ -1273,9 +1285,9 @@
 
           <!-- Branch: Calibration caveat -->
           <rect x="352" y="168" width="680" height="62" rx="10" fill="#fffbf5" stroke="#ecc89b" stroke-dasharray="5,3" />
-          <text x="368" y="191" font-size="12" font-weight="700" fill="#a65208">独立支路 · ROI 区间覆盖审计（口径差异预警）</text>
-          <text x="368" y="212" font-size="11.5" fill="#4e5d6c">在 00.08 后段 [1700:3336] 拟合 Split-Conformal 分位数，测测试片 ROI×时间点经验覆盖率（PICP@90%）与 AURC。</text>
-          <text x="368" y="226" font-size="11" fill="#a62626">注意：当前 ROI 校准是在归一化域直接算 ΔF/F，与主功能指标的物理正荧光域不统一，且方差传播为启发式近似（R3 待修）。</text>
+          <text x="368" y="191" font-size="12" font-weight="700" fill="#a65208">独立支路 · ROI 区间覆盖审计（R4-01 P1-1/P1-3 已对齐物理域）</text>
+          <text x="368" y="212" font-size="11.5" fill="#4e5d6c">R4 起 ROI 校准与主功能共用物理正荧光域提取（非负截断 + P20 F0 + 下限），逐片按 (arm, factor) 在验证段拟合 Split-Conformal 分位数。</text>
+          <text x="368" y="226" font-size="11" fill="#a62626">真实评测口径：R4 起主评测取各测试片 [0,1600) 等权 5 片；旧 Wave 1 全长 17,325 帧口径已标 HISTORICAL；严格输入为 obs-only 归一化 + 盲估噪声（blind_obs）。</text>
 
           <!-- Connectors -->
           <line x1="162" y1="79" x2="177" y2="79" stroke="#0f6b6e" stroke-width="1.8" marker-end="url(#arr2)" />
@@ -1286,7 +1298,7 @@
           <line x1="429" y1="140" x2="429" y2="165" stroke="#a65208" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr-warn)" />
         </svg>
         <div class="diagram-caption">
-          <strong>图 S2 · Neurofinder 神经功能验证 6 步流程与口径边界。</strong>主评估在全长 17,325 帧与全部 1,729 个专家 ROI 上执行，所有汇总表默认采用“<strong>5 部录像等权平均</strong>”，并在敏感性图里单列“仅 4 部外室均值”。
+          <strong>图 S2 · Neurofinder 神经功能验证 6 步流程与口径边界。</strong>R4 主评估取 5 部测试录像各 [0,1600)（等权 5 片，严格 <code>blind_obs</code> 输入，物理正荧光域 ΔF/F）；旧 Wave 1 全长 17,325 帧 / 1,729 专家 ROI 口径仅作 HISTORICAL 参考；所有汇总表默认采用“<strong>5 部录像等权平均</strong>”，并单列逐片差异。
         </div>
       </div>
 
@@ -1319,22 +1331,23 @@
       </div>
     </section>
 
-    <!-- Section 5: All 21 Figures -->
+    <!-- Section 5: All 25 Figures -->
     <section class="chapter" id="figures">
       <div class="chapter-head">
         <span class="chapter-idx">05</span>
-        <h3>全项目 21 张核心图表逐张通俗解析</h3>
+        <h3>全项目 25 张核心图表逐张通俗解析</h3>
       </div>
       <p>
-        点击任意图表可<strong>全屏放大细看</strong>（支持键盘 <code>←</code> / <code>→</code> 翻图、<code>Esc</code> 关闭）；顶部按钮可按阶段筛选。所有说明均严格核对原图画面与对应 JSON/MD 报告。
+        点击任意图表可<strong>全屏放大细看</strong>（支持键盘 <code>←</code> / <code>→</code> 翻图、<code>Esc</code> 关闭）；顶部按钮可按阶段筛选。所有说明均严格核对原图画面与对应 JSON/MD 报告。<strong>Phase 2 Wave 1 旧口径主图（P2-01…P2-11）已标注 HISTORICAL</strong>，R4 严格复评与分层升级的 4 张新图（R4-01…R4-04）见 <code>Phase 2 · R4</code> 分组。
       </p>
 
       <div class="filter-bar" role="tablist" aria-label="按实验阶段筛选图表">
-        <button class="filter-btn active" data-filter="all">全部核心图（21）</button>
+        <button class="filter-btn active" data-filter="all">全部核心图（25）</button>
         <button class="filter-btn" data-filter="phase1">Phase 1 · 静态血管（8）</button>
         <button class="filter-btn" data-filter="phase3">Phase 3 · 物理标定（2）</button>
-        <button class="filter-btn" data-filter="phase2-main">Phase 2 · 功能主图（4）</button>
-        <button class="filter-btn" data-filter="phase2-stress">Phase 2 · 压力、波形与机制深析（7）</button>
+        <button class="filter-btn" data-filter="phase2-main">Phase 2 Wave 1 · 主图 HISTORICAL（4）</button>
+        <button class="filter-btn" data-filter="phase2-stress">Phase 2 Wave 1 · 压力与机制 HISTORICAL（7）</button>
+        <button class="filter-btn" data-filter="r4">Phase 2 · R4 整改与升级（4）</button>
         <span class="filter-hint">提示：点击图片可全屏放大</span>
       </div>
 
@@ -1763,10 +1776,10 @@
         </div>
       </article>
 
-      <!-- GROUP 3: PHASE 2 MAIN -->
+      <!-- GROUP 3: PHASE 2 MAIN (HISTORICAL) -->
       <div class="fig-group-banner" data-group="phase2-main">
-        <span>Phase 2 Wave 1 · Neurofinder 跨实验室动态功能钙成像（4 张正式主图）</span>
-        <span class="sub">16/16 runs 全长评估 · 5 部测试录像 17,325 帧 / 1,729 专家 ROI</span>
+        <span>Phase 2 Wave 1 · Neurofinder 跨实验室动态功能钙成像（4 张主图 · HISTORICAL：旧 P0/P1 缺陷口径，已被 R4-02 严格复评取代）</span>
+        <span class="sub">16/16 runs 全长评估 · 5 部测试录像 17,325 帧 / 1,729 专家 ROI · 仅作历史参考</span>
       </div>
 
       <!-- P2-01 -->
@@ -1938,10 +1951,10 @@
         </div>
       </article>
 
-      <!-- GROUP 4: PHASE 2 DEEP PRESSURE, WAVEFORM & MECHANISM ANALYSIS -->
+      <!-- GROUP 4: PHASE 2 DEEP PRESSURE, WAVEFORM & MECHANISM ANALYSIS (HISTORICAL) -->
       <div class="fig-group-banner" data-group="phase2-stress">
-        <span>Phase 2 Wave 1 · 压力测试、跨实验室与单细胞波形机制深析（7 张高可读性中文图）</span>
-        <span class="sub">1×–10× 插值 vs 神经全景 · 全长 8,000 帧 + 4 ROI 爆发放大 · 高亮 vs 偏暗神经元机制拆解</span>
+        <span>Phase 2 Wave 1 · 压力测试、跨实验室与单细胞波形机制深析（7 张中文图 · HISTORICAL：旧口径，R4 严格数字以 R4-02/R4-05 为准）</span>
+        <span class="sub">1×–10× 插值 vs 神经全景 · 全长 8,000 帧 + 4 ROI 爆发放大 · 高亮 vs 偏暗神经元机制拆解 · 仅作历史参考</span>
       </div>
 
       <!-- P2-05 -->
@@ -2230,16 +2243,354 @@
           <a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">查看完整机制与压力分析</a>
         </div>
       </article>
+
+      <!-- GROUP 5: R4 RELIABILITY RECTIFICATION & LAYERED UPGRADE -->
+      <div class="fig-group-banner" data-group="r4">
+        <span>Phase 2 R4 · 可靠性整改与分层升级（R4-01…R4-07，2026-12-25 终审归档 · 4 张新图）</span>
+        <span class="sub">物理域 ROI 覆盖 · 采样因果拓扑 · 跨光子单权重总览 · 零训练自动胞体端到端审计</span>
+      </div>
+
+      <!-- R4-01 -->
+      <article class="fig-card" data-group="r4" data-title="R4-01 · R4-02 物理正荧光域 ROI 风险–覆盖曲线与 PICP@90%">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R4-01 · R4-02 REEVAL · RISK / COVERAGE</span>
+            <h4>物理正荧光域 ROI 区间覆盖与风险–覆盖曲线：取代旧归一化域口径</h4>
+          </div>
+          <span class="pill pill-teal">P1-1/P1-3 口径收口</span>
+          <span class="pill pill-warn">R4 严格复评</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r4_20261223/figures/r4_02_risk_coverage.png" alt="R4-02 物理域 ROI 风险覆盖图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            R4-01 审计发现旧 Wave 1 的 ROI 校准与主功能指标存在“归一化域 vs 物理正荧光域”口径分裂（P1-1/P1-3）。R4-02 固定权重严格复评后，ROI 区间与主功能共用物理域提取（非负截断 + P20 F0 + 下限），左图给出逐 arm 风险–覆盖曲线，右图给出 ROI PICP@90%。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            左图横轴为按不确定性剔除高风险 ROI 后的保留覆盖率，纵轴为选择性风险（MSE），曲线越低说明不确定性排序越能优先剔掉坏 ROI；右图柱为各神经臂在 5 部测试片等权平均的 ROI PICP@90%，虚线 0.90 为名义覆盖线。<code>I0</code> 解析臂不输出区间，故不在柱图中。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            R4-05 best（<code>blind_obs</code>）ROI PICP@90：1× <strong>0.8818</strong>、6× <strong>0.8916</strong>，均贴近 0.90；R4-02 基线中 <code>ad_recon_func s0</code> 1× 0.8596（halfW 0.2428）、<code>lp6x PG-DC</code> 6× 0.8680（halfW 0.6242）；<code>lp6x_unet</code> 6× 仅 0.6811（halfW 0.2593，过窄欠覆盖）。P0-2/P0-3 闭环重算的 Phase 1 覆盖：MiniVess <code>AD-ens3</code> 全局 0.8975 / FG 0.8500 / BG 0.9009，Dryad 0.8777 / 0.8038 / 0.8924。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">重点对比看哪里？</div>
+            看右图 6× 柱：<code>lp6x_unet</code> 明显低于 0.90 线，而 6× 专训的 <code>lp6x PG-DC</code> 与 R4-05 <code>blind_obs</code> 维持在 0.87–0.89；同时对照左图风险曲线，确认高覆盖下风险下降不是靠“超宽区间”刷出来的。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            本图为 R4-02 固定权重严格输入复评结果（5 片 [0,1600)，<code>blind_obs</code>），不包含旧 Wave 1 的全长 17,325 帧口径（已标 HISTORICAL）；<code>calibrated_metadata</code> 仅作噪声估计敏感性对照，不替代主协议。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r4_20261223/figures/r4_02_risk_coverage.png</code></span>
+          <a href="../r4_20261223/r4_02_reeval.md">查看 R4-02 复评报告</a>
+        </div>
+      </article>
+
+      <!-- R4-02 -->
+      <article class="fig-card" data-group="r4" data-title="R4-02 · R4-03 MiniVess A/B/C 采样因果拓扑四联图">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R4-02 · R4-03 MINIVESS · CAUSAL A/B/C</span>
+            <h4>MiniVess 采样条件因果对照（A/B/C）：行/层分配为主，相位轮换近相等</h4>
+          </div>
+          <span class="pill pill-teal">B−A clDice +0.0361（11/14） / +0.638 dB</span>
+          <span class="pill pill-warn">C−B 近相等，不主张显著</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r4_20261223/figures/r4_03_minivess_abc_topology.png" alt="R4-03 MiniVess A/B/C 采样因果拓扑四联图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            在 MiniVess fold-0（n=14 卷）同 25% 预算、同 <code>UNet3D-L1</code> 架构下，只变采样几何：A = <code>static ky=2,kz=2</code>（固定相位 + 层分配，半数 Z 层为空）、B = <code>static ky=4,kz=1</code>（固定相位、逐层覆盖）、C = <code>staggered_yz ky=2,kz=2</code>（相位轮换）。四联图取 mv08 同一切层，最右 Dense 为专家 3D GT 参照。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            三个臂与 Dense 共享同一色标；红色像素 = FP（多检/串到空白处），青色像素 = FN（漏检细血管），左下 50 µm 标尺；每面板带同一位置的局部放大 inset，方便看同一条毛细血管是否连续。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            A clDice 0.8299 / SkelF1 0.6320 / PSNR-miss 30.310；B 0.8660 / 0.6755 / 30.948；C 0.8681 / 0.6820 / 31.020。<strong>B−A：+0.0361 clDice（11/14）、+0.0435 SkelF1、+0.638 dB</strong>（同预算下行/层分配是主要收益来源）；<strong>C−B：+0.0021（7/14）、+0.0065、+0.072 dB</strong>（逐层覆盖后相位轮换近相等）；C−A：+0.0382（12/14）、+0.711 dB。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">重点对比看哪里？</div>
+            看 B 与 A 的 inset：A 的空层在细分支处造成断裂（青/红成对出现），B 与 C 的血管连续性明显更完整且两者肉眼接近；这修正了此前把“交错相位本身”当作唯一主因的叙事，把功劳归到<strong>逐层覆盖的行/层分配</strong>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            仅 MiniVess fold-0 单折 14 卷，C−B 差异 7/14 胜场在 n=14 下不具统计显著性，报告明确“不主张显著”；这是因果归因的诚实边界，不把 0.0021 包装成正结果。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r4_20261223/figures/r4_03_minivess_abc_topology.png</code></span>
+          <a href="../r4_20261223/r4_03_minivess_b_fold0.md">查看 R4-03 报告</a>
+        </div>
+      </article>
+
+      <!-- R4-03 -->
+      <article class="fig-card" data-group="r4" data-title="R4-03 · R4-05 跨光子单权重总览（1×/6× 六指标 + 02.01/03.00 伪彩帧与单细胞轨迹）">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R4-03 · R4-05 CROSS-PHOTON OVERVIEW</span>
+            <h4>跨光子单权重 PG-DC 总览：6× 全面领先插值，1× 已知掩膜下仍略逊 <code>I0_psis_st</code></h4>
+          </div>
+          <span class="pill pill-teal">6× Event F1 0.3640 最高</span>
+          <span class="pill pill-warn">1× 0.5113 &lt; 0.5366（诚实保留）</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r4_20261223/figures/r4_05_cross_photon_overview.png" alt="R4-05 跨光子总览图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            上半部分把 R4-05 单权重（<code>r4_05_mixed_ad_recon_pg_dc</code>，best.pt u=800 与 last.pt u=4000）放到 1× 与 6× 两行、六项指标（Event F1、r、nRMSE、Δr_near、Peak err、PICP）中，与 R4-02 固定权重严格复评的基线（<code>I0_psis_st</code>、<code>I0_gauss_psis</code>、<code>ad_recon_func s0</code>、<code>lp6x PG-DC</code>）并排；下半部分给出 <code>02.01</code> 与 <code>03.00</code> 在 6× 下的伪彩帧及真实单细胞物理 ΔF/F 轨迹。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            每个小柱图对应一个指标 × 一个光子倍率（上排 1×、下排 6×），横轴为 6 个 arm；PICP 只对有区间输出的神经臂有意义。下方帧图从左到右为 R4-05 best / R4-05 last / <code>I0_psis_st</code> / Dense 参考，轨迹图分别取亮细胞与暗细胞两个 ROI（物理荧光与 ΔF/F，滚动 5 帧平滑）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            6× Event F1：R4-05 best <strong>0.3640</strong>（last 0.3596）&gt; <code>lp6x PG-DC</code> 0.3556 &gt; <code>I0_gauss_psis</code> 0.3400 &gt; <code>I0_psis_st</code> 0.3310 &gt; AD s0 0.3288；6× nRMSE 0.9229 / Peak err 0.5292 远优于插值（1.77–2.20 / 2.10–3.39）。1× Event F1：R4-05 best <strong>0.5113</strong>（last 0.5215）仍低于 <code>I0_psis_st</code> 0.5366（Δ −0.0253，0/5 胜）；6× vs <code>I0_psis_st</code> Δ +0.0330（4/5 胜）。门控：6× LP6 PG-DC 配对胜插值 PASS（vs <code>I0_psis_st</code> +0.0246 / 4/5；vs <code>I0_gauss_psis</code> +0.0156 / 5/5）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">重点对比看哪里？</div>
+            看下排 6× 轨迹：<code>I0_psis_st</code> 散粒毛刺严重、暗细胞基线漂移，而 R4-05（best/last）与 Dense 参考的瞬态峰与基线更贴合；再看 <code>03.00</code>（海马 CA1 / GCaMP6f 外室难域）帧与轨迹，R4-05 6× 仍退化（F1 0.2491），如实呈现跨实验室边界。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            (1) 6× 是先在原始 ADU 域注入退化，再对每个 arm 做严格 obs-only 归一化与盲估噪声；(2) g-blend 仅在 <code>00.08</code> 验证片做开发诊断（g=0 为回退插值不计胜场），未进入锁定表；(3) <code>03.00</code> 不能作为“已解决”案例，它正是需要 Wave 2 LOLO 来量化的难域。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r4_20261223/figures/r4_05_cross_photon_overview.png</code></span>
+          <a href="../r4_20261223/r4_05_cross_photon.md">查看 R4-05 跨光子专题</a>
+        </div>
+      </article>
+
+      <!-- R4-04 -->
+      <article class="fig-card" data-group="r4" data-title="R4-04 · R4-06a 自动胞体检测 vs 已知专家 ROI 事件评分（含 04.00 峰值帧叠加）">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R4-04 · R4-06a AUTO-SOMA VS KNOWN-ROI</span>
+            <h4>零训练自动胞体检测 vs 已知专家 ROI：去掉专家掩膜后插值崩塌，AD s0 在 <code>04.00</code> 匹配 53/235</h4>
+          </div>
+          <span class="pill pill-teal">04.00：AD 53/235 vs 插值 0/235</span>
+          <span class="pill pill-neg">跨片域漂移 / 端到端 F1 ≤ 0.022</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r4_20261223/figures/r4_06a_auto_vs_known_roi_event_f1.png" alt="R4-06a 自动胞体检测与端到端事件评分对比图" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            在完全不使用专家 ROI 掩膜的前提下，用零训练冻结检测器（只在 <code>00.08</code> 稠密参照上选参后冻结）对 5 部测试录像重建视频做胞体检测与追踪，再把自动检出的 ROI 接到物理 ΔF/F 事件评分（端到端 Auto-ROI Event F1，分母为全部专家 GT 事件），并与“已知专家 ROI”口径并排对比；同时给出 <code>04.00</code> 峰值帧的叠加示意。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            A 槽：端到端 Auto-ROI vs 已知专家 ROI Event F1（5 片等权均值）；B 槽：对象检测 F1 / Recall / Precision 与 Auto-ROI 事件 P/R；C 槽：逐片匹配专家胞体数 / 总数（%）；D 槽：逐片 Auto-ROI Event F1（%）；E 槽：<code>04.00</code> 峰值帧伪彩叠加（青 + = 专家胞体质心，绿圈 = 匹配自动 ROI，红圈 = 未匹配自动 ROI）；F 槽：<code>04.00</code> 匹配数柱与诚实边界解读。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            5 片等权均值：对象 F1 Dense 0.161 / AD s0 0.062 / UNet 0.080 / <code>I0_static</code> 0.049 / <code>I0_psis_st</code> 0.024 / <code>I0_gauss_psis</code> 0.014；端到端 Auto-ROI Event F1 Dense 0.095（上限）/ AD s0 0.022 / UNet 0.020 / <code>I0_static</code> 0.016 / <code>I0_psis_st</code> 0.007 / <code>I0_gauss_psis</code> 0.005 / LP6 PG-DC 0.012。<code>04.00</code>：AD s0 匹配 <strong>53/235</strong>（检出 501），<code>I0_psis_st</code> 0 检出、<code>I0_gauss_psis</code> 0 检出、<code>I0_static</code> 5 检出 0 匹配，Dense 上限 113/235。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">重点对比看哪里？</div>
+            E2（AD s0）与 E3/E4（插值）对比：<code>04.00</code> 上 AD s0 的绿圈明显聚集在青 + 周围，而插值帧里几乎找不到任何自动 ROI；但 AD s0 仍有大量红圈落在帧边缘（39% 检出在 60 px 边框内、仅 6/53 TP 靠边），边框处没有专家 ROI，这些真胞体被计成 FP。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            端到端 Auto-ROI Event F1 整体很低（最高 0.022），<code>01.00</code>/<code>03.00</code> 全方法几乎全漏（Dense 自比也仅 2/345、13/621）——这是检测器只在 <code>00.08</code> 冻结造成的跨片域漂移，是真实局限而非可忽略项；专家 ROI 只标活跃细胞，未标注真实胞体计入 FP（Dense precision 0.291），对象 F1 低估了质量；R4-05 best.pt 不在本组 run 集合内。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r4_20261223/figures/r4_06a_auto_vs_known_roi_event_f1.png</code></span>
+          <a href="../r4_20261223/r4_06a_soma_detection.md">查看 R4-06a 报告</a>
+        </div>
+      </article>
     </section>
 
-    <!-- Section 6: Conclusions & Next Steps -->
-    <section class="chapter" id="conclusions">
+    <!-- Section 6: R4 Reliability Rectification & Layered Upgrade -->
+    <section class="chapter" id="r4">
       <div class="chapter-head">
         <span class="chapter-idx">06</span>
+        <h3>R4 可靠性整改与分层升级专章（R4-01…R4-07，2026-12-25 终审归档）</h3>
+      </div>
+
+      <p>
+        本节是 R4 的独立审阅入口。全部证据归档于 <code>reports/v2/r4_20261223/</code>：最终归档报告 <a href="../r4_20261223/r4_final_report.md">r4_final_report.md</a>（三面板主表 1 + 因果主表 2 + 计时表）、逐单位数据 <a href="../r4_20261223/r4_main_table1_per_unit.csv">r4_main_table1_per_unit.csv</a>、SHA-256 清单 <a href="../r4_20261223/r4_final_manifest.json">r4_final_manifest.json</a>、跨光子专题 <a href="../r4_20261223/r4_05_cross_photon.md">r4_05_cross_photon.md</a>。<strong>旧 Wave 1 报告与 <code>r4_06a_soma_detection_old_flawed.{json,md}</code> 已标 HISTORICAL/RETRACTED</strong>，不再作为 R4 证据。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:11%;">编号</th>
+              <th style="width:23%;">工作项</th>
+              <th style="width:42%;">最终结果 / 诚实结论</th>
+              <th style="width:24%;">归档入口</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>R4-01</strong></td>
+              <td>零训练根因修复与审计</td>
+              <td>P0-1 观测-参考耦合：<code>fit_movie_obs_norm</code> / <code>estimate_obs_noise_blind</code> 仅用观测像素，盲估 22/22 成功、fallback=0；P0-2 分层 PICP 由单一区间命中图精确加权还原；P0-3 高斯选参只在验证折；P0-4 峰幅自比恒等双峰 0.50 → 0.0 且 Event F1 不变；P1-2 暗区解析期望方差 + bf16 AMP（旧 LP6 NLL 14,200 根因 = 9.55% 暗像素贡献 651,746；旧 No-DC NaN = FP16 溢出）。</td>
+              <td><a href="../r4_20261223/r4_01_audit.md">r4_01_audit.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-02</strong></td>
+              <td>固定权重严格输入复评 + Phase 1 覆盖闭环重算</td>
+              <td>5 片 [0,1600) 等权、<code>blind_obs</code>、物理域 ΔF/F，105 行。1× Event F1：<code>I0_psis_st</code> 0.5366 &gt; AD s0 0.5280 &gt; <code>I0_gauss_psis</code> 0.5090 &gt; UNet 0.4788；6×：<code>lp6x PG-DC</code> 0.3556 最高。门控 6× LP6 PG-DC 配对胜插值 <strong>PASS</strong>（vs <code>I0_psis_st</code> +0.0246 / 4/5；vs <code>I0_gauss_psis</code> +0.0156 / 5/5）。P0-2/P0-3 闭环重算：MiniVess <code>AD-ens3</code> PICP 0.8975 / FG 0.8500 / BG 0.9009；Dryad 0.8777 / 0.8038 / 0.8924。</td>
+              <td><a href="../r4_20261223/r4_02_reeval.md">r4_02_reeval.md</a><br/><a href="../r4_20261223/phase1_cnr_r2_closure_r4.md">phase1_cnr_r2_closure_r4.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-03</strong></td>
+              <td>采样条件因果对照（MiniVess fold-0，n=14）</td>
+              <td>A <code>static ky=2,kz=2</code> clDice 0.8299 / SkelF1 0.6320 / PSNR-miss 30.310；B <code>static ky=4,kz=1</code> 0.8660 / 0.6755 / 30.948；C <code>staggered_yz ky=2,kz=2</code> 0.8681 / 0.6820 / 31.020。<strong>B−A</strong> +0.0361（11/14）、+0.638 dB；<strong>C−B</strong> +0.0021（7/14）、+0.072 dB（<strong>不主张显著</strong>）；C−A +0.0382（12/14）、+0.711 dB。</td>
+              <td><a href="../r4_20261223/r4_03_minivess_b_fold0.md">r4_03_minivess_b_fold0.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-04</strong></td>
+              <td>结构窗口注意力挑战（诚实负结果）</td>
+              <td><code>AD_winattn</code>（局部 (4,8,8) 窗口注意力，855,681 参数）vs <code>AD_old</code>（894,562）：ΔclDice +0.0001、ΔSkelF1 +0.0002、ΔPSNR −0.051 dB；仍低于 <code>UNet3D_C</code>（0.8681 / 0.6820 / 31.020）。Gate 1/2 双 FAIL → <strong>止损，不补第二种子</strong>，保留简单 <code>AD-Recon-Struct</code>。</td>
+              <td><a href="../r4_20261223/r4_04_minivess_fold0.md">r4_04_minivess_fold0.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-05</strong></td>
+              <td>跨倍率单权重 PG-DC 训练与锁定评测</td>
+              <td>单个无条件 <code>ad_recon_func</code> PG-DC（734,025 参数），混合 1×/4×/6×/10×，4000 有效更新，bf16 <code>amp_skipped_steps=0</code>，13.0 h，峰值显存 9171 MB；<code>best.pt</code> u=800（val_joint 0.5186）、<code>last.pt</code> u=4000。锁定 <code>blind_obs</code>：best 1× F1 0.5113 / r 0.8354 / nRMSE 0.5744 / Δr_near 0.0604 / Peak err 0.3884 / PICP 0.8818，6× <strong>0.3640</strong> / 0.6096 / 0.9229 / 0.1221 / 0.5292 / 0.8916；last 1× 0.5215、6× 0.3596（r 0.6596 / nRMSE 0.8160 更优）；<code>calibrated_metadata</code> best 1× 0.4939 / 6× 0.3609。旧 NLL 崩塌消失（last NLL −1.100，6× −1.726，无 NaN）。<strong>6× 为全部 6× 基线最高</strong>（<code>lp6x PG-DC</code> 0.3556、<code>I0_gauss_psis</code> 0.3400、<code>I0_psis_st</code> 0.3310）；<strong>1× 仍略低于 <code>I0_psis_st</code> 0.5366（−0.0253，0/5 胜），不宣称击败插值</strong>。</td>
+              <td><a href="../r4_20261223/r4_05_cross_photon.md">r4_05_cross_photon.md</a><br/><a href="../r4_20261223/r4_05_eval_blind.md">r4_05_eval_blind.md</a><br/><a href="../r4_20261223/r4_05_eval_blind_last.md">r4_05_eval_blind_last.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-06a</strong></td>
+              <td>零训练自动胞体检测 + 端到端评分</td>
+              <td>冻结检测器（<code>score_threshold=0.15, min_area=16, max_area=500, min_distance=8, neighborhood_radius=1, smoothing_sigma=0.3, background_sigma=1.0, corr_weight=0.25</code>；匹配 IoU≥0.2 / 质心≤6 px），仅 <code>00.08</code> [0,1600) 选参。<code>04.00</code>：AD s0 匹配 <strong>53/235</strong>（检出 501），三种插值 0 检出/0 匹配（<code>I0_static</code> 5 检出 0 匹配），Dense 上限 113/235。5 片等权均值：Dense 自比对象 F1 0.161 / 端到端 Auto-ROI Event F1 0.095（上限）；AD s0 0.062 / 0.022；UNet 0.080 / 0.020；<code>I0_static</code> 0.049 / 0.016；<code>I0_psis_st</code> 0.024 / 0.007；<code>I0_gauss_psis</code> 0.014 / 0.005；LP6 PG-DC 0.042 / 0.012。<strong>跨片域漂移</strong>：<code>01.00</code>（Dense 2/345）、<code>03.00</code>（13/621）全方法极低。</td>
+              <td><a href="../r4_20261223/r4_06a_soma_detection.md">r4_06a_soma_detection.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-06b</strong></td>
+              <td>DIADEM 皮层 L1 轴突可行性</td>
+              <td>官方包可达（HTTP 200，约 72.4 MiB RAR，<code>unrar</code> 可用）但下载受站点限速阻塞（60 s 超时未完成），且坐标配准与轴突物理容差协议尚未冻结 → <strong>未完成，声明显式收窄</strong>；3D 轴突形态/分叉/断裂评价不宣称完成。</td>
+              <td><a href="../r4_20261223/diadem_l1_axons_feasibility.md">diadem_l1_axons_feasibility.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>R4-07</strong></td>
+              <td>DeepR-SXYZ 代码库与协议审计</td>
+              <td>决策表<strong>第 4 档阻塞</strong>：公开仓库缺 XY 稀疏超分阶段、无 Release/权重、<code>Model(-1)</code> 报错、数据为 Vimeo90K RGB 帧插值，物理协议不可对齐 → 仅相关工作与适用条件表，<strong>不填任何数值</strong>。</td>
+              <td><a href="../r4_20261223/deepr_sxyz_feasibility.md">deepr_sxyz_feasibility.md</a></td>
+            </tr>
+            <tr>
+              <td><strong>计时</strong></td>
+              <td>推理计时与峰值显存基准（15 arms）</td>
+              <td>同设备（共享 RTX A6000，GPU 1）、<code>--repeats 1</code> 单发 + one-tile 预热，排除 IO/绘图/指标。结构体 mv08：<code>AD_old</code> 3.858 s / 5405 MB；<code>AD_winattn</code> 4.206 / 5406；<code>UNet3D_C</code> 2.993 / 3750。功能 02.01 前 512 帧：CPU 解析 <code>I0_psis_st@1x</code> 6.958 s、<code>I0_gauss_psis@1x</code> 7.169 s；网络 <code>UNet3D</code> 45.104 s / 2117 MB / 11.4 fps；<code>AD s0</code> 92.679 / 9761 / 5.5 fps；<code>R4-05 mixed PG-DC</code> 91.393 / 9761 / 5.6 fps（网络+DC 与光子倍率无关）。</td>
+              <td><a href="../r4_20261223/r4_stage_timing.json">r4_stage_timing.json</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout" style="margin-top:16px;">
+        <div class="callout-title">R4 最终要点（正结果与诚实边界并列）</div>
+        <p>
+          <strong>正结果：</strong>① R4-03 等预算因果归因（行/层分配为主：B−A clDice +0.0361、+0.638 dB；相位轮换 C−B +0.0021 不主张显著）；② R4-05 单权重 6× Event F1 0.3640 为全部 6× 基线最高，nRMSE 0.9229 / Peak err 0.5292 远优于插值，旧低光 NLL 崩塌与 NaN 消除；③ R4-06a 去掉专家掩膜后 <code>04.00</code> AD s0 匹配 53/235 vs 插值 0/235；④ R4-01/R4-02 物理域覆盖口径收口（MiniVess ens3 PICP 0.8975 / FG 0.8500 / BG 0.9009）。<br />
+          <strong>诚实边界：</strong>① 1× 已知掩膜下 <code>I0_psis_st</code> 0.5366 仍最高（R4-05 best 0.5113，0/5 胜）；② R4-04 窗口注意力双门槛 FAIL 已止损；③ 自动胞体跨片域漂移（端到端 Auto-ROI Event F1 ≤ 0.022，<code>01.00</code>/<code>03.00</code> 几乎全漏，检测器只在 <code>00.08</code> 冻结）；④ <code>03.00</code> 6× 仍退化（R4-05 best F1 0.2491）；⑤ <code>LP6 PG-DC</code> 于 <code>00.08</code> 6× g-blend 弱于高斯插值（单验证片诊断，未调参）；⑥ R4-06b 未完成、R4-07 阻塞，不填数值；⑦ R4-05 停机理由：单权重已实现 1×/6× 同权重、噪声崩塌根因已修、FiLM 条件化违反严格输入口径且预期收益 &lt; 噪声，不追加第二轮训练；⑧ Wave 2 仍待复审批准，尚未启动。
+        </p>
+      </div>
+
+      <h4>6.1 三面板主表 1 摘要（R4 最终归档）</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>面板</th>
+              <th>单位</th>
+              <th>锁定结果（摘要）</th>
+              <th>边界 / 负结果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>A · 血管结构</strong><br/>MiniVess 专家 3D GT</td>
+              <td>70 卷 5 折 OOF（R4-03/R4-04 为 fold-0 n=14）</td>
+              <td><code>AD-Recon-Struct ens3</code> clDice 0.8659 / SkelF1 0.6496 / Missing PSNR 28.908；<code>AD s0</code> 0.8643 / 0.6490 / 28.860；<code>UNet3D staggered</code> 0.8683 / 0.6578 / 28.777；<code>I0_staggered_yz</code> 0.8107 / 0.5574 / 27.112；<code>I0_static</code> 0.7948 / 0.5331 / 26.605。</td>
+              <td>R4-04 窗口注意力 FAIL；R4-03 C−B 近相等；<code>AD</code> 拓扑略低于 UNet 但 PSNR 更高。</td>
+            </tr>
+            <tr>
+              <td><strong>B · 神经元胞体</strong><br/>R4-06a 零训练自动检测</td>
+              <td>5 部测试录像等权（全量专家 GT 在分母）</td>
+              <td>见上图 <code>R4-04</code>：<code>04.00</code> AD s0 53/235 vs 插值 0/235；5 片均值端到端 Auto-ROI Event F1 最高 0.022（Dense 上限 0.095）。</td>
+              <td>跨片域漂移（<code>01.00</code>/<code>03.00</code> 全方法几乎全漏）；未标注真实胞体计 FP。</td>
+            </tr>
+            <tr>
+              <td><strong>C · 钙功能</strong><br/>Neurofinder S1 跨实验室</td>
+              <td>5 片 [0,1600) 等权，严格 <code>blind_obs</code>，物理域 ΔF/F</td>
+              <td>1× Event F1：<code>I0_psis_st</code> 0.5366、<code>ad s0</code> 0.5280、R4-05 best 0.5113、<code>I0_gauss_psis</code> 0.5090、UNet 0.4788；6×：R4-05 best <strong>0.3640</strong>、<code>lp6x PG-DC</code> 0.3556、<code>lp6x UNet</code> 0.3020、<code>I0_psis_st</code> 0.3310、<code>I0_gauss_psis</code> 0.3400、AD s0 0.3288（nRMSE 11.31 / Peak err 45.73 崩溃）。</td>
+              <td>1× 已知掩膜下不敌插值；<code>03.00</code> 6× 退化；<code>LP6 PG-DC</code> g-blend 仅单验证片诊断。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>6.2 因果主表 2（每行只变一个因素）</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>因果问题</th>
+              <th>对照 A vs B</th>
+              <th>主指标差（A−B）</th>
+              <th>胜场</th>
+              <th>结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Q1</strong> 交错相位 vs 固定相位</td>
+              <td>C <code>staggered_yz</code> vs B <code>static ky=4,kz=1</code></td>
+              <td>ΔclDice +0.0021；ΔPSNR +0.072 dB</td>
+              <td>7/14</td>
+              <td>逐层覆盖后相位轮换近零；主要收益来自行/层分配（B−A +0.0361 clDice / +0.638 dB，11/14）</td>
+            </tr>
+            <tr>
+              <td><strong>Q2</strong> 完整功能损失 vs 去功能损失</td>
+              <td><code>ad_recon_func s0</code> vs <code>no_funcloss</code></td>
+              <td>ΔEvent F1 +0.0484</td>
+              <td>5/5</td>
+              <td>功能损失项在 1× 护住事件 F1；但原生 1× 仍低于 <code>I0_psis_st</code> 0.5366，不宣称击败插值</td>
+            </tr>
+            <tr>
+              <td><strong>Q3</strong> 同噪声 Hard-DC vs PG-DC</td>
+              <td><code>lp6x PG-DC</code> vs <code>lp6x Hard-DC</code>（6×）</td>
+              <td>ΔEvent F1 +0.0123</td>
+              <td>3/5</td>
+              <td>6× 均值 PG 略高但仅 3/5 胜，属噪声范围内折中；同对比 1× 为 +0.0492（5/5）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13.5px; color:var(--ink-secondary);">
+        补充（非主表因果，如实记录）：SQH 真实静态低光 3P（R4-02 重算）在 6 组均满足 <code>No-DC（9 帧平均先验）&gt; PG-DC &gt; Hard-DC</code>；动态保真主战场由 Neurofinder 钙瞬变给出。R4-02 早停诊断：原生 AD <code>s0_last</code> − <code>s0_best</code> 1× +0.0084 / 6× −0.0085，因此 R4-05 采用冻结跨倍率联合验证指标选 <code>best.pt</code>。
+      </p>
+    </section>
+
+    <!-- Section 7: Conclusions & Next Steps -->
+    <section class="chapter" id="conclusions">
+      <div class="chapter-head">
+        <span class="chapter-idx">07</span>
         <h3>各阶段结论总账与下一步审阅建议</h3>
       </div>
 
-      <h4>6.1 跨阶段全景对照总表</h4>
+      <h4>7.1 跨阶段全景对照总表</h4>
       <div class="table-wrap">
         <table>
           <thead>
@@ -2258,63 +2609,70 @@
             <tr>
               <td><strong>Phase 3</strong><br/>物理散粒噪声</td>
               <td>真实多光子噪声高度符合泊松–高斯律（PTC R² 最高 0.9996）；仅靠 25% 稀疏行即可盲估 α（误差低至 0.27%）；PG-DC 砍掉 49–60% 扫描横纹并胜 Hard-DC +1.4~+2.9 dB。</td>
-              <td>静态平均靶标下 9 帧先验 No-DC 占额外光子优势；<code>SQH_M3_512</code> 存在非平稳漂移；无小鼠元数据。</td>
+              <td>静态平均靶标下 9 帧先验 No-DC 占额外光子优势（R4-02 重算保留 <code>No-DC &gt; PG-DC &gt; Hard-DC</code>）；<code>SQH_M3_512</code> 存在非平稳漂移；无小鼠元数据。</td>
             </tr>
             <tr>
               <td><strong>Phase 1</strong><br/>静态三维血管</td>
-              <td><strong>Staggered-YZ 交错采样</strong>在 25% 预算下跨双数据集一致领先静态跳行（MiniVess +0.80 dB / +5.9 pp 骨架召回，Dryad +0.20 dB）；<code>AD-Ens3</code> 在 MiniVess 达最高 PSNR（28.91 dB）与血管 CNR（中位 8.92）；前景不确定性排序（AURC）显著优于随机与亮度平凡基线。</td>
-              <td>Dryad 上 <code>AD-Recon</code> 与 <code>UNet3D-L1</code> 及三种 DC 几乎无精度差；<code>soft-clDice</code> 拓扑正则两次消融均未同时提升 clDice 与召回率并已淘汰；R2 前景 PICP（Dryad 79.5%、MiniVess 85.1%）未过 86% 门限。</td>
+              <td><strong>Staggered-YZ 交错采样</strong>在 25% 预算下跨双数据集一致领先静态跳行（MiniVess +0.80 dB / +5.9 pp 骨架召回，Dryad +0.20 dB）；<code>AD-Ens3</code> 在 MiniVess 达最高 PSNR 28.908 dB 与血管 CNR（中位 8.92）；前景不确定性排序（AURC）显著优于随机与亮度平凡基线；R4-02 闭环重算 PICP（MiniVess 全局 0.8975 / FG 0.8500 / BG 0.9009；Dryad 0.8777 / 0.8038 / 0.8924）。</td>
+              <td>Dryad 上 <code>AD-Recon</code> 与 <code>UNet3D-L1</code> 及三种 DC 几乎无精度差；<code>soft-clDice</code> 拓扑正则两次消融均未同时提升 clDice 与召回率并已淘汰；R4-04 窗口注意力双门槛 FAIL；R4-03 C−B 相位轮换近相等。</td>
             </tr>
             <tr>
-              <td><strong>Phase 2 Wave 1</strong><br/>动态钙成像</td>
-              <td><strong>功能保真损失</strong>相对 UNet 显著保护钙瞬态事件 F1（原生 +0.053，且消融后立刻跌回 0.488）；6× 低光专训大幅抑制 4×–10× 误差爆炸；6× 下 <code>LP6 PG-DC</code> 相对 UNet F1 稳定领先（4/5 包胜出）、相对 No-DC 显著压制近邻串扰（0.113 vs 0.183）。</td>
-              <td>原生 1× 下简单 <code>I0-PSIS</code> 插值 F1 持平且近邻偏移更低；外室难域 <code>03.00</code>（海马 GCaMP6f）严重退化；6× PG-DC 波形 r 低于 UNet 且四外室 nRMSE 优势消失；<code>LP6 PG</code> 方差头 NLL 异常高达 14,200、<code>LP6 No-DC</code> 末步 NaN；ROI 校准与主功能存在归一化/物理域口径分裂。</td>
+              <td><strong>Phase 2 Wave 1</strong><br/>动态钙成像（旧口径）<br/><span class="pill pill-neutral">HISTORICAL</span></td>
+              <td>已由 R4-02 严格复评取代：功能保真损失仍相对 UNet 保护事件 F1（R4-02 Q2 +0.0484，5/5）；6× 低光专训大幅抑制 4×–10× 误差爆炸；6× 下 <code>LP6 PG-DC</code> 相对 UNet F1 稳定领先。</td>
+              <td>旧口径含 P0-1 观测-参考耦合、P0-4 峰幅自比、P1-1 归一化/物理域口径分裂；旧 LP6 NLL 约 14,200、No-DC 末步 NaN，根因已在 R4-01 定位并由 R4-05 重训验证；旧数字不再作为 R4 证据。</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 2 R4</strong><br/>可靠性整改与分层升级<br/><span class="pill pill-teal">COMPLETE · 2026-12-25</span></td>
+              <td>R4-03 等预算因果归因（B−A clDice +0.0361 / +0.638 dB；C−B 近相等不主张显著）；R4-05 单权重 6× Event F1 <strong>0.3640</strong> 为全部 6× 基线最高，nRMSE 0.9229 / Peak err 0.5292，PICP 0.8916，旧低光 NLL 崩塌与 NaN 消除；R4-06a <code>04.00</code> AD s0 匹配 <strong>53/235</strong> vs 插值 0/235；R4-01/R4-02 物理域覆盖口径收口；15 臂计时基准。</td>
+              <td>1× 已知掩膜下 <code>I0_psis_st</code> 0.5366 仍最高（R4-05 best 0.5113，0/5 胜）；R4-04 FAIL 止损；自动胞体跨片域漂移（端到端 Auto-ROI Event F1 ≤ 0.022，Dense 上限 0.095）；<code>03.00</code> 6× 仍退化；<code>LP6 PG-DC</code> g-blend 仅单验证片诊断；R4-06b 未完成；R4-07 阻塞。</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h4>6.2 当前结果到底说明了什么？简单插值边界与本研究的四大硬核价值</h4>
+      <h4>7.2 当前结果到底说明了什么？简单插值边界与本研究的四大硬核价值</h4>
       <div class="callout">
-        <div class="callout-title">给审稿人与合作者的清醒定位（去伪存真版）</div>
+        <div class="callout-title">给审稿人与合作者的清醒定位（R4 终审版，去伪存真）</div>
         <p>
-          <strong>1. 简单插值绝非“全能解”：</strong>它在 3D 脑血管结构上彻底失败（MiniVess 连通断裂 4–5 倍、锐度腰斩），在 4×–10× 低光子钙成像与真机超低光子 3P 上全面崩盘（<code>I0 Static</code> 爆表、<code>I0 PSIS-ST</code> 散粒畸变与近邻串扰恶化 2–7 倍），且不具备任何不确定性风险告警能力。它在原生 1× Neurofinder 上显得很强，本质是吃到了<strong>我们创新 1（PSIS 交错采样）</strong>的红利叠加“已知专家大胞体框内像素平均”的宽松设定，即便如此空间锐度仍落后 31%。<br />
-          <strong>2. 本研究真正立得住的四大贡献：</strong>（①）硬件零改造的 <strong>Staggered-YZ / PSIS 交错采集范式</strong>；（②）首次定量揭示并针对性缓解常规深度 L1 网络的 <strong>“<i>F</i>₀ 基线塌陷 → Δ<i>F</i>/<i>F</i> 爆表与事件漏检”</strong>隐蔽失效机制（<code>P2-10 / P2-11</code>）；（③）在多光子高速低光毒/深层 3P 的真正瓶颈区（<strong>4×–10× 暗光子与真机超低光子 3P</strong>），<code>AD-Recon + PG-DC</code> 守住事件 F1、生理 Δ<i>F</i>/<i>F</i> 尺度、反串扰与去条纹；（④）提供可审计的不确定性排序（<code>U-Calib</code>）并诚实标定 600–900 µm 深层与 <code>03.00 CA1/GCaMP6f</code> 的不可靠边界。<br />
-          <strong>3. 从“立得住”迈向“硬核顶刊”的三项精准升级：</strong>（a）用<strong>多信噪比统一噪声条件训练 + <i>F</i>₀ 无偏/保峰约束</strong>打通 1× 与 6× 模型割裂并消除 6× 约 24% 高亮削峰；（b）补测 <strong><i>k</i><sub>y</sub>=8 极限稀疏（Wave 2）</strong>、<strong>无专家框自动细胞检出</strong>或细树突棘数据，走出 1× 大胞体插值舒适区；（c）完成下方 R3 复审中的物理域校准与低光方差头数值修复。
+          <strong>1. 简单插值绝非“全能解”：</strong>它在 3D 脑血管结构上彻底失败（MiniVess 连通断裂 4–5 倍、锐度腰斩），在 4×–10× 低光子钙成像与真机超低光子 3P 上全面崩盘（R4-02 严格口径 6× <code>I0_static</code> nRMSE 3.2×10⁵、<code>I0_psis_st</code> nRMSE 2.20 / Peak err 3.39），且不具备任何不确定性风险告警能力。它在原生 1× Neurofinder 已知专家掩膜下依然最强（<code>I0_psis_st</code> 0.5366），本质是吃到了<strong>PSIS 交错采样几何</strong>的红利叠加“已知专家大胞体框内像素平均”的宽松设定；一旦去掉专家掩膜做端到端自动胞体检测（R4-06a），<code>04.00</code> 插值 0 检出，而 AD s0 匹配 53/235。<br />
+          <strong>2. 本研究真正立得住的四大贡献：</strong>（①）硬件零改造的 <strong>Staggered-YZ / PSIS 交错采集范式</strong>，R4-03 给出可归因的增益拆解（行/层分配为主，相位轮换不显著）；（②）首次定量揭示并针对性缓解常规深度 L1 网络的 <strong>“<i>F</i>₀ 基线塌陷 → Δ<i>F</i>/<i>F</i> 爆表与事件漏检”</strong>隐蔽失效机制；（③）在多光子高速低光毒/深层 3P 的真正瓶颈区（<strong>4×–10× 暗光子与真机超低光子 3P</strong>），R4-05 单权重在 6× 全面领先插值与旧 6× 专训臂，守住事件 F1、生理 Δ<i>F</i>/<i>F</i> 尺度、反串扰与去条纹；（④）提供可审计的不确定性排序（<code>U-Calib</code>）并诚实标定 <code>03.00</code>、自动胞体跨片漂移与 <code>01.00/03.00</code> 不可靠边界。<br />
+          <strong>3. 从“立得住”迈向“硬核顶刊”的三项精准升级：</strong>（a）用<strong>无专家掩膜自动胞体联动 + 更强的时间保真约束</strong>缩小 1× 已知掩膜下与插值的差距；（b）补测 <strong><i>k</i><sub>y</sub>=8 极限稀疏（Wave 2）</strong>或细树突棘数据，并在启动前补跨实验室检测器域自适应；（c）由独立复审审阅 R4 归档后决定 Wave 2 资源与计划。
         </p>
       </div>
 
-      <h4>6.3 下一步推荐动作（先做独立 R3 复审与口径修整，暂不盲目启动 Wave 2）</h4>
+      <h4>7.3 下一步推荐动作（复审已审阅 R4 归档；Wave 2 仍须批准后才启动）</h4>
       <div class="callout callout-warn">
-        <div class="callout-title">R3 复审优先解决的 5 项高杠杆问题</div>
+        <div class="callout-title">R4 已完成收口项 vs 待复审决定项</div>
         <p>
-          1. <strong>统一 Phase 2 校准口径：</strong>把 ROI ΔF/F 不确定性校准迁回物理正荧光域，补齐置信带宽度诊断，避免“靠超宽区间拉高覆盖率”。<br />
-          2. <strong>排查低光方差头数值异常：</strong>定位 <code>LP6 PG-DC</code> best 权重 NLL 仍高达 14,200 及 <code>LP6 No-DC</code> 末步 NaN 的根因（如低光子方差下限截断与 NLL 梯度爆炸）。<br />
-          3. <strong>补齐等预算对比：</strong>明确主组 3 种子集成（<code>ens3</code>）与单种子消融之间的算力差，至少对关键对照补齐单种子对比或对称集成。<br />
-          4. <strong>直面 <code>03.00</code> 跨实验室/指示剂退化：</strong>在决定是否启动 Wave 2（LOLO 留一实验室与 <i>k</i><sub>y</sub> ∈ {2, 8}）前，先明确是否需要多倍率混合低光训练和针对快衰减指示剂（GCaMP6f）的基线窗口适配。<br />
-          5. <strong>收紧 Phase 1 + Phase 2 论文叙事主线：</strong>聚焦已硬核成立的科学贡献——“无预扫交错稀疏扫描 + 物理散粒噪声软一致性 + 面向瞬态保真的功能损失 + 可量化的风险排序与失败边界诊断”，以克制、诚实、可复现的风格撰写高水平顶刊初稿。
+          <strong>R4 已完成：</strong>① 统一 Phase 2 校准到物理正荧光域（R4-01 P1-1/P1-3；R4-02 风险覆盖图）；② 定位并消除低光方差头 NLL 异常与 NaN（R4-01 P1-2；R4-05 重训 <code>amp_skipped_steps=0</code>，last NLL −1.100 / 6× −1.726，<code>blind_obs</code> 1× 0.5113 / 6× 0.3640）；③ 等预算采样因果对照（R4-03）；④ 跨倍率单权重训练与锁定评测（R4-05）；⑤ <code>03.00</code> 域偏移诊断与诚实边界声明（R4-02 / R4-05）；⑥ 零训练自动胞体端到端审计（R4-06a）；⑦ 推理计时基准。<br />
+          <strong>仍待复审决定：</strong>1. 是否接受 R4-05 “1× 已知掩膜不宣称击败插值、6× 与自动胞体为不可替代主战场”的边界表述；2. 自动胞体跨片域漂移是否在 Wave 2 前补跨实验室检测器再训练/域自适应；3. R4-06b/R4-07 明确未完成/阻塞、不填数值的边界声明；4. Wave 2（<i>k</i><sub>y</sub> ∈ {2, 8} + 3-Fold LOLO，12 runs）的预算、GPU 排队与 <code>/ssd2</code> 存放方案。
         </p>
       </div>
 
-      <h4>6.4 相关原始报告与成品快捷入口</h4>
+      <h4>7.4 相关原始报告与成品快捷入口</h4>
       <div class="grid-2">
         <div class="card">
-          <h5>Phase 1 &amp; Phase 3 原始报告</h5>
+          <h5>R4 最终归档（2026-12-25）</h5>
+          <ul>
+            <li><a href="../r4_20261223/r4_final_report.md">R4 最终归档报告（主表 1 三面板 + 主表 2 + 计时表）</a></li>
+            <li><a href="../r4_20261223/r4_main_table1_per_unit.csv">主表 1 逐单位数据 CSV（118 行）</a></li>
+            <li><a href="../r4_20261223/r4_final_manifest.json">归档输入 SHA-256 清单（43 项）</a></li>
+            <li><a href="../r4_20261223/r4_05_cross_photon.md">R4-05 跨光子专题</a></li>
+            <li><a href="../r4_20261223/r4_06a_soma_detection.md">R4-06a 自动胞体检测报告</a></li>
+            <li><a href="../r4_20261223/diadem_l1_axons_feasibility.md">R4-06b DIADEM 可行性（未完成边界）</a></li>
+            <li><a href="../r4_20261223/deepr_sxyz_feasibility.md">R4-07 DeepR-SXYZ 审计（第 4 档阻塞）</a></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>Phase 1 / 3 / Wave 1 原始报告与状态文档</h5>
           <ul>
             <li><a href="../phase1_dryad_3p_results.md">Dryad 3P 全 3-Fold 评估报告</a></li>
             <li><a href="../phase1_minivess_results.md">MiniVess 70 例 5-Fold 专家 GT 报告</a></li>
             <li><a href="../phase1_cnr_r2_closure.md">Phase 1 血管 CNR &amp; Mondrian R2 闭环报告</a></li>
             <li><a href="../phase1_figure_atlas/README.md">Phase 1 8 页 PPT/PDF 图册与索引</a></li>
             <li><a href="../phase3_shot_noise_calibration.md">Phase 3 物理散粒噪声标定报告</a></li>
-          </ul>
-        </div>
-        <div class="card">
-          <h5>Phase 2 Wave 1 原始报告与数据表</h5>
-          <ul>
-            <li><a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">Phase 2 Wave 1 中文汇总、验证流程与压力测试分析</a></li>
-            <li><a href="../phase2_neurofinder_results.md">Phase 2 Wave 1 原始评估汇总（16/16 runs）</a></li>
-            <li><a href="../phase2_wave1_analysis_20261217/charts_and_tables/pressure_tables.md">1×/4×/6×/10× 完整压力测试数值表</a></li>
-            <li><a href="../phase2_wave1_analysis_20261217/aggregation_sensitivity/aggregation_sensitivity.md">五包总体 vs 四包外室敏感性对照表</a></li>
+            <li><a href="../phase2_wave1_analysis_20261217/README.zh-CN.md">Phase 2 Wave 1 中文汇总（HISTORICAL，旧口径）</a></li>
+            <li><a href="../phase2_neurofinder_results.md">Phase 2 Wave 1 原始评估汇总（HISTORICAL）</a></li>
             <li><a href="../../../docs/STATUS.zh-CN.md">项目全局状态与存储软链文档（STATUS.zh-CN.md）</a></li>
           </ul>
         </div>
