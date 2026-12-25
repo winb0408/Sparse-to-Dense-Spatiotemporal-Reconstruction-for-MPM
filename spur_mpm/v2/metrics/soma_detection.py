@@ -25,7 +25,7 @@ from skimage.feature import peak_local_max
 from skimage.measure import label, regionprops
 from skimage.segmentation import watershed
 
-__all__ = ["SomaDetectorParams", "detect_somas", "match_somas", "evaluate_detection"]
+__all__ = ["SomaDetectorParams", "score_map", "detect_regions", "detect_from_score", "detect_somas", "match_somas", "evaluate_detection"]
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,13 @@ class SomaDetectorParams:
     min_distance: int = 5
     neighborhood_radius: int = 1
     smoothing_sigma: float = 1.0
+    # R4-06a fix: local low-frequency background removal on the mean image.
+    # ``background_sigma <= 0`` disables it (legacy behaviour); the frozen R4-06a
+    # protocol grid-selects this value on the validation movie.
+    background_sigma: float = 0.0
+    # Weight of the local temporal-correlation map relative to the z-scored
+    # high-passed mean projection (grid-selectable on validation only).
+    corr_weight: float = 0.5
 
 
 def _corr_map(movie: np.ndarray, radius: int = 1) -> np.ndarray:
@@ -51,22 +58,38 @@ def _corr_map(movie: np.ndarray, radius: int = 1) -> np.ndarray:
     return (num / den).astype(np.float32)
 
 
-def detect_somas(movie: np.ndarray, params: SomaDetectorParams = SomaDetectorParams()) -> list[dict[str, Any]]:
-    """Return deterministic soma detections as list of dicts with bbox/area/centroid/mask."""
+def score_map(movie: np.ndarray, params: SomaDetectorParams = SomaDetectorParams()) -> np.ndarray:
+    """Reference-free detection score map ``z(highpass mean) + 0.5 * local corr``.
+
+    The mean projection is high-pass filtered with a Gaussian of
+    ``params.background_sigma`` pixels (when > 0) so a slowly varying neuropil
+    background is removed before z-scoring; without it, dim somata on bright
+    background regions never reach the threshold (R4-06a reviewer defect b).
+    """
     arr = np.asarray(movie, dtype=np.float32)
     if arr.ndim != 3:
         raise ValueError(f"Expected 3D (T,H,W) movie, got {arr.shape}")
     mu = arr.mean(axis=0).astype(np.float32)
-    mu_z = (mu - np.median(mu)) / max(float(np.percentile(mu, 99) - np.median(mu)), 1e-6)
+    if params.background_sigma and params.background_sigma > 0:
+        mu = mu - ndi.gaussian_filter(mu, sigma=float(params.background_sigma), mode="nearest")
+    span = float(np.percentile(mu, 99) - np.median(mu))
+    mu_z = (mu - np.median(mu)) / max(span, 1e-6)
     corr = _corr_map(arr, radius=params.neighborhood_radius)
-    score = mu_z + 0.5 * corr
-    score = ndi.gaussian_filter(score, sigma=params.smoothing_sigma, mode="nearest")
-    mask = score > params.score_threshold
+    score = mu_z + float(params.corr_weight) * corr
+    return ndi.gaussian_filter(score, sigma=params.smoothing_sigma, mode="nearest")
+
+
+def detect_regions(score: np.ndarray, mu: np.ndarray, params: SomaDetectorParams) -> list[dict[str, Any]]:
+    """Threshold + watershed on an already-computed score map; NO area filtering.
+
+    Split out so the validation grid can reuse one watershed pass across all
+    ``min_area``/``max_area`` values (only the region list is filtered cheaply).
+    """
+    mask = np.asarray(score, dtype=np.float32) > params.score_threshold
     mask = ndi.binary_fill_holes(mask)
     lab = label(mask)
     if lab.max() == 0:
         return []
-    # watershed split touching somata via distance-transform peaks
     dist = ndi.distance_transform_edt(mask)
     coords = peak_local_max(dist, min_distance=int(params.min_distance), labels=lab, exclude_border=False)
     markers = np.zeros(lab.shape, dtype=np.int32)
@@ -78,19 +101,30 @@ def detect_somas(movie: np.ndarray, params: SomaDetectorParams = SomaDetectorPar
         ws = lab
     out: list[dict[str, Any]] = []
     for reg in regionprops(ws, intensity_image=mu):
-        area = int(reg.area)
-        if area < int(params.min_area) or area > int(params.max_area):
-            continue
         cy, cx = reg.centroid
         out.append({
             "label": int(reg.label),
-            "area": area,
+            "area": int(reg.area),
             "centroid_yx": [float(cy), float(cx)],
             "bbox": [int(x) for x in reg.bbox],
             "mask": (ws[reg.slice] == reg.label),
         })
     out.sort(key=lambda r: (r["centroid_yx"][0], r["centroid_yx"][1]))
     return out
+
+
+def detect_from_score(score: np.ndarray, mu: np.ndarray, params: SomaDetectorParams) -> list[dict[str, Any]]:
+    """Threshold + watershed + area filter on an already-computed score map."""
+    regs = detect_regions(score, mu, params)
+    return [r for r in regs if int(params.min_area) <= int(r["area"]) <= int(params.max_area)]
+
+
+def detect_somas(movie: np.ndarray, params: SomaDetectorParams = SomaDetectorParams()) -> list[dict[str, Any]]:
+    """Return deterministic soma detections as list of dicts with bbox/area/centroid/mask."""
+    arr = np.asarray(movie, dtype=np.float32)
+    score = score_map(arr, params)
+    mu = arr.mean(axis=0).astype(np.float32)
+    return detect_from_score(score, mu, params)
 
 
 def match_somas(pred: list[dict[str, Any]], ref: list[dict[str, Any]], *, iou_threshold: float = 0.3,

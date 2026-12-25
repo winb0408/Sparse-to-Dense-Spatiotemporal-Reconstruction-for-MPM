@@ -287,6 +287,14 @@ def validate_v2(
     losses, psnr_full, psnr_miss, nll_vals = [], [], [], []
     func_corrs, func_pfids = [], []
     decomp: dict[str, list[float]] = {}
+    # R4-05: per-photon-factor validation breakdown (keyed by str(factor), e.g. "1.0", "6.0").
+    per_f: dict[str, dict[str, list[float]]] = {}
+
+    def _vf_bucket(key: str) -> dict[str, list[float]]:
+        return per_f.setdefault(
+            key,
+            {"loss": [], "psnr_full": [], "psnr_missing": [], "nll": [], "corr": [], "pfid": [], "decomp": {}},
+        )
 
     for bi, batch in enumerate(val_loader):
         if max_batches is not None and bi >= max_batches:
@@ -301,22 +309,50 @@ def validate_v2(
             func_corrs.append(fc)
             func_pfids.append(fp)
         losses.append(float(res["loss"].item()))
+        vf = batch.get("val_factor")
+        if torch.is_tensor(vf):
+            vf = vf.detach().cpu().numpy().tolist()
+        if not isinstance(vf, (list, tuple)):
+            vf = [vf] * int(out["mu"].shape[0])
 
         mu_np = out["mu"].detach().cpu().numpy()
         tgt_np = target.detach().cpu().numpy()
         msk_np = mask.detach().cpu().numpy() > 0.5
         var_np = np.maximum(out["var"].detach().cpu().numpy(), 1e-8)
+        # Per-sample functional metrics so a mixed-factor batch attributes each
+        # sample to its own factor bucket (identical to batch mean when B=1).
+        per_sample_func: list[tuple[float, float]] | None = None
+        if axes == "TYX" and per_f:
+            per_sample_func = [
+                _active_patch_func_metrics(out["mu"][i:i + 1], target[i:i + 1])
+                for i in range(mu_np.shape[0])
+            ]
 
         for i in range(mu_np.shape[0]):
-            psnr_full.append(psnr_np(mu_np[i, 0], tgt_np[i, 0], data_range=1.0))
+            pf = psnr_np(mu_np[i, 0], tgt_np[i, 0], data_range=1.0)
+            psnr_full.append(pf)
             miss = ~msk_np[i, 0]
+            pm = psnr_np(mu_np[i, 0], tgt_np[i, 0], mask=miss, data_range=1.0) if miss.any() else float("nan")
             if miss.any():
-                psnr_miss.append(psnr_np(mu_np[i, 0], tgt_np[i, 0], mask=miss, data_range=1.0))
+                psnr_miss.append(pm)
             sq = (mu_np[i, 0] - tgt_np[i, 0]) ** 2
-            nll_vals.append(float(np.mean(0.5 * (sq / var_np[i, 0] + np.log(2.0 * np.pi * var_np[i, 0])))))
+            nll_i = float(np.mean(0.5 * (sq / var_np[i, 0] + np.log(2.0 * np.pi * var_np[i, 0]))))
+            nll_vals.append(nll_i)
             d = _nll_decomposition(mu_np[i, 0], var_np[i, 0], tgt_np[i, 0], msk_np[i, 0])
             for k, v in d.items():
                 decomp.setdefault(k, []).append(v)
+            if vf is not None and vf[i] is not None:
+                fb = _vf_bucket(str(vf[i]))
+                fb["loss"].append(float(res["loss"].item()))
+                fb["psnr_full"].append(float(pf))
+                if np.isfinite(pm):
+                    fb["psnr_missing"].append(float(pm))
+                fb["nll"].append(nll_i)
+                if axes == "TYX" and per_sample_func is not None:
+                    fb["corr"].append(float(per_sample_func[i][0]))
+                    fb["pfid"].append(float(per_sample_func[i][1]))
+                for k, v in d.items():
+                    fb["decomp"].setdefault(k, []).append(v)
 
     model.train()
     out_m = {
@@ -333,6 +369,35 @@ def validate_v2(
         out_m["val_active_patch_corr"] = mc
         out_m["val_peak_fidelity"] = mp
         out_m["val_func_score"] = 0.6 * mc + 0.4 * mp
+    if per_f:
+        per_out: dict[str, Any] = {}
+        joint_scores: list[float] = []
+        for key in sorted(per_f, key=lambda x: float(x)):
+            fb = per_f[key]
+            fdict: dict[str, Any] = {
+                "n_batches": float(len(fb["loss"])),
+                "val_loss": float(np.mean(fb["loss"])) if fb["loss"] else float("nan"),
+                "val_psnr_full": float(np.mean(fb["psnr_full"])) if fb["psnr_full"] else float("nan"),
+                "val_psnr_missing": float(np.mean(fb["psnr_missing"])) if fb["psnr_missing"] else float("nan"),
+                "val_nll": float(np.mean(fb["nll"])) if fb["nll"] else float("nan"),
+            }
+            if axes == "TYX":
+                f_c = float(np.mean(fb["corr"])) if fb["corr"] else 0.0
+                f_p = float(np.mean(fb["pfid"])) if fb["pfid"] else 0.0
+                fdict["val_active_patch_corr"] = f_c
+                fdict["val_peak_fidelity"] = f_p
+                fdict["val_func_score"] = 0.6 * f_c + 0.4 * f_p
+                joint_scores.append(fdict["val_func_score"])
+            fdict["val_nll_decomposition"] = {
+                k: (float(np.nanmean(v)) if np.isfinite(v).any() else float("nan"))
+                for k, v in fb["decomp"].items()
+            }
+            per_out[key] = fdict
+        out_m["val_per_factor"] = per_out
+        if axes == "TYX" and joint_scores:
+            # R4-05 frozen joint cross-photon selection score: equal-weight mean over
+            # the fixed validation factors (1x and 6x): 0.5*(score_1x + score_6x).
+            out_m["val_joint_func_score"] = float(np.mean(joint_scores))
     return out_m
 
 
@@ -573,7 +638,10 @@ def train_v2_from_datasets(
             vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head, amp_dtype=amp_dtype)
             vm["update"] = float(update)
             _append_jsonl(run_dir / "val_log.jsonl", vm)
-            if axes == "TYX" and "val_func_score" in vm and np.isfinite(vm["val_func_score"]):
+            if axes == "TYX" and "val_joint_func_score" in vm and np.isfinite(vm["val_joint_func_score"]):
+                # R4-05: cross-photon joint selection (equal-weight mean over fixed 1x/6x val factors)
+                score = float(vm["val_joint_func_score"])
+            elif axes == "TYX" and "val_func_score" in vm and np.isfinite(vm["val_func_score"]):
                 # R1-11: select best.pt in functional mode by active-patch ΔF/F correlation + peak fidelity
                 score = float(vm["val_func_score"])
             else:
@@ -643,6 +711,10 @@ def train_v2_from_datasets(
         "lr_initial": lr_history[0] if lr_history else lr,
         "lr_final": float(opt.param_groups[0]["lr"]),
         "best_val_psnr_missing": best_psnr_miss,
+        "selection_metric": (
+            "val_joint_func_score" if axes == "TYX" and "val_joint_func_score" in final_val
+            else ("val_func_score" if axes == "TYX" else "val_psnr_missing")
+        ),
         "nan_stop_update": nan_stop_update,
         "nan_stop_reason": nan_stop_reason,
         "final_val": final_val,
@@ -726,6 +798,14 @@ def run_v2_training(
         if noise_stats_path and Path(str(noise_stats_path)).exists():
             noise_stats_by_movie = json.loads(Path(str(noise_stats_path)).read_text(encoding="utf-8"))
         low_photon_reduction = dcfg.get("low_photon_reduction")
+        raw_reductions = dcfg.get("low_photon_reductions")
+        low_photon_reductions = (
+            [float(f) for f in raw_reductions] if raw_reductions is not None else None
+        )
+        if low_photon_reductions is not None and low_photon_reduction is not None:
+            raise ValueError("Set only one of data.low_photon_reduction / data.low_photon_reductions")
+        # R4-05: per-sample blind obs-only noise estimation is default for functional training.
+        data_noise_estimation = str(dcfg.get("noise_estimation", "blind_obs"))
         train_items, norm_stats = load_func_records(
             train_recs,
             norm_stats=None,
@@ -785,13 +865,30 @@ def run_v2_training(
             low_photon_reduction=(
                 float(dcfg["low_photon_reduction"]) if dcfg.get("low_photon_reduction") is not None else None
             ),
+            low_photon_reductions=low_photon_reductions,
+            noise_estimation=data_noise_estimation,
+            black_border=int(dcfg.get("black_border", 16)),
         )
+        raw_val_factors = dcfg.get("val_photon_factors")
+        val_factors = (
+            [float(f) for f in raw_val_factors] if raw_val_factors is not None else None
+        )
+        if val_factors is not None:
+            # R4-05 fixed cross-photon validation windows (e.g. 1x and 6x only).
+            val_lp = None
+            val_lpr = val_factors
+        else:
+            val_lp = float(low_photon_reduction) if low_photon_reduction is not None else None
+            val_lpr = low_photon_reductions
         val_ds = FuncWindowDataset(
             val_items,
             spec,
             crop_tyx=crop,  # type: ignore[arg-type]
             t_stride=int(dcfg.get("val_stride", crop[0])),
-            low_photon_reduction=(float(low_photon_reduction) if low_photon_reduction is not None else None),
+            low_photon_reduction=val_lp,
+            low_photon_reductions=val_lpr,
+            noise_estimation=data_noise_estimation,
+            black_border=int(dcfg.get("black_border", 16)),
         )
 
     return train_v2_from_datasets(

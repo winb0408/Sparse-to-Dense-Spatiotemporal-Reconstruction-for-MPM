@@ -1256,13 +1256,23 @@ def main(argv: list[str] | None = None) -> int:
     save_json(assert_v2_writable_path(args.out_json), result)
 
     evaluated_factors = result["evaluated_factors"]
-    status_note = (
-        f"**Preliminary preview**: {completed_runs_count}/16 completed runs evaluated "
-        f"(pending: {', '.join(pending_neural_arms) or 'none'}; "
-        f"max_frames={args.max_frames or 'full'}; photon factors requested: {', '.join(f'{f:g}' for f in factors)})."
-        if is_preliminary
-        else "Complete Wave 1 evaluation (16/16 runs, full-length movies)."
-    )
+    if is_preliminary:
+        if arms_to_eval != list(ALL_ARMS):
+            # Targeted subset evaluation (e.g. R4-05 single-weight eval): the 16-run
+            # Wave 1 completeness counter is meaningless here, say what actually ran.
+            status_note = (
+                f"**Targeted subset evaluation**: arm(s) {', '.join(f'`{a}`' for a in arms_to_eval)}; "
+                f"{len(rows)} rows; max_frames={args.max_frames or 'full'}; "
+                f"photon factors: {', '.join(f'{f:g}' for f in factors)}."
+            )
+        else:
+            status_note = (
+                f"**Preliminary preview**: {completed_runs_count}/16 completed runs evaluated "
+                f"(pending: {', '.join(pending_neural_arms) or 'none'}; "
+                f"max_frames={args.max_frames or 'full'}; photon factors requested: {', '.join(f'{f:g}' for f in factors)})."
+            )
+    else:
+        status_note = "Complete Wave 1 evaluation (16/16 runs, full-length movies)."
     if not is_preliminary and len(evaluated_factors) < 4:
         status_note = (
             f"**Partial subset**: 16/16 runs evaluated at full length for photon factor(s) "
@@ -1278,8 +1288,14 @@ def main(argv: list[str] | None = None) -> int:
         "ROI PICP and selective MSE/AURC use the same physical-domain ΔF/F transform, non-negative clamp, P20 F0 and F0 floor.",
         "Equal-precision recall and brightness/observed-row strata are validation-frozen diagnostics (see JSON per row).",
         f"Test frame counts: {package_frames}. Non-finite prediction rows: {len(invalid_predictions)} (see JSON).",
-        "6× No-DC: validation loss/PSNR/NLL were non-finite at update 4000; best checkpoint selected at update 400.",
-        "6× PG-DC: final validation NLL ≈25,695; best checkpoint selected by functional score at update 800, not by NLL.",
+    ]
+    # Historical Wave 1 notes: only print them when the corresponding legacy arms
+    # were actually evaluated, so they never leak into R4 reports.
+    if "lp6x_ad_recon_no_dc" in arms_to_eval:
+        md.append("6× No-DC: validation loss/PSNR/NLL were non-finite at update 4000; best checkpoint selected at update 400.")
+    if "lp6x_ad_recon_pg_dc" in arms_to_eval:
+        md.append("6× PG-DC: final validation NLL ≈25,695; best checkpoint selected by functional score at update 800, not by NLL.")
+    md += [
         "",
         "| Arm | Status | n (f=1×) | ΔF/F r (med) | Event F1 | Δr_near | CNR_spat_pool | CNR_gt_err (1×) | ROI PICP@90% |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",

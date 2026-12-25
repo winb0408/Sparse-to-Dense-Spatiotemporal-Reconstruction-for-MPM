@@ -621,6 +621,7 @@ def _build_tyx_item(
     dark_offset_norm: float = 0.0,
     noise_fallback: float | None = None,
     noise_source: str | None = None,
+    val_factor: float | None = None,
 ) -> dict[str, Any]:
     t_len, h, w = noisy_clip.shape
     mask = generate_mask((t_len, h, w), spec, axis0_offset=t0)
@@ -652,6 +653,8 @@ def _build_tyx_item(
         item["noise_fallback"] = float(noise_fallback)
     if noise_source is not None:
         item["noise_source"] = str(noise_source)
+    if val_factor is not None:
+        item["val_factor"] = float(val_factor)
     return item
 
 
@@ -672,6 +675,7 @@ class FuncClipDataset(Dataset):
         temporal_blend_i0: float = 0.0,
         balance_by_group: bool = False,
         low_photon_reduction: float | None = None,
+        low_photon_reductions: tuple[float, ...] | list[float] | None = None,
         noise_estimation: str = "blind_obs",
         black_border: int = 16,
     ) -> None:
@@ -690,6 +694,15 @@ class FuncClipDataset(Dataset):
         self.temporal_blend_i0 = float(temporal_blend_i0)
         self.balance_by_group = bool(balance_by_group)
         self.low_photon_reduction = None if low_photon_reduction is None else float(low_photon_reduction)
+        if low_photon_reductions is not None and low_photon_reduction is not None:
+            raise ValueError("Specify either low_photon_reduction or low_photon_reductions, not both")
+        if low_photon_reductions is not None:
+            factors = tuple(float(f) for f in low_photon_reductions)
+            if not factors or any(f <= 0 for f in factors):
+                raise ValueError("low_photon_reductions must be a non-empty sequence of positive factors")
+            self.low_photon_reductions: tuple[float, ...] | None = factors
+        else:
+            self.low_photon_reductions = None
         self.noise_estimation = str(noise_estimation)
         self.black_border = int(black_border)
         if self.low_photon_reduction is not None and self.low_photon_reduction <= 0:
@@ -729,13 +742,23 @@ class FuncClipDataset(Dataset):
         x0 = int(rng.integers(x_min, x_max + 1))
 
         sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
+        # R4-05: stratified balanced multi-factor sampling.  Factor is used ONLY to
+        # degrade the raw ADU observation (never passed to the model as a label).
+        if self.low_photon_reductions is not None:
+            factor = float(self.low_photon_reductions[int(idx) % len(self.low_photon_reductions)])
+            deg_factor = None if factor == 1.0 else factor
+            noise_seed = self.seed + self.epoch * 1_000_003 + int(idx) * 131 + int(round(factor * 1000))
+        else:
+            factor = self.low_photon_reduction
+            deg_factor = factor
+            noise_seed = self.seed + self.epoch * 1_000_003 + int(idx) * 131
         raw_n, raw_c = _extract_degraded_raw_clip(
-            rec, sl, low_photon_reduction=self.low_photon_reduction,
-            noise_seed=self.seed + self.epoch * 1_000_003 + int(idx) * 131,
+            rec, sl, low_photon_reduction=deg_factor,
+            noise_seed=noise_seed,
         )
         prep = _prepare_tyx_clip_obs_only(
             rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
-            noise_estimation=self.noise_estimation, low_photon_reduction=self.low_photon_reduction,
+            noise_estimation=self.noise_estimation, low_photon_reduction=factor,
         )
         n_clip, c_clip = prep["noisy_norm"], prep["clean_norm"]
 
@@ -778,6 +801,7 @@ class FuncWindowDataset(Dataset):
         t_stride: int = 64,
         temporal_blend_i0: float = 0.0,
         low_photon_reduction: float | None = None,
+        low_photon_reductions: tuple[float, ...] | list[float] | None = None,
         noise_estimation: str = "blind_obs",
         black_border: int = 16,
     ) -> None:
@@ -790,10 +814,23 @@ class FuncWindowDataset(Dataset):
         self.crop_tyx = tuple(int(c) for c in crop_tyx)
         self.temporal_blend_i0 = float(temporal_blend_i0)
         self.low_photon_reduction = None if low_photon_reduction is None else float(low_photon_reduction)
+        if low_photon_reductions is not None and low_photon_reduction is not None:
+            raise ValueError("Specify either low_photon_reduction or low_photon_reductions, not both")
+        if low_photon_reductions is not None:
+            factors = tuple(float(f) for f in low_photon_reductions)
+            if not factors or any(f <= 0 for f in factors):
+                raise ValueError("low_photon_reductions must be a non-empty sequence of positive factors")
+            self.low_photon_reductions: tuple[float, ...] | None = factors
+        else:
+            self.low_photon_reductions = None
         self.noise_estimation = str(noise_estimation)
         self.black_border = int(black_border)
-        self.windows: list[tuple[int, int, int, int]] = []
+        self.windows: list[tuple[Any, ...]] = []
         ct, cy, cx = self.crop_tyx
+        if self.low_photon_reductions is not None:
+            factor_list: list[float | None] = list(self.low_photon_reductions)
+        else:
+            factor_list = [self.low_photon_reduction]
         for vi, rec in enumerate(items):
             t_tot, h_tot, w_tot = rec["noisy"].shape
             ct_eff = min(ct, t_tot)
@@ -801,14 +838,23 @@ class FuncWindowDataset(Dataset):
             cx_eff = min(cx, w_tot)
             y0 = (h_tot - cy_eff) // 2
             x0 = (w_tot - cx_eff) // 2
-            for t0 in range(0, max(1, t_tot - ct_eff + 1), max(1, int(t_stride))):
-                self.windows.append((vi, t0, y0, x0))
+            for factor in factor_list:
+                for t0 in range(0, max(1, t_tot - ct_eff + 1), max(1, int(t_stride))):
+                    if self.low_photon_reductions is not None:
+                        self.windows.append((vi, t0, y0, x0, float(factor)))  # type: ignore[arg-type]
+                    else:
+                        self.windows.append((vi, t0, y0, x0))
 
     def __len__(self) -> int:
         return len(self.windows)
 
     def __getitem__(self, idx: int) -> dict[str, Any]:
-        vi, t0, y0, x0 = self.windows[idx]
+        win = self.windows[idx]
+        if len(win) == 5:
+            vi, t0, y0, x0, factor = win
+        else:
+            vi, t0, y0, x0 = win
+            factor = self.low_photon_reduction
         rec = self.items[vi]
         t_tot, h_tot, w_tot = rec["noisy"].shape
         ct_eff = min(self.crop_tyx[0], t_tot)
@@ -816,13 +862,14 @@ class FuncWindowDataset(Dataset):
         cx_eff = min(self.crop_tyx[2], w_tot)
 
         sl = (slice(t0, t0 + ct_eff), slice(y0, y0 + cy_eff), slice(x0, x0 + cx_eff))
+        deg_factor = None if (self.low_photon_reductions is not None and factor is not None and float(factor) == 1.0) else factor
         raw_n, raw_c = _extract_degraded_raw_clip(
-            rec, sl, low_photon_reduction=self.low_photon_reduction,
+            rec, sl, low_photon_reduction=deg_factor,
             noise_seed=idx + 1_000_003,
         )
         prep = _prepare_tyx_clip_obs_only(
             rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
-            noise_estimation=self.noise_estimation, low_photon_reduction=self.low_photon_reduction,
+            noise_estimation=self.noise_estimation, low_photon_reduction=factor,
         )
         return _build_tyx_item(
             prep["noisy_norm"].copy(),
@@ -837,4 +884,5 @@ class FuncWindowDataset(Dataset):
             dark_offset_norm=prep["dark_offset_norm"],
             noise_fallback=prep["noise_fallback"],
             noise_source=prep["noise_source"],
+            val_factor=(float(factor) if self.low_photon_reductions is not None and factor is not None else None),
         )
