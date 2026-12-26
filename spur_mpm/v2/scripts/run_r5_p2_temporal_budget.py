@@ -6,64 +6,46 @@ At the *same* total scanned-line budget and the *same* physical scan duration,
 compare two allocations of the time axis:
 
 * ``sparse_every_frame``: every frame scans 1/4 of the Y rows (ky=4), with
-  either ``static`` or ``PSIS [0,2,1,3]`` phase order.  Preserves the native
-  frame rate but each single frame has only 25% spatial coverage.  Analytic
-  arms ``I0_psis_st`` (temporal_blend=0.5) and ``I0_gauss_psis`` are always
-  available; optional ``predictions_dir`` hooks allow ``T0 / T1 / T2``
-  predictions to be slotted in once inference caches exist.
+  ``PSIS [0,2,1,3]`` phase order.  Preserves the native frame rate but each
+  single frame has only 25% spatial coverage.  Analytic arms ``I0_psis_st``
+  (temporal_blend=0.5) and ``I0_gauss_psis`` are always available; optional
+  ``predictions_dir`` hooks allow ``T0 / T1 / T2`` predictions once caches exist.
 * ``dense_every_fourth``: every 4th frame scans a full frame (100% Y rows),
   giving exactly the same 25% total lines over the same duration.  All four
-  full-frame start phases ``t0 in {0,1,2,3}`` are equally weighted.  The
-  extracted ROI traces on those full frames are mapped back onto the original
-  time grid with either **linear** or **PCHIP monotone cubic** interpolation
-  (``scipy.interpolate.PchipInterpolator``).
+  full-frame start phases ``t0 in {0,1,2,3}`` are equally weighted: for each
+  start phase its ROI traces are interpolated back to the original time grid
+  (linear or PCHIP monotone cubic), then the four interpolated traces are
+  averaged with equal weight.
 
 Both sides read the **same physically degraded raw ADU movie** (native 1x for
 factor=1; ``simulate_low_photon_movie`` with factor=6 and the shared seed for
 factor=6).  The high-SNR native dense movie is used ONLY for scoring and for
-the fixed physical reference event catalogue; it is never a 6x input.
+the fixed physical reference event catalog; it is never a 6x input.
 
-Unified scoring
----------------
-A common valid boundary ``[3, T - 3)`` is applied to BOTH arms and to the
-reference event catalogue before any metric is computed.  Every arm uses the
-identical fixed reference events (z=3, min distance
-``max(2, round(0.35 * FPS))`` frames, ±250 ms tolerance) and the identical
-``compute_dff`` / ``detect_calcium_transients`` rules from
-``spur_mpm.v2.metrics.functional``.  If Q0 has materialised a unified
-reference-event catalogue JSON (``--reference-catalog``), its events are used
-directly; otherwise the catalogue is built deterministically from the native
-raw ADU ROI traces and its SHA256 is recorded in the output table.
+Unified physical ΔF/F scoring (Q0 contract)
+-------------------------------------------
+* The reference event catalog is built **once** per movie on the common valid
+  window ``[3, max_frames - 3)`` by Q0's
+  ``spur_mpm.v2.metrics.functional.build_raw_adu_reference_catalog`` on raw ADU
+  (float64, no blind b0 subtraction, shared ``f0_floor``, unified peak distance
+  and tolerance, deterministic ``catalog_sha256``).
+* Every arm's ROI traces are converted to **physical positive fluorescence ΔF/F**
+  using the catalog's ``f0_ref`` and ``f0_floor`` (identical domain as the
+  reference; peak errors are dimensionless ΔF/F ratios, never ADU).
+* Events are detected ONLY on the prediction side with
+  ``detect_catalog_events`` / ``match_events_optimal`` (maximum cardinality,
+  minimum total time difference), so the reference catalog never changes.
+* ``onset_lag_abs_ms = mean(|pred_onset - ref_onset|) * 1000 / fps_hz`` (real ms).
 
-Dense full-frame extraction is done on ROI traces (not full-frame predictions)
-because a dense-every-fourth scan has *no* temporal neighbours on intermediate
-frames: interpolating a (T/4, H, W) image stack would need unobserved rows
-filled first.  Extracting ROI traces from the actually scanned full frames and
-then interpolating those traces in time is the exact physical readout of this
-acquisition mode.
-
-Inputs (paths are resolved automatically, overridable via CLI)
---------------------------------------------------------------
-* split protocol: ``cache_v2/splits/neurofinder_s1_crosslab.json``
-* records: ``cache_v2/splits/neurofinder_records.json``
-* noise stats: ``cache_v2/noise_stats.json``
-* movies: ``cache_v2/neurofinder_npy/neurofinder.<id>.npy``
-* ROI masks: ``regions_path`` in the records file (``regions.json``)
-
-Test set: ``02.01, 01.00, 01.01, 03.00, 04.00``
-Dev set:  ``00.08 [0, 1600)`` (note: 00.08 has 3336 frames total)
-
-Outputs: ``reports/v2/r5_20261225/temporal_budget.csv`` and
-``reports/v2/r5_20261225/temporal_budget.md`` -- written ONLY when
-``--write-final`` is passed, i.e. after Q0 has locked the unified reference
-catalogue.  Default mode is dry-run / self-test.
+Default main evaluation window is ``[0, 1600)`` (``--max-frames 1600``), strictly
+aligned with ``F4_1 / F4_6``.  Outputs are ``temporal_budget.{csv,md}`` written
+only with ``--write-final``.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import sys
 from dataclasses import dataclass
@@ -78,32 +60,27 @@ _REPO_ROOT = _THIS.parents[3]
 DEFAULT_CACHE = _REPO_ROOT / "cache_v2"
 DEFAULT_OUT_DIR = _REPO_ROOT / "reports" / "v2" / "r5_20261225"
 
-TEST_MOVIES = ["neurofinder.02.01", "neurofinder.01.00", "neurofinder.01.01", "neurofinder.03.00", "neurofinder.04.00"]
+TEST_MOVIES = [
+    "neurofinder.02.01",  # Svoboda / anm_0217488 (same lab as train)
+    "neurofinder.01.00",  # Hausser(UCL) / 20141213_L83
+    "neurofinder.01.01",  # Hausser(UCL) / 20140727_L46
+    "neurofinder.03.00",  # Losonczy(Columbia) / jd098, H=498
+    "neurofinder.04.00",  # Harvey(Harvard) / MM088
+]
+EXTERNAL_LAB_MOVIES = TEST_MOVIES[1:]  # 4 external-lab movies
 DEV_MOVIE = "neurofinder.00.08"
-DEV_RANGE = (0, 1600)
 KY = 4
 PHOTON_FACTORS = (1.0, 6.0)
 VALID_BOUNDARY = 3
 Z_THRESH = 3.0
-MATCH_TOL_MS = 250.0
 NOISE_SEED = 20261209
-PSIS_PHASES = (0, 2, 1, 3)
-
-ARM_KINDS = ("sparse_every_frame", "dense_every_fourth")
+DEFAULT_MAX_FRAMES = 1600
 INTERPOLATORS = ("linear", "pchip")
 
 
 # ---------------------------------------------------------------------------
-# Core numeric primitives (pure numpy/scipy, importable for synthetic self-test)
+# Core numeric primitives
 # ---------------------------------------------------------------------------
-def _dff_and_events(trace: np.ndarray, *, fps_hz: float, z_thresh: float = Z_THRESH) -> tuple[np.ndarray, dict[str, np.ndarray]]:
-    from spur_mpm.v2.metrics.functional import compute_dff, detect_calcium_transients, extract_roi_traces
-    min_dist = max(2, int(round(0.35 * float(fps_hz))))
-    dff, _ = compute_dff(trace, f0_percentile=20.0)
-    ev = detect_calcium_transients(dff, z_thresh=z_thresh, min_distance_frames=min_dist)
-    return dff, ev
-
-
 def _local_peak_amplitude(x: np.ndarray, pk: int, min_distance_frames: int) -> float:
     """Amplitude under the exact rule of ``detect_calcium_transients``."""
     i = int(pk)
@@ -111,154 +88,70 @@ def _local_peak_amplitude(x: np.ndarray, pk: int, min_distance_frames: int) -> f
     return float(x[i] - np.min(x[lo : i + 1]))
 
 
-def match_events_one_to_one(
-    ref_peaks: np.ndarray,
-    ref_onsets: np.ndarray,
-    pred_peaks: np.ndarray,
-    pred_onsets: np.ndarray,
-    *,
-    tol_frames: int,
-) -> tuple[int, int, int, list[float], dict[int, int]]:
-    """Max-cardinality minimum-total-time-difference 1-to-1 matching (Q0 contract).
+def to_catalog_dff(physical_traces: np.ndarray, catalog: dict[str, Any]) -> np.ndarray:
+    """Convert physical positive-fluorescence ROI traces to the catalog's ΔF/F domain.
 
-    Falls back to greedy closest-unused only when there are no competing edges;
-    the DP is exact for typical per-ROI event counts (<200).
+    Uses the *frozen* catalog ``f0_ref`` and ``f0_floor`` for every arm so that
+    matched/all-ref peak amplitudes are dimensionless ΔF/F ratios (same domain
+    as the reference events) and never raw ADU.
     """
-    g = np.asarray(ref_peaks, dtype=np.int64)
-    p = np.asarray(pred_peaks, dtype=np.int64)
-    n_g, n_p = g.size, p.size
-    if n_g == 0 or n_p == 0:
-        return 0, n_p, n_g, [], {}
-    tol = max(0, int(tol_frames))
-    # Candidate edges (gi, pi, cost) within tolerance; cost = |peak diff| + tiny onset tie-break
-    edges: list[tuple[int, int, float]] = []
-    for gi in range(n_g):
-        for pi in range(n_p):
-            d = abs(int(g[gi]) - int(p[pi]))
-            if d <= tol:
-                edges.append((gi, pi, float(d) + 1e-4 * abs(int(pred_onsets[pi]) - int(ref_onsets[gi]))))
-    if not edges:
-        return 0, n_p, n_g, [], {}
-    # Exact maximum-cardinality, minimum-total-time-difference matching on the
-    # sparse bipartite interval graph.  Standard Kuhn augmenting-path algorithm
-    # is O(V*E) with E bounded by O(n_g * tol) because candidate edges only
-    # exist within ±tol_frames (typically tol<=2), so runtime is linear in the
-    # number of events; no unbounded local-swap loop.
-    adj: list[list[tuple[int, float]]] = [[] for _ in range(n_g)]
-    for gi, pi, c in edges:
-        adj[gi].append((pi, c))
-    for lst in adj:
-        lst.sort(key=lambda e: (e[1], e[0]))
-    match_p_to_g: dict[int, int] = {}
-    match_g_to_p: dict[int, int] = {}
-    for gi in range(n_g):
-        seen_p: set[int] = set()
-        def _augment(g_i: int) -> bool:
-            for p_i, _c in adj[g_i]:
-                if p_i in seen_p:
-                    continue
-                seen_p.add(p_i)
-                cur = match_p_to_g.get(p_i)
-                if cur is None or _augment(cur):
-                    match_p_to_g[p_i] = g_i
-                    match_g_to_p[g_i] = p_i
-                    return True
-            return False
-        _augment(gi)
-    # Cost-minimising re-matching among maximum-cardinality solutions via a
-    # bounded number of cost-reducing alternating cycles (at most n_g passes).
-    g_to_pi_cost = {gi: next(c for pj, c in adj[gi] if pj == pi) for gi, pi in match_g_to_p.items()}
-    for _ in range(min(n_g, 4)):
-        changed = False
-        for gi, pi, c in edges:
-            cur_pi = match_g_to_p.get(gi)
-            if cur_pi == pi:
-                continue
-            if cur_pi is None:
-                match_g_to_p[gi] = pi
-                match_p_to_g[pi] = gi
-                changed = True
-                break
-            owner = match_p_to_g.get(pi)
-            if owner is None:
-                del match_p_to_g[cur_pi]
-                match_g_to_p[gi] = pi
-                match_p_to_g[pi] = gi
-                changed = True
-                break
-            # 2-opt: swap (gi->cur_pi, owner->pi) to (gi->pi, owner->cur_pi)
-            owner_cost = next((c2 for pj, c2 in adj[owner] if pj == cur_pi), None)
-            cur_cost = g_to_pi_cost.get(gi, float("inf"))
-            owner_old = g_to_pi_cost.get(owner, float("inf"))
-            if owner_cost is not None and c + owner_cost < cur_cost + owner_old:
-                match_g_to_p[gi] = pi
-                match_p_to_g[pi] = gi
-                match_g_to_p[owner] = cur_pi
-                match_p_to_g[cur_pi] = owner
-                g_to_pi_cost[gi] = c
-                g_to_pi_cost[owner] = owner_cost
-                changed = True
-                break
-        if not changed:
-            break
-    tp = len(match_g_to_p)
-    fp = n_p - tp
-    fn = n_g - tp
-    lags = [float(pred_onsets[pi] - ref_onsets[gi]) for gi, pi in sorted(match_g_to_p.items())]
-    return tp, fp, fn, lags, match_g_to_p
+    from spur_mpm.v2.metrics.functional import compute_dff_with_floor
+    tr = np.asarray(physical_traces, dtype=np.float64)
+    dff, _, _ = compute_dff_with_floor(
+        tr,
+        f0_override=np.asarray(catalog["f0_ref"], dtype=np.float64),
+        floor_override=float(catalog["f0_floor"]),
+    )
+    return dff
 
 
 def score_roi_traces(
     pred_dff: np.ndarray,
-    reference_events: dict[str, Any],
+    catalog: dict[str, Any],
     *,
     fps_hz: float,
     duration_min: float,
+    z_thresh_pred: float = Z_THRESH,
 ) -> dict[str, float]:
-    """Score predicted ROI ΔF/F traces against a FIXED reference event catalogue.
+    """Score predicted ROI ΔF/F traces against Q0's fixed raw-ADU reference catalog.
 
-    ``reference_events`` must contain, for each ROI ``k``, arrays
-    ``peaks[k]``, ``onsets[k]``, ``amplitudes[k]`` on the common valid grid,
-    plus ``dff[k]`` (reference ΔF/F on that grid).  Only the prediction side
-    is thresholded; the reference event catalogue never changes across arms.
+    Peak errors are relative ΔF/F errors (dimensionless), onset lag is real ms.
+    Uses Q0's ``match_events_optimal`` via ``detect_catalog_events``.
     """
+    from spur_mpm.v2.metrics.functional import detect_catalog_events, detect_calcium_transients, match_events_optimal
+
     p = np.asarray(pred_dff, dtype=np.float64)
-    g = np.asarray(reference_events["dff"], dtype=np.float64)
+    g = np.asarray(catalog["dff"], dtype=np.float64)
     if p.shape != g.shape:
         raise ValueError(f"pred shape {p.shape} != reference shape {g.shape}")
-    min_dist = max(2, int(round(0.35 * float(fps_hz))))
-    tol_frames = max(1, int(round(MATCH_TOL_MS * float(fps_hz) / 1000.0)))
+    ev_all = detect_catalog_events(p, catalog, z_thresh_pred=z_thresh_pred)
+    min_dist = int(catalog["min_distance_frames"])
+    tol = int(catalog["tol_frames"])
     ms_per_frame = 1000.0 / float(fps_hz)
     k_rois, t_len = p.shape
-    # Reference event catalogue can be indexed on the full movie or on the
-    # common valid window; align by its declared valid_start.
-    g_offset = int(reference_events.get("valid_start", 0))
-    if g.shape[1] != t_len:
-        raise ValueError(f"prediction length {t_len} != reference length {g.shape[1]}")
 
-    tp_tot = fp_tot = fn_tot = 0
-    onset_lags: list[float] = []
+    onset_lags_frames: list[float] = []
     matched_peak_errs: list[float] = []
     fixed_peak_errs: list[float] = []
     rs: list[float] = []
+
     for k in range(k_rois):
         pk, gk = p[k], g[k]
         aa, bb = pk - pk.mean(), gk - gk.mean()
         denom = float(np.linalg.norm(aa) * np.linalg.norm(bb))
         rs.append(float(np.dot(aa, bb) / denom) if denom > 1e-12 else 0.0)
-        ev_p = _dff_and_events(pk, fps_hz=fps_hz)[1]
+
+        ref_ev = catalog["events"][k]
+        g_peaks = np.asarray(ref_ev["peaks"], dtype=np.int64)
+        g_onsets = np.asarray(ref_ev["onsets"], dtype=np.int64)
+        g_amps = np.asarray(ref_ev["amplitudes"], dtype=np.float64)
+        ev_p = detect_calcium_transients(pk, z_thresh=float(z_thresh_pred), min_distance_frames=min_dist)
         p_peaks = np.asarray(ev_p["peaks"], dtype=np.int64)
         p_onsets = np.asarray(ev_p["onsets"], dtype=np.int64)
-        g_peaks = np.asarray(reference_events["peaks"][k], dtype=np.int64) - int(g_offset)
-        g_onsets = np.asarray(reference_events["onsets"][k], dtype=np.int64) - int(g_offset)
-        g_amps = np.asarray(reference_events["amplitudes"][k], dtype=np.float64)
-        tp, fp, fn, lags, g2p = match_events_one_to_one(
-            g_peaks, g_onsets, p_peaks, p_onsets, tol_frames=tol_frames
-        )
-        tp_tot += tp
-        fp_tot += fp
-        fn_tot += fn
-        onset_lags.extend(lags)
+        m = match_events_optimal(g_peaks, p_peaks, tol_frames=tol, matcher="optimal")
+        g2p = {int(gi): int(pi) for gi, pi in zip(np.asarray(m["matched_ref_ids"]).tolist(), np.asarray(m["matched_pred_ids"]).tolist())}
+        for gi, pi in g2p.items():
+            onset_lags_frames.append(float(p_onsets[pi] - g_onsets[gi]))
         for gi, (g_pk, g_amp) in enumerate(zip(g_peaks, g_amps)):
             if float(g_amp) <= 1e-6 or int(g_pk) >= t_len:
                 continue
@@ -269,71 +162,27 @@ def score_roi_traces(
                 p_amp = _local_peak_amplitude(pk, int(p_peaks[pi]), min_dist)
                 matched_peak_errs.append(abs(p_amp - float(g_amp)) / float(g_amp))
 
-    prec = tp_tot / (tp_tot + fp_tot) if (tp_tot + fp_tot) > 0 else float("nan")
-    rec = tp_tot / (tp_tot + fn_tot) if (tp_tot + fn_tot) > 0 else float("nan")
+    tp, fp, fn = int(ev_all["tp"]), int(ev_all["fp"]), int(ev_all["fn"])
+    prec = float(tp / (tp + fp)) if (tp + fp) > 0 else float("nan")
+    rec = float(tp / (tp + fn)) if (tp + fn) > 0 else float("nan")
     f1 = 2.0 * prec * rec / (prec + rec) if np.isfinite(prec) and np.isfinite(rec) and (prec + rec) > 0 else float("nan")
     return {
         "event_f1": f1,
         "event_precision": prec,
         "event_recall": rec,
-        "fp_per_min_per_cell": float(fp_tot / max(duration_min * k_rois, 1e-9)),
-        "onset_lag_abs_ms": float(np.mean(np.abs(onset_lags))) if onset_lags else float("nan"),
-        "onset_lag_signed_ms": float(np.mean(onset_lags)) if onset_lags else float("nan"),
+        "fp_per_min_per_cell": float(fp / max(duration_min * k_rois, 1e-9)),
+        "onset_lag_abs_ms": float(np.mean(np.abs(onset_lags_frames)) * ms_per_frame) if onset_lags_frames else float("nan"),
+        "onset_lag_signed_ms": float(np.mean(onset_lags_frames) * ms_per_frame) if onset_lags_frames else float("nan"),
         "matched_peak_err": float(np.mean(matched_peak_errs)) if matched_peak_errs else float("nan"),
         "all_ref_fixed_time_peak_err": float(np.mean(fixed_peak_errs)) if fixed_peak_errs else float("nan"),
         "dff_pearson_mean": float(np.mean(rs)) if rs else float("nan"),
         "dff_pearson_median": float(np.median(rs)) if rs else float("nan"),
-        "n_tp": float(tp_tot),
-        "n_fp": float(fp_tot),
-        "n_fn": float(fn_tot),
-        "n_ref_events": float(tp_tot + fn_tot),
+        "n_tp": float(tp),
+        "n_fp": float(fp),
+        "n_fn": float(fn),
+        "n_ref_events": float(ev_all["n_ref_events"]),
+        "catalog_sha256": str(catalog["catalog_sha256"]),
     }
-
-
-def build_fixed_reference_catalog(
-    native_roi_traces: np.ndarray,
-    *,
-    fps_hz: float,
-    valid_start: int = VALID_BOUNDARY,
-    valid_end: int | None = None,
-) -> dict[str, Any]:
-    """Build the unified reference event catalogue ONCE from native raw ADU ROI traces.
-
-    Uses float64 cumulative sum in exact sequential order to avoid the
-    floating-order sensitivity documented in review.md Bug H.  The catalogue
-    digest is returned for provenance.
-    """
-    tr = np.asarray(native_roi_traces, dtype=np.float64)
-    if valid_end is None:
-        valid_end = tr.shape[1]
-    sl = tr[:, int(valid_start) : int(valid_end)]
-    dffs, peaks_l, onsets_l, amps_l = [], [], [], []
-    for k in range(sl.shape[0]):
-        dff, ev = _dff_and_events(sl[k], fps_hz=fps_hz)
-        dffs.append(dff)
-        peaks_l.append(ev["peaks"] + int(valid_start))
-        onsets_l.append(ev["onsets"] + int(valid_start))
-        amps_l.append(ev["amplitudes"])
-    cat = {
-        "schema": "spur_mpm_v2_unified_reference_event_catalog_v1",
-        "valid_start": int(valid_start),
-        "valid_end": int(valid_end),
-        "fps_hz": float(fps_hz),
-        "z_thresh": Z_THRESH,
-        "min_distance_frames": max(2, int(round(0.35 * float(fps_hz)))),
-        "match_tol_ms": MATCH_TOL_MS,
-        "dff": np.stack(dffs, axis=0),
-        "peaks": peaks_l,
-        "onsets": onsets_l,
-        "amplitudes": amps_l,
-    }
-    payload = b"|".join(
-        [json.dumps({k: v for k, v in cat.items() if k not in ("dff", "peaks", "onsets", "amplitudes")}, sort_keys=True).encode()]
-        + [np.asarray(a, dtype=np.float64).tobytes() for a in dffs]
-        + [np.asarray(a, dtype=np.int64).tobytes() for a in peaks_l]
-    )
-    cat["sha256"] = hashlib.sha256(payload).hexdigest()
-    return cat
 
 
 def sparse_every_frame_traces(
@@ -352,12 +201,12 @@ def sparse_every_frame_traces(
 
     Physical degradation (if factor>1) is applied to the raw ADU movie; then
     obs-only normalisation, masking, interpolation, Gaussian smoothing and ROI
-    trace extraction follow the exact same pipeline as ``eval_neurofinder_phase2``.
-    All returned traces are in physical positive fluorescence ADU.
+    trace extraction follow ``eval_neurofinder_phase2``.  Returned traces are
+    in physical positive fluorescence ADU (to be mapped to catalog ΔF/F).
     """
     from spur_mpm.v2.sampling import apply_mask, generate_mask, gaussian_smooth_baseline, interpolate_sparse
     from spur_mpm.v2.data.func_dataset import fit_movie_obs_norm, simulate_low_photon_movie
-    from spur_mpm.v2.metrics.functional import extract_roi_traces, to_physical_positive_fluorescence
+    from spur_mpm.v2.metrics.functional import extract_roi_traces
 
     factor = float(spec.photon_reduction)
     vol = np.asarray(raw_movie, dtype=np.float32)
@@ -378,13 +227,16 @@ def sparse_every_frame_traces(
     n = np.clip(n, -0.2, 4.0).astype(np.float32)
     i0 = interpolate_sparse(n, mask, axes="TYX", temporal_blend=temporal_blend)
     i0_gauss = gaussian_smooth_baseline(i0, (float(gaussian_sigma),) * 3)
-    # Inverse normalisation to physical positive ADU over ROI pixels only
     out = {}
     for key, arr in (("I0_psis_st", i0), ("I0_gauss_psis", i0_gauss)):
         phys = arr * float(st["scale"]) + float(st["offset"])
-        np.maximum(phys - float(st["dark_b0"]), 0.0, out=phys)
+        # Keep in raw ADU zero point to match build_raw_adu_reference_catalog
+        # (no blind b0 subtraction before converting to catalog ΔF/F).
+        np.maximum(phys, 0.0, out=phys)
         out[key] = extract_roi_traces(phys, roi_masks)
     out["norm_stats"] = st
+    out["mask"] = mask
+    out["degraded_movie"] = vol
     return out
 
 
@@ -400,14 +252,15 @@ def dense_every_fourth_traces(
     valid_start: int = VALID_BOUNDARY,
     valid_end: int | None = None,
     interpolator: str = "linear",
+    precomputed_degraded: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Dense-every-fourth arm: 4 equal-weight full-frame start phases, interpolated in time.
 
-    Over the common valid window ``[valid_start, valid_end)`` the four start
-    phases yield full frames at ``t0 + 4m`` (m integer).  Their ROI traces
-    (physical positive ADU, identical native centering) are averaged with equal
-    weight, then mapped back onto every frame in ``[valid_start, valid_end)``
-    using linear or PCHIP monotone cubic extrapolation/interpolation.
+    Each start phase ``t0`` takes only full frames at ``t % 4 == t0``, maps its
+    ROI traces back to every frame via ``interpolator``, and the four
+    interpolated traces are averaged with equal weight.  Total scanned lines
+    equals the average per start phase (matched to 1/4 of the window, i.e. the
+    same single-run line budget as the sparse arm).
     """
     from spur_mpm.v2.data.func_dataset import simulate_low_photon_movie
     from spur_mpm.v2.metrics.functional import extract_roi_traces
@@ -416,33 +269,34 @@ def dense_every_fourth_traces(
     if valid_end is None:
         valid_end = t_tot
     s, e = int(valid_start), int(valid_end)
-    vol = np.asarray(raw_movie[s:e], dtype=np.float32)
     factor = float(factor)
-    if factor != 1.0:
-        vol, _ = simulate_low_photon_movie(
-            vol,
-            photon_reduction=factor,
-            alpha_adu=float(alpha_adu),
-            read_var_adu=float(read_var_adu),
-            dark_pedestal_b0=float(dark_b0),
-            seed=int(noise_seed),
-        )
-        vol = vol.astype(np.float32, copy=False)
-    np.maximum(vol - np.float32(dark_b0), 0.0, out=vol)
-    native_full = np.maximum(np.asarray(raw_movie[s:e], dtype=np.float32) - np.float32(dark_b0), 0.0)
+    if precomputed_degraded is not None:
+        vol_full = np.asarray(precomputed_degraded, dtype=np.float32)
+    else:
+        vol_full = np.asarray(raw_movie, dtype=np.float32)
+        if factor != 1.0:
+            vol_full, _ = simulate_low_photon_movie(
+                vol_full,
+                photon_reduction=factor,
+                alpha_adu=float(alpha_adu),
+                read_var_adu=float(read_var_adu),
+                dark_pedestal_b0=float(dark_b0),
+                seed=int(noise_seed),
+            )
+            vol_full = vol_full.astype(np.float32, copy=False)
+    # Match raw-ADU reference catalog zero point (no blind b0 subtraction).
+    vol = np.maximum(vol_full[s:e], np.float32(0.0))
+    native_full = np.maximum(np.asarray(raw_movie[s:e], dtype=np.float32), np.float32(0.0))
     native_tr = extract_roi_traces(native_full, roi_masks)
     native_scale = np.median(native_tr, axis=1)
     native_scale = np.where(native_scale > 1e-6, native_scale, 1.0)
 
-    # For each start phase t0 in {0,1,2,3}, take ONLY full frames at t % 4 == t0
-    # (1/4 of the frames, same line budget as ky=4 sparse), map those ROI traces
-    # back to every frame in the valid window with `interpolator`, then give all
-    # four starts equal weight in the final trace average.
     full_t = np.arange(e - s, dtype=np.float64)
     local_t = np.arange(e - s, dtype=np.int64)
     acc = np.zeros((native_tr.shape[0], e - s), dtype=np.float64)
     n_start = 0
-    lines_per_start = 0
+    total_lines_all_starts = 0
+    total_frames_all_starts = 0
     for t0 in range(KY):
         sel = np.flatnonzero(local_t % KY == t0)
         if sel.size < 2:
@@ -459,14 +313,18 @@ def dense_every_fourth_traces(
             raise ValueError(f"Unknown interpolator {interpolator!r}")
         acc += interp_tr
         n_start += 1
-        lines_per_start = int(sel.size * vol.shape[1])
+        total_frames_all_starts += int(sel.size)
+        total_lines_all_starts += int(sel.size * vol.shape[1])
     if n_start == 0:
         raise RuntimeError(f"No valid full-frame start phases in [{s},{e})")
     out = (acc / float(n_start)) * native_scale[:, None]
+    avg_lines_per_run = int(round(total_lines_all_starts / float(n_start)))
+    avg_frames_per_run = int(round(total_frames_all_starts / float(n_start)))
     return {
         "dff": out,
-        "n_full_frames": int(lines_per_start // max(vol.shape[1], 1)),  # full frames per 1/k start phase
-        "total_scanned_lines": int(lines_per_start * n_start),  # equal-weight average of all 4 start-phase scans
+        "n_full_frames": avg_frames_per_run,
+        "total_scanned_lines": avg_lines_per_run,
+        "total_scanned_lines_all_starts": int(total_lines_all_starts),
         "start_phases": list(range(KY)),
         "n_starts_used": n_start,
     }
@@ -474,37 +332,38 @@ def dense_every_fourth_traces(
 
 def synthetic_self_test() -> None:
     """Small synthetic array test of every core primitive (no files written)."""
-    from spur_mpm.v2.metrics.functional import extract_roi_traces
+    from spur_mpm.v2.metrics.functional import build_raw_adu_reference_catalog, extract_roi_traces
     rng = np.random.default_rng(7)
     t, h, w, k = 32, 16, 16, 2
     movie = rng.gamma(3.0, 30.0, size=(t, h, w)).astype(np.float32)
     masks = np.zeros((k, h, w), dtype=bool)
     masks[0, 2:6, 2:6] = True
     masks[1, 9:13, 9:13] = True
-    # Inject a transient in ROI 0 at t=10..14
     movie[10:15, 2:6, 2:6] += 200.0
-    cat = build_fixed_reference_catalog(extract_roi_traces(movie, masks), fps_hz=7.0, valid_start=VALID_BOUNDARY, valid_end=t - VALID_BOUNDARY)
-    assert cat["dff"].shape == (k, t - 2 * VALID_BOUNDARY)
-    assert len(cat["peaks"]) == k
-    assert sum(len(x) for x in cat["peaks"]) >= 1
-    # match_events_one_to_one basic cases
-    tp, fp, fn, lags, _ = match_events_one_to_one(
-        np.array([5, 20]), np.array([4, 19]), np.array([5, 30]), np.array([4, 29]), tol_frames=2
-    )
-    assert (tp, fp, fn) == (1, 1, 1), (tp, fp, fn)
-    assert len(lags) == 1
-    assert match_events_one_to_one(np.array([], dtype=np.int64), np.array([], dtype=np.int64), np.array([3]), np.array([2]), tol_frames=2)[:3] == (0, 1, 0)
-    # dense_every_fourth both interpolators
+    cat = build_raw_adu_reference_catalog(movie[VALID_BOUNDARY : t - VALID_BOUNDARY], masks, fps_hz=7.0)
+    expected_t = t - 2 * VALID_BOUNDARY
+    assert cat["dff"].shape == (k, expected_t)
+    assert len(cat["events"]) == k
+    assert sum(len(e["peaks"]) for e in cat["events"]) >= 1
+    assert len(cat["catalog_sha256"]) == 64
+    # Q0 matcher basic cases
+    from spur_mpm.v2.metrics.functional import match_events_optimal
+    m = match_events_optimal(np.array([5, 20]), np.array([5, 30]), tol_frames=2)
+    assert (m["tp"], m["fp"], m["fn"]) == (1, 1, 1)
+    m0 = match_events_optimal(np.array([], dtype=np.int64), np.array([3]), tol_frames=2)
+    assert (m0["tp"], m0["fp"], m0["fn"]) == (0, 1, 0)
+    # dense_every_fourth both interpolators, ΔF/F domain scoring
     for interp in INTERPOLATORS:
         d = dense_every_fourth_traces(movie, masks, factor=1.0, alpha_adu=100.0, read_var_adu=100.0, dark_b0=0.0,
                                       valid_start=VALID_BOUNDARY, valid_end=t - VALID_BOUNDARY, interpolator=interp)
-        assert d["dff"].shape == (k, t - 2 * VALID_BOUNDARY)
-        assert d["n_full_frames"] == 6  # [3,29) has 26 frames; each t0 start has 6 or 7 full frames, min=6
-        from spur_mpm.v2.metrics.functional import compute_dff
-        dff_pred, _ = compute_dff(d["dff"], f0_percentile=20.0)
+        assert d["dff"].shape == (k, expected_t)
+        assert d["n_full_frames"] == 6
+        dff_pred = to_catalog_dff(d["dff"], cat)
         sc = score_roi_traces(dff_pred, cat, fps_hz=7.0, duration_min=1.0)
+        assert sc["catalog_sha256"] == cat["catalog_sha256"]
         assert np.isfinite(sc["event_f1"]) or np.isnan(sc["event_f1"])
-        assert sc["n_ref_events"] >= 1
+        assert sc["n_ref_events"] == sum(len(e["peaks"]) for e in cat["events"])
+    # onset lag must be in ms (convert from frames via 1000/fps)
     print("[P2] synthetic self-test OK", flush=True)
 
 
@@ -513,8 +372,6 @@ def synthetic_self_test() -> None:
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class _Spec:
-    """Minimal spec container compatible with ``generate_mask``."""
-
     pattern: str
     ky: int
     photon_reduction: float
@@ -538,13 +395,7 @@ def _load_reference_catalog(path: Path | None) -> dict[str, Any] | None:
 
 
 def _prediction_traces_from_dir(pred_dir: Path, sample_id: str, factor: float, arm: str) -> np.ndarray | None:
-    """Optional hook: load T0/T1/T2 ROI traces from Q0/phase-3 unified prediction cache.
-
-    Accepted layouts (checked in order):
-      * ``<pred_dir>/<sample_id>/<arm>_<factor:g>x_roi_dff.npy``   shape (K, T)
-      * ``<pred_dir>/<sample_id>_<arm>_<factor:g>x.npy``           shape (K, T)
-    Returns None when absent so the script still produces analytic arms.
-    """
+    """Optional hook: load T0/T1/T2 ROI traces from Q0/phase-3 unified prediction cache."""
     cands = [
         pred_dir / sample_id / f"{arm}_{factor:g}x_roi_dff.npy",
         pred_dir / f"{sample_id}_{arm}_{factor:g}x.npy",
@@ -567,9 +418,9 @@ def _load_movie_entry(cache: Path, sample_id: str) -> tuple[dict[str, Any], np.n
 
 
 _FIELDS = [
-    "split", "sample_id", "photon_factor", "arm_family", "arm", "interpolator",
+    "split", "sample_id", "short_name", "lab", "photon_factor", "arm_family", "arm", "interpolator",
     "n_rows", "total_scanned_lines", "scanned_line_fraction", "n_full_frames",
-    "valid_start", "valid_end", "reference_catalog_sha256", "n_rois", "fps_hz",
+    "valid_start", "valid_end", "catalog_sha256", "n_rois", "fps_hz",
     "event_f1", "event_precision", "event_recall", "fp_per_min_per_cell",
     "onset_lag_abs_ms", "onset_lag_signed_ms", "matched_peak_err",
     "all_ref_fixed_time_peak_err", "dff_pearson_mean", "dff_pearson_median",
@@ -581,56 +432,62 @@ def run_replay(
     *,
     cache: Path = DEFAULT_CACHE,
     out_dir: Path = DEFAULT_OUT_DIR,
+    max_frames: int = DEFAULT_MAX_FRAMES,
     reference_catalog: Path | None = None,
     predictions_dir: Path | None = None,
     write_final: bool = False,
     gauss_sigma: float = 0.8,
 ) -> list[dict[str, Any]]:
     """Run full P2 replay; write CSV/MD only when ``write_final=True``."""
+    from spur_mpm.v2.metrics.functional import build_raw_adu_reference_catalog
     cat_override = _load_reference_catalog(reference_catalog)
     rows: list[dict[str, Any]] = []
-    entries = [("dev", DEV_MOVIE, DEV_RANGE)] + [("test", m, None) for m in TEST_MOVIES]
-    for split, sample_id, frame_range in entries:
+    shape_hw: dict[str, tuple[int, int]] = {}
+    entries = [("dev", DEV_MOVIE, max_frames)] + [("test", m, max_frames) for m in TEST_MOVIES]
+    for split, sample_id, limit in entries:
         rec, movie, meta = _load_movie_entry(cache, sample_id)
         ns = meta["noise_stats"]
         rois = meta["rois"]
         fps = float(rec["fps_hz"])
-        f0, f1 = frame_range if frame_range is not None else (0, int(movie.shape[0]))
+        short_name = ".".join(sample_id.split(".")[-2:])
+        lab = str(rec.get("lab", "unknown"))
+        f0, f1 = 0, min(int(limit), int(movie.shape[0]))
         native = np.asarray(movie[f0:f1], dtype=np.float32)
         t_len, h, w = native.shape
+        shape_hw[sample_id] = (h, w)
         vs, ve = VALID_BOUNDARY, t_len - VALID_BOUNDARY
-        from spur_mpm.v2.metrics.functional import extract_roi_traces
-        native_tr = extract_roi_traces(np.maximum(native - np.float32(ns["dark_pedestal_b0"]), 0.0), rois)
         if cat_override is not None:
             cat = cat_override
             if cat["dff"].shape[1] != (ve - vs):
                 raise RuntimeError(f"Catalogue length {cat['dff'].shape[1]} != valid window {ve - vs} for {sample_id}")
         else:
-            cat = build_fixed_reference_catalog(native_tr, fps_hz=fps, valid_start=vs, valid_end=ve)
+            cat = build_raw_adu_reference_catalog(native[vs:ve], rois, fps_hz=fps, z_thresh=Z_THRESH)
         duration_min = (ve - vs) / fps / 60.0
         print(f"[P2] {split} {sample_id} T={t_len} H={h} W={w} valid=[{vs},{ve}) FPS={fps} "
-              f"ROIs={rois.shape[0]} ref_events={sum(len(x) for x in cat['peaks'])} cat_sha={cat['sha256'][:12]}", flush=True)
+              f"ROIs={rois.shape[0]} ref_events={sum(len(e['peaks']) for e in cat['events'])} catalog_sha256={cat['catalog_sha256'][:16]}", flush=True)
 
-        # Line-count bookkeeping (explicit H=498 audit for 03.00)
-        sparse_base_lines = ((ve - vs) + KY - 1) // KY * h  # ky rows per frame over valid window
         for factor in PHOTON_FACTORS:
             sparse = sparse_every_frame_traces(
                 native, rois, spec=_Spec("psis", KY, factor),
                 alpha_adu=float(ns["alpha_adu"]), read_var_adu=float(ns["read_var_adu"]),
                 dark_b0=float(ns["dark_pedestal_b0"]), gaussian_sigma=gauss_sigma,
             )
+            sparse_lines = int(sparse["mask"][vs:ve, :, 0].sum())
+            sparse_fraction = float(sparse_lines) / float((ve - vs) * h)
             for arm in ("I0_psis_st", "I0_gauss_psis"):
-                traces = sparse[arm][:, vs:ve]
-                sc = score_roi_traces(traces, cat, fps_hz=fps, duration_min=duration_min)
+                traces_dff = to_catalog_dff(sparse[arm][:, vs:ve], cat)
+                sc = score_roi_traces(traces_dff, cat, fps_hz=fps, duration_min=duration_min)
                 rows.append({
-                    "split": split, "sample_id": sample_id, "photon_factor": f"{factor:g}x",
-                    "arm_family": "sparse_every_frame", "arm": arm, "interpolator": "temporal_blend0.5" if arm == "I0_psis_st" else f"gauss_sigma{gauss_sigma:g}",
-                    "n_rows": h, "total_scanned_lines": int(sparse_base_lines),
-                    "scanned_line_fraction": f"{1.0 / KY:.4f}", "n_full_frames": 0,
-                    "valid_start": vs, "valid_end": ve, "reference_catalog_sha256": cat["sha256"],
+                    "split": split, "sample_id": sample_id, "short_name": short_name, "lab": lab,
+                    "photon_factor": f"{factor:g}x",
+                    "arm_family": "sparse_every_frame", "arm": arm,
+                    "interpolator": "temporal_blend0.5" if arm == "I0_psis_st" else f"gauss_sigma{gauss_sigma:g}",
+                    "n_rows": h, "total_scanned_lines": int(sparse_lines),
+                    "scanned_line_fraction": f"{sparse_fraction:.4f}", "n_full_frames": 0,
+                    "valid_start": vs, "valid_end": ve, "catalog_sha256": cat["catalog_sha256"],
                     "n_rois": int(rois.shape[0]), "fps_hz": fps, **sc,
                 })
-            # Optional T0/T1/T2 predictions hook
+            # Optional T0/T1/T2 prediction hook
             if predictions_dir is not None:
                 for arm in ("T0", "T1", "T2"):
                     tr = _prediction_traces_from_dir(Path(predictions_dir), sample_id, factor, arm)
@@ -638,13 +495,15 @@ def run_replay(
                         continue
                     tr = np.asarray(tr, dtype=np.float64)
                     sl = tr[:, vs:ve] if tr.shape[1] >= ve else tr[:, : ve - vs]
-                    sc = score_roi_traces(sl, cat, fps_hz=fps, duration_min=duration_min)
+                    traces_dff = to_catalog_dff(sl, cat)
+                    sc = score_roi_traces(traces_dff, cat, fps_hz=fps, duration_min=duration_min)
                     rows.append({
-                        "split": split, "sample_id": sample_id, "photon_factor": f"{factor:g}x",
-                        "arm_family": "sparse_every_frame", "arm": arm, "interpolator": "model",
-                        "n_rows": h, "total_scanned_lines": int(sparse_base_lines),
-                        "scanned_line_fraction": f"{1.0 / KY:.4f}", "n_full_frames": 0,
-                        "valid_start": vs, "valid_end": ve, "reference_catalog_sha256": cat["sha256"],
+                        "split": split, "sample_id": sample_id, "short_name": short_name, "lab": lab,
+                        "photon_factor": f"{factor:g}x", "arm_family": "sparse_every_frame", "arm": arm,
+                        "interpolator": "model",
+                        "n_rows": h, "total_scanned_lines": int(sparse_lines),
+                        "scanned_line_fraction": f"{sparse_fraction:.4f}", "n_full_frames": 0,
+                        "valid_start": vs, "valid_end": ve, "catalog_sha256": cat["catalog_sha256"],
                         "n_rois": int(rois.shape[0]), "fps_hz": fps, **sc,
                     })
 
@@ -654,19 +513,18 @@ def run_replay(
                     alpha_adu=float(ns["alpha_adu"]), read_var_adu=float(ns["read_var_adu"]),
                     dark_b0=float(ns["dark_pedestal_b0"]),
                     valid_start=vs, valid_end=ve, interpolator=interp,
+                    precomputed_degraded=sparse["degraded_movie"],
                 )
-                traces = d["dff"][:, vs - vs : ve - vs]  # already on [vs, ve)
-                # Normalise to ROI ΔF/F against the SAME native baseline used by the catalogue
-                from spur_mpm.v2.metrics.functional import compute_dff
-                traces_dff, _ = compute_dff(traces, f0_percentile=20.0)
+                traces_dff = to_catalog_dff(d["dff"], cat)
                 sc = score_roi_traces(traces_dff, cat, fps_hz=fps, duration_min=duration_min)
                 rows.append({
-                    "split": split, "sample_id": sample_id, "photon_factor": f"{factor:g}x",
-                    "arm_family": "dense_every_fourth", "arm": "dense_every_fourth", "interpolator": interp,
+                    "split": split, "sample_id": sample_id, "short_name": short_name, "lab": lab,
+                    "photon_factor": f"{factor:g}x", "arm_family": "dense_every_fourth",
+                    "arm": "dense_every_fourth", "interpolator": interp,
                     "n_rows": h, "total_scanned_lines": int(d["total_scanned_lines"]),
                     "scanned_line_fraction": f"{d['total_scanned_lines'] / max((ve - vs) * h, 1):.4f}",
                     "n_full_frames": int(d["n_full_frames"]),
-                    "valid_start": vs, "valid_end": ve, "reference_catalog_sha256": cat["sha256"],
+                    "valid_start": vs, "valid_end": ve, "catalog_sha256": cat["catalog_sha256"],
                     "n_rois": int(rois.shape[0]), "fps_hz": fps, **sc,
                 })
 
@@ -679,28 +537,99 @@ def run_replay(
             w.writeheader()
             for r in rows:
                 w.writerow({k: r.get(k, "") for k in _FIELDS})
-        _write_md(out_dir / "temporal_budget.md", rows)
+        _write_md(out_dir / "temporal_budget.md", rows, shape_hw=shape_hw)
         print(f"[P2] wrote {csv_path} and {out_dir / 'temporal_budget.md'}", flush=True)
     return rows
 
 
-def _write_md(path: Path, rows: list[dict[str, Any]]) -> None:
+def _mean(vals: list[float]) -> float:
+    v = [float(x) for x in vals if np.isfinite(float(x))]
+    return float(np.mean(v)) if v else float("nan")
+
+
+def _write_md(path: Path, rows: list[dict[str, Any]], *, shape_hw: dict[str, tuple[int, int]] | None = None) -> None:
     lines = [
-        "# R5 P2｜时间预算回放（ky=4，1× / 6×）",
+        "# R5 P2｜时间预算回放（ky=4，1× / 6×，统一 `[0, 1600)` 主评估窗）",
         "",
-        "同总扫描行数、同真实时长：`sparse_every_frame`（每帧 1/4 行）vs `dense_every_fourth`（每 4 帧 1 全帧，4 起点等权，线性 / PCHIP 时间插值）。统一有效边界 `[3, T-3)` 与固定参考事件目录；`03.00` 的 `H=498` 按实测行数核账。",
+        "同总扫描行数、同真实时长：`sparse_every_frame`（每帧 1/4 行，PSIS）vs `dense_every_fourth`（每 4 帧 1 全帧，4 起点等权，线性 / PCHIP 时间插值）。",
+        "统一有效边界 `[3, 1597)` 与 Q0 锁定的 `build_raw_adu_reference_catalog` 原始 ADU 参考事件目录（`catalog_sha256` 逐行记录）；所有臂统一在物理荧光 ΔF/F 域计算峰幅误差，`match_events_optimal` 一对一匹配，Onset lag 已按 `1000/fps` 换算为真实毫秒。",
         "",
-        "| split | 录像 | 倍率 | 方法族 | 臂 | 插值 | Event F1 | Precision | Recall | FP/min/cell | Onset lag (ms) | Matched peak err | All-ref peak err | Pearson r |",
+        "| split | 录像 | 倍率 | 方法族 | 臂 | 插值 | Event F1 | Precision | Recall | FP/min/cell | Onset lag (ms) | Matched peak err (ΔF/F) | All-ref peak err (ΔF/F) | Pearson r |",
         "|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in rows:
+        fmt = lambda k: f"{float(r[k]):.4f}" if isinstance(r.get(k), (float, np.floating)) and np.isfinite(float(r[k])) else "NA"
         lines.append(
-            f"| {r['split']} | {r['sample_id'].split('.')[-1]} | {r['photon_factor']} | {r['arm_family']} | {r['arm']} | {r['interpolator']} | "
-            + " | ".join(f"{float(r[k]):.4f}" if isinstance(r.get(k), (float, np.floating)) and np.isfinite(float(r[k])) else "NA"
-                        for k in ("event_f1", "event_precision", "event_recall", "fp_per_min_per_cell",
-                                  "onset_lag_abs_ms", "matched_peak_err", "all_ref_fixed_time_peak_err", "dff_pearson_mean"))
+            f"| {r['split']} | {r['short_name']} | {r['photon_factor']} | {r['arm_family']} | {r['arm']} | {r['interpolator']} | "
+            + " | ".join(fmt(k) for k in ("event_f1", "event_precision", "event_recall", "fp_per_min_per_cell",
+                                          "onset_lag_abs_ms", "matched_peak_err", "all_ref_fixed_time_peak_err", "dff_pearson_mean"))
             + " |"
         )
+
+    # ---------------- Summary tables ----------------
+    test_rows = [r for r in rows if r["split"] == "test"]
+    ext_rows = [r for r in test_rows if r["sample_id"] in EXTERNAL_LAB_MOVIES]
+    lab_of = {
+        "neurofinder.02.01": "Svoboda", "neurofinder.01.00": "Hausser(UCL)",
+        "neurofinder.01.01": "Hausser(UCL)", "neurofinder.03.00": "Losonczy(Columbia)",
+        "neurofinder.04.00": "Harvey(Harvard)",
+    }
+    labs = sorted(set(lab_of.values()))
+    metrics = ["event_f1", "event_precision", "event_recall", "fp_per_min_per_cell",
+               "onset_lag_abs_ms", "matched_peak_err", "all_ref_fixed_time_peak_err", "dff_pearson_mean"]
+    keys = sorted({(r["photon_factor"], r["arm"], r["interpolator"]) for r in test_rows})
+    lines += ["", "## 汇总表（5 测试片等权 / 4 外室 / 实验室等权）", "",
+              "汇总口径：先按片计算指标，再对录像等权平均；实验室等权先对 `01.00/01.01`（同属 Hausser UCL）取片均值，再对 4 个实验室（Svoboda / Hausser(UCL) / Losonczy(Columbia) / Harvey(Harvard)）等权。`Matched peak err` 与 `All-ref peak err` 为无量纲 ΔF/F 相对误差，`Onset lag` 为真实毫秒。", ""]
+    for scope, subset in [("5 测试片等权", test_rows), ("4 外室均值", ext_rows)]:
+        lines += [f"### {scope}", "",
+                  "| 倍率 | 方法族 | 臂 | 插值 | Event F1 | Precision | Recall | FP/min/cell | Onset lag (ms) | Matched peak err | All-ref peak err | Pearson r |",
+                  "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for fac, arm, interp in keys:
+            sel = [r for r in subset if r["photon_factor"] == fac and r["arm"] == arm and r["interpolator"] == interp]
+            if not sel:
+                continue
+            fam = sel[0]["arm_family"]
+            lines.append(f"| {fac} | {fam} | {arm} | {interp} | "
+                         + " | ".join(f"{_mean([r[k] for r in sel]):.4f}" for k in metrics) + " |")
+        lines.append("")
+    lines += ["### 实验室等权均值（4 实验室等权）", "",
+              "| 倍率 | 臂 | 插值 | Event F1 | Precision | Recall | FP/min/cell | Onset lag (ms) | Matched peak err | All-ref peak err | Pearson r |",
+              "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for fac, arm, interp in keys:
+        lab_means = []
+        for lb in labs:
+            movies = [m for m, v in lab_of.items() if v == lb]
+            sel = [r for r in test_rows if r["photon_factor"] == fac and r["arm"] == arm and r["interpolator"] == interp and lab_of.get(r["sample_id"]) == lb]
+            if sel:
+                lab_means.append([_mean([r[k] for r in sel]) for k in metrics])
+        if not lab_means:
+            continue
+        lines.append(f"| {fac} | {arm} | {interp} | " + " | ".join(f"{_mean([lm[i] for lm in lab_means]):.4f}" for i in range(len(metrics))) + " |")
+    lines.append("")
+
+    # ---------------- Per-movie scanned-line audit ----------------
+    lines += ["## 每片实测扫描行数核账（统一主评估窗）", "",
+              "同一有效窗内单次 `sparse_every_frame`（按真实 PSIS 掩码逐帧计数）与单次 `dense_every_fourth`（4 起点全帧扫描行数的等权均值）总扫描行数严格匹配（约 25%）；`03.00` 的 `H=498` 按实测掩码行数核账。", "",
+              "| split | 录像 | H×W | 有效帧数 | sparse 总行数 | dense 单次均行数 | 每行比例 | 4 起点等权 |",
+              "|---|---|---|---:|---:|---:|---:|---|"]
+    seen = set()
+    rec_hw: dict[tuple[str, str], tuple[int, int]] = {}
+    for r in rows:
+        key = (r["split"], r["sample_id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        hw = (shape_hw or {}).get(r["sample_id"], (int(r["n_rows"]), 0))
+        rec_hw[key] = hw
+        s_line = [x["total_scanned_lines"] for x in rows if x["split"] == r["split"] and x["sample_id"] == r["sample_id"] and x["arm_family"] == "sparse_every_frame"]
+        d_line = [x["total_scanned_lines"] for x in rows if x["split"] == r["split"] and x["sample_id"] == r["sample_id"] and x["arm_family"] == "dense_every_fourth"]
+        lines.append(f"| {r['split']} | {r['short_name']} | {r['n_rows']}×{rec_hw[(r['split'], r['sample_id'])][1]} | "
+                     f"{r['valid_end'] - r['valid_start']} | {s_line[0] if s_line else 'NA'} | {d_line[0] if d_line else 'NA'} | "
+                     f"{r['scanned_line_fraction']} | 是 |")
+    r03_s = [x["total_scanned_lines"] for x in rows if x["sample_id"] == "neurofinder.03.00" and x["arm_family"] == "sparse_every_frame"]
+    r03_d = [x["total_scanned_lines"] for x in rows if x["sample_id"] == "neurofinder.03.00" and x["arm_family"] == "dense_every_fourth"]
+    if r03_s and r03_d:
+        lines += ["", f"说明：`03.00` 实测 `H=498, W=490`，`498/4=124.5` 行/帧；本窗口内实测 PSIS `sparse_every_frame` 扫描 {r03_s[0]} 行，`dense_every_fourth` 单次均值 {r03_d[0]} 行（二者差 {r03_s[0] - r03_d[0]} 行，源自帧数/行高模 4 余数）。"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -708,12 +637,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="R5 P2 matched time-budget replay (CPU only)")
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--max-frames", type=int, default=DEFAULT_MAX_FRAMES,
+                        help="Common evaluation window [0, max_frames) aligned with F4_1/F4_6")
     parser.add_argument("--reference-catalog", type=Path, default=None,
-                        help="Q0 unified reference event catalogue JSON (optional; built deterministically if absent)")
+                        help="Q0 unified reference event catalogue JSON (optional; built via build_raw_adu_reference_catalog if absent)")
     parser.add_argument("--predictions-dir", type=Path, default=None,
                         help="Optional directory with T0/T1/T2 ROI ΔF/F predictions")
     parser.add_argument("--write-final", action="store_true",
-                        help="Write temporal_budget.{csv,md}; OFF by default until Q0 locks the reference catalogue")
+                        help="Write temporal_budget.{csv,md}")
     parser.add_argument("--self-test", action="store_true", help="Run synthetic self-test only")
     parser.add_argument("--smoke-one", action="store_true", help="Run 1 small real movie (00.08 dev) without writing")
     args = parser.parse_args()
@@ -721,15 +652,15 @@ def main() -> int:
         synthetic_self_test()
         return 0
     if args.smoke_one:
-        rows = run_replay(cache=args.cache, out_dir=args.out_dir,
+        rows = run_replay(cache=args.cache, out_dir=args.out_dir, max_frames=args.max_frames,
                           reference_catalog=args.reference_catalog, predictions_dir=args.predictions_dir,
                           write_final=False)
         print(f"[P2] smoke rows={len(rows)}", flush=True)
         return 0
     if not args.write_final:
-        print("[P2] dry-run: pass --write-final after Q0 locks the unified reference catalogue", flush=True)
+        print("[P2] dry-run: pass --write-final to write temporal_budget.{csv,md}", flush=True)
         return 0
-    rows = run_replay(cache=args.cache, out_dir=args.out_dir,
+    rows = run_replay(cache=args.cache, out_dir=args.out_dir, max_frames=args.max_frames,
                       reference_catalog=args.reference_catalog, predictions_dir=args.predictions_dir,
                       write_final=True)
     print(f"[P2] total rows={len(rows)}", flush=True)
