@@ -64,8 +64,11 @@ class DiskSpaceError(RuntimeError):
     """Raised when target storage lacks required free space."""
 
 
-FORBIDDEN_GPU_INDICES: frozenset[int] = frozenset({2})
-ALLOWED_GPU_INDICES: tuple[int, ...] = (0, 1, 3)
+# Legacy hardware-faulty GPU 2 was physically removed from MUSE_new; current
+# physical GPUs 0, 1, and 2 (former GPU 3) are all healthy and usable.  Keep
+# the explicit ``forbidden`` parameter mechanism intact for future use.
+FORBIDDEN_GPU_INDICES: frozenset[int] = frozenset()
+ALLOWED_GPU_INDICES: tuple[int, ...] = (0, 1, 2)
 OVERRIDE_CPU_ENV = "SPUR_ALLOW_CPU"
 
 LEGACY_PROTECTED_DIRS: tuple[str, ...] = (

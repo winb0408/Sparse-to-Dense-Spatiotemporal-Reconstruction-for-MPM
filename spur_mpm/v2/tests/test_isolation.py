@@ -76,14 +76,15 @@ def test_allows_isolated_v2_output_paths(good_rel: str):
         ("cuda:1", "0,2,3"),
     ],
 )
-def test_gpu2_is_unconditionally_banned(req: str, env: str):
+def test_explicit_forbidden_gpu_is_rejected(req: str, env: str):
     with pytest.raises(GpuSafetyError):
-        assert_safe_gpu_env(req, cuda_visible_devices=env)
+        assert_safe_gpu_env(req, cuda_visible_devices=env, forbidden={2})
 
 
 def test_allowed_gpus_pass_safety_check():
-    assert_safe_gpu_env("cuda:0", cuda_visible_devices="0,1,3")
-    assert_safe_gpu_env("cuda:2", cuda_visible_devices="0,1,3")  # logical 2 -> physical 3 (allowed!)
+    assert_safe_gpu_env("cuda:0", cuda_visible_devices="0,1,2")
+    assert_safe_gpu_env("cuda", cuda_visible_devices="2")
+    assert_safe_gpu_env("cuda:2", cuda_visible_devices="")
     assert_safe_gpu_env("cuda:0", cuda_visible_devices="")
 
 
