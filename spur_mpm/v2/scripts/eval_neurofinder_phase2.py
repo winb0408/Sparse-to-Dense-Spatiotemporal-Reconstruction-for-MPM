@@ -63,6 +63,7 @@ from spur_mpm.v2.uncertainty.calibration import fit_split_conformal, risk_covera
 
 ALL_ARMS: tuple[str, ...] = (
     "I0_static",
+    "I0_linear_psis",
     "I0_psis_st",
     "I0_gauss_static",
     "I0_gauss_psis",
@@ -84,15 +85,65 @@ ALL_ARMS: tuple[str, ...] = (
     "lp6x_ad_recon_hard_dc",
     "lp6x_ad_recon_no_dc",
     "r4_05_mixed_ad_recon_pg_dc",
+    "r4_05_mixed_ad_recon_pg_dc_last",
+    # R5_20261225 three-training programme (T0 corrected / T1 control / T2 full).
+    "r5_t0_corrected",
+    "r5_t0_corrected_last",
+    "r5_t1_control",
+    "r5_t1_control_last",
+    "r5_t2_full",
+    "r5_t2_full_last",
+    "r5_t2_full_static",
 )
 
 ANALYTIC_ARMS: frozenset[str] = frozenset({
     "I0_static",
+    "I0_linear_psis",
     "I0_psis_st",
     "I0_gauss_static",
     "I0_gauss_psis",
     "Dense_self_check",
 })
+
+# Analytic arms whose own real spec is the PSIS mask (as opposed to ``static``).
+PSIS_ANALYTIC_ARMS: frozenset[str] = frozenset({
+    "I0_linear_psis",
+    "I0_psis_st",
+    "I0_gauss_psis",
+    "Dense_self_check",
+})
+
+# R5 neural arms evaluated at BOTH 1x and 6x (never filtered by ``TRACK_A_ARMS``).
+R5_NEURAL_ARMS: frozenset[str] = frozenset({
+    "r5_t0_corrected",
+    "r5_t0_corrected_last",
+    "r5_t1_control",
+    "r5_t1_control_last",
+    "r5_t2_full",
+    "r5_t2_full_last",
+    "r5_t2_full_static",
+})
+
+# Arms that MUST use the ``static`` sampling spec (mask + norm + noise + dist)
+# even when their checkpoint was trained with PSIS.  ``P1`` sampling control.
+STATIC_SPEC_ARMS: frozenset[str] = frozenset({
+    "I0_static",
+    "I0_gauss_static",
+    "r5_t2_full_static",
+})
+
+# R5 run registry: arm -> (run directory name, checkpoint file, forced static spec).
+_R5_ARM_REGISTRY: dict[str, tuple[str, str, bool]] = {
+    "r5_t0_corrected": ("r5_t0_corrected_ad_recon_pg_dc__s0", "best.pt", False),
+    "r5_t0_corrected_last": ("r5_t0_corrected_ad_recon_pg_dc__s0", "last.pt", False),
+    "r5_t1_control": ("r5_t1_control__s0", "best.pt", False),
+    "r5_t1_control_last": ("r5_t1_control__s0", "last.pt", False),
+    "r5_t2_full": ("r5_t2_full__s0", "best.pt", False),
+    "r5_t2_full_last": ("r5_t2_full__s0", "last.pt", False),
+    # Same T2 best.pt weights, but evaluated on the static mask with static-only
+    # normalization / blind noise / distance statistics (P1 sampling control).
+    "r5_t2_full_static": ("r5_t2_full__s0", "best.pt", True),
+}
 
 TRACK_A_ARMS: frozenset[str] = frozenset({
     "iris_static_ky4",
@@ -107,14 +158,64 @@ TRACK_A_ARMS: frozenset[str] = frozenset({
 })
 
 
+def _checkpoint_dist_map_mode(cfg: dict[str, Any]) -> str | None:
+    """Read the checkpoint's declared training distance-map convention.
+
+    T0 (R4-05 corrected rerun) trains with ``normalized``; T1/T2 train with
+    ``physical_um``.  ``sampling:`` takes priority over ``data:`` (train.py
+    contract).  Returns ``None`` when the checkpoint does not declare it (all
+    pre-R5 R4 weights), so the caller keeps the CLI default for those.
+    """
+    if not isinstance(cfg, dict):
+        return None
+    for section in ("sampling", "data"):
+        sec = cfg.get(section)
+        if isinstance(sec, dict) and sec.get("dist_map_mode") is not None:
+            mode = str(sec.get("dist_map_mode"))
+            return mode if mode in ("normalized", "physical_um") else None
+    return None
+
+
+def _checkpoint_ky_choices(cfg: dict[str, Any]) -> list[int]:
+    """Read multi-ky training choices (``sampling:`` priority, ``data:`` fallback)."""
+    if not isinstance(cfg, dict):
+        return []
+    for section in ("sampling", "data"):
+        sec = cfg.get(section)
+        if isinstance(sec, dict) and sec.get("ky_choices"):
+            return [int(v) for v in sec["ky_choices"]]
+    return []
+
+
 def _load_model(path: Path) -> torch.nn.Module:
     # Keep all checkpoint weights on host RAM; only one model is resident on
     # the selected GPU during a tiled inference pass.
     ck = torch.load(path, map_location="cpu", weights_only=False)
-    model = build_v2_model(ck["config"]).to("cpu").float().eval()
+    cfg = ck.get("config", {}) or {}
+    model = build_v2_model(cfg).to("cpu").float().eval()
     model.load_state_dict(ck["model"])
-    model._spur_sampling_cfg = dict(ck["config"].get("sampling", {}))  # type: ignore[attr-defined]
+    model._spur_sampling_cfg = dict(cfg.get("sampling", {}))  # type: ignore[attr-defined]
+    # R5: per-checkpoint inference contract (dist_map_mode + multi-ky support).
+    model._spur_dist_map_mode = _checkpoint_dist_map_mode(cfg)  # type: ignore[attr-defined]
+    model._spur_multi_ky = bool(_checkpoint_ky_choices(cfg))  # type: ignore[attr-defined]
+    model._spur_ky_choices = _checkpoint_ky_choices(cfg)  # type: ignore[attr-defined]
     return model
+
+
+def _model_dist_map_mode(model: torch.nn.Module, default: str = "normalized") -> str:
+    mode = getattr(model, "_spur_dist_map_mode", None)
+    return str(mode) if mode in ("normalized", "physical_um") else str(default)
+
+
+def _model_is_multi_ky(model: torch.nn.Module) -> bool:
+    return bool(getattr(model, "_spur_multi_ky", False))
+
+
+def _arm_dist_map_mode(models: list[torch.nn.Module], default: str = "normalized") -> str:
+    """Effective distance-map mode for an arm (first model's checkpoint contract)."""
+    if not models:
+        return str(default)
+    return _model_dist_map_mode(models[0], default)
 
 
 def _model_spec(model: torch.nn.Module) -> SamplingSpecV2:
@@ -202,6 +303,7 @@ def _infer_models(
     alpha_override: float | None = None,
     read_var_override: float | None = None,
     precomputed_inputs: dict[str, np.ndarray] | None = None,
+    return_pre_dc: bool = False,
 ) -> dict[str, np.ndarray]:
     outputs = []
     for model in models:
@@ -223,6 +325,7 @@ def _infer_models(
                     alpha_override=alpha_override,
                     read_var_override=read_var_override,
                     precomputed_inputs=precomputed_inputs,
+                    return_pre_dc=return_pre_dc,
                 )
             )
         finally:
@@ -802,23 +905,261 @@ def _df_f_stats_by_strata(
     }
 
 
+def _roi_sigma_per_roi_trace(
+    var: np.ndarray,
+    dff_pred_traces: np.ndarray,
+    f0_pred: np.ndarray,
+    masks: np.ndarray,
+    norm_stats: dict[str, float] | None,
+    *,
+    f0_floor: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """ROI-level predicted waveform sigma in physical domain.
+
+    Returns ``(sigma_phys_adu, sigma_dff)`` arrays of shape ``(K, T)``:
+    ``sigma_phys_adu = sqrt(mean_ROI(var) * scale^2)`` and
+    ``sigma_dff = sigma_phys_adu / max(|f0_pred|, f0_floor)`` — the exact
+    convention of ``_roi_coverage_and_risk`` (R4-01 P1-1/P1-3).
+    """
+    scale = float(norm_stats.get("scale", 1.0)) if norm_stats else 1.0
+    var_tr = extract_roi_traces(var, masks) * (scale ** 2)
+    sigma_phys = np.sqrt(np.maximum(var_tr, 1e-12))
+    denom = np.maximum(np.abs(np.asarray(f0_pred, dtype=np.float64)), float(f0_floor))[:, None]
+    sigma_dff = sigma_phys / denom
+    return sigma_phys.astype(np.float32), sigma_dff.astype(np.float32)
+
+
+def _event_feature_arrays(
+    dff_pred: np.ndarray,
+    f0_pred: np.ndarray,
+    sigma_phys_adu: np.ndarray,
+    sigma_dff: np.ndarray,
+    obs_mask: np.ndarray,
+    masks: np.ndarray,
+    catalog: dict[str, Any],
+    *,
+    alpha: float,
+    read_var: float,
+    z_thresh_pred: float = 3.0,
+    half_width_multiplier: float | None = None,
+) -> dict[str, np.ndarray]:
+    """R5 / U1: pure DEPLOYMENT-SIDE per-event feature table.
+
+    Features for every *predicted* event use ONLY what is available at
+    deployment time: the predicted ΔF/F trace, the predicted ROI waveform sigma
+    (from the model's own variance head), the observed-row mask, the predicted
+    baseline ``f0`` and the blind noise estimate ``alpha`` — never the dense
+    reference, the photon factor label or the reference catalog.
+
+    Labels (``ev_matched``, ``ref_matched``) are attached ONLY for scoring;
+    U1's calibrator is fitted on 00.08 calib rows without touching them.
+
+    Columns
+    -------
+    ev_*   : one row per predicted event
+      ``ev_peak_z`` (local amplitude / robust noise sigma), ``ev_peak_height_z``
+      ((peak - median) / sigma), ``ev_peak_amp`` (ΔF/F local amplitude),
+      ``ev_f0_brightness`` (predicted ROI physical baseline ADU),
+      ``ev_blind_alpha``, ``ev_win_hit_support`` (fraction of ROI pixels
+      observed in ``[pk-2, pk+2]``), ``ev_direct_hit_window2`` (bool),
+      ``ev_roi_sigma_adu`` / ``ev_roi_sigma_dff`` (mean predicted waveform
+      sigma in the ±2 window), ``ev_half_width_dff`` (q*sigma),
+      ``ev_roi``, ``ev_frame``, ``ev_matched`` (label).
+    ref_*  : one row per frozen reference catalog event
+      ``ref_roi``, ``ref_frame``, ``ref_direct_hit_window2``,
+      ``ref_win_hit_support``, ``ref_matched`` (label), ``ref_f0_brightness``.
+    """
+    from spur_mpm.v2.metrics.functional import _local_peak_amplitude, match_events_optimal
+
+    dp = np.asarray(dff_pred, dtype=np.float64)
+    k_rois, t_len = dp.shape
+    obs_bool = np.asarray(obs_mask, dtype=bool)
+    roi_bool = np.asarray(masks, dtype=bool)
+    if roi_bool.ndim == 2:
+        roi_bool = roi_bool[None, ...]
+    min_dist = int(catalog["min_distance_frames"])
+    tol = int(catalog["tol_frames"])
+    win = 2
+
+    bbox_cache: dict[int, tuple[int, int, int, int, np.ndarray, int]] = {}
+
+    def _win_support(k: int, pk: int) -> tuple[float, bool]:
+        lo, hi = max(0, pk - win), min(t_len, pk + win + 1)
+        if k not in bbox_cache:
+            rm = roi_bool[k]
+            area = int(rm.sum())
+            if area == 0:
+                bbox_cache[k] = (0, 0, 0, 0, rm, 0)
+            else:
+                ys, xs = np.nonzero(rm)
+                y0, y1 = int(ys.min()), int(ys.max()) + 1
+                x0, x1 = int(xs.min()), int(xs.max()) + 1
+                bbox_cache[k] = (y0, y1, x0, x1, rm[y0:y1, x0:x1], area)
+        y0, y1, x0, x1, rm_c, area = bbox_cache[k]
+        if area == 0 or hi <= lo:
+            return 0.0, False
+        obs_win = obs_bool[lo:hi, y0:y1, x0:x1]
+        hits = obs_win[:, rm_c]
+        frac = float(np.sum(hits) / max((hi - lo) * area, 1))
+        direct = bool(np.any(hits))
+        return frac, direct
+
+    ev = {k: [] for k in (
+        "ev_roi", "ev_frame", "ev_peak_z", "ev_peak_height_z", "ev_peak_amp",
+        "ev_f0_brightness", "ev_blind_alpha", "ev_read_var", "ev_win_hit_support",
+        "ev_direct_hit_window2", "ev_roi_sigma_adu", "ev_roi_sigma_dff",
+        "ev_half_width_dff", "ev_matched",
+    )}
+    ref = {k: [] for k in (
+        "ref_roi", "ref_frame", "ref_direct_hit_window2", "ref_win_hit_support",
+        "ref_matched", "ref_f0_brightness",
+    )}
+    events = catalog["events"]
+    for k in range(k_rois):
+        x = dp[k]
+        med = float(np.median(x))
+        ev_p = detect_calcium_transients(x, z_thresh=float(z_thresh_pred), min_distance_frames=min_dist)
+        sigma_rob = float(ev_p["noise_sigma"])
+        p_peaks = np.asarray(ev_p["peaks"], dtype=np.int64)
+        p_amps = np.asarray(ev_p["amplitudes"], dtype=np.float64)
+        ref_peaks = np.asarray(events[k]["peaks"], dtype=np.int64) if k < len(events) else np.zeros(0, dtype=np.int64)
+        m = match_events_optimal(ref_peaks, p_peaks, tol_frames=tol, matcher="optimal")
+        matched_pred = set(np.asarray(m["matched_pred_ids"]).tolist())
+        matched_ref = set(np.asarray(m["matched_ref_ids"]).tolist())
+        for j, pk in enumerate(p_peaks.tolist()):
+            sup, direct = _win_support(k, int(pk))
+            lo, hi = max(0, int(pk) - win), min(t_len, int(pk) + win + 1)
+            sig_adu = float(np.mean(sigma_phys_adu[k, lo:hi])) if hi > lo else float("nan")
+            sig_dff = float(np.mean(sigma_dff[k, lo:hi])) if hi > lo else float("nan")
+            amp = float(p_amps[j]) if j < p_amps.size else _local_peak_amplitude(x, int(pk), min_dist)[0]
+            ev["ev_roi"].append(int(k))
+            ev["ev_frame"].append(int(pk))
+            ev["ev_peak_z"].append(float(amp / max(sigma_rob, 1e-6)))
+            ev["ev_peak_height_z"].append(float((x[int(pk)] - med) / max(sigma_rob, 1e-6)))
+            ev["ev_peak_amp"].append(float(amp))
+            ev["ev_f0_brightness"].append(float(f0_pred[k]))
+            ev["ev_blind_alpha"].append(float(alpha))
+            ev["ev_read_var"].append(float(read_var))
+            ev["ev_win_hit_support"].append(float(sup))
+            ev["ev_direct_hit_window2"].append(bool(direct))
+            ev["ev_roi_sigma_adu"].append(float(sig_adu))
+            ev["ev_roi_sigma_dff"].append(float(sig_dff))
+            ev["ev_half_width_dff"].append(
+                float(half_width_multiplier * sig_dff) if half_width_multiplier is not None else float("nan")
+            )
+            ev["ev_matched"].append(bool(j in matched_pred))
+        for gi, pk in enumerate(ref_peaks.tolist()):
+            sup, direct = _win_support(k, int(pk))
+            ref["ref_roi"].append(int(k))
+            ref["ref_frame"].append(int(pk))
+            ref["ref_direct_hit_window2"].append(bool(direct))
+            ref["ref_win_hit_support"].append(float(sup))
+            ref["ref_matched"].append(bool(gi in matched_ref))
+            ref["ref_f0_brightness"].append(float(f0_pred[k]))
+
+    def _pack(d: dict[str, list[Any]]) -> dict[str, np.ndarray]:
+        out: dict[str, np.ndarray] = {}
+        for key, vals in d.items():
+            if key.endswith("_matched") or key.endswith("_direct_hit_window2"):
+                out[key] = np.asarray(vals, dtype=bool)
+            elif key in ("ev_roi", "ev_frame", "ref_roi", "ref_frame"):
+                out[key] = np.asarray(vals, dtype=np.int64)
+            else:
+                out[key] = np.asarray(vals, dtype=np.float64)
+        return out
+
+    return {**_pack(ev), **_pack(ref)}
+
+
+def _segment_traces_payload(
+    pred: np.ndarray,
+    var: np.ndarray,
+    ref_movie: np.ndarray,
+    masks: np.ndarray,
+    norm_stats: dict[str, float] | None,
+    ref_cat: dict[str, Any],
+    *,
+    f0_floor: float,
+    alpha: float,
+    read_var: float,
+    obs_mask: np.ndarray,
+    frame_offset: int = 0,
+) -> dict[str, np.ndarray]:
+    """ROI traces + per-event feature/label cache for ONE segment (test or 00.08 calib/dev).
+
+    Shared by the per-movie dump (test segment) and ``--dump-calib-events``
+    (00.08 calibration/dev segments) so U1/M1 consume identical arrays.  All
+    scoring-domain quantities (``traces_pred_ref_*``, ``dff_pred``, event
+    labels) use the SAME physical transform + shared raw-ADU ``f0_floor`` as
+    the primary metrics.  Per-event *features* are deployment-only (predicted
+    trace, predicted variance, observed mask, predicted f0, blind alpha).
+    """
+    z = np.asarray(pred, dtype=np.float32)
+    vz = np.asarray(var, dtype=np.float32)
+    rf = np.asarray(ref_movie, dtype=np.float32)
+    tr_pred = _extract_physical_roi_traces(z, masks, norm_stats=norm_stats).astype(np.float32)
+    tr_ref = _extract_physical_roi_traces(rf, masks, norm_stats=norm_stats).astype(np.float32)
+    var_tr_phys = extract_roi_traces(vz, masks) * (float(norm_stats.get("scale", 1.0)) ** 2 if norm_stats else 1.0)
+    sigma_phys = np.sqrt(np.maximum(var_tr_phys, 1e-12)).astype(np.float32)
+    dff_pred, f0_pred = compute_dff(tr_pred.astype(np.float64), floor_override=float(f0_floor))
+    dff_ref, f0_ref = compute_dff(tr_ref.astype(np.float64), floor_override=float(f0_floor))
+    denom = np.maximum(np.abs(np.asarray(f0_pred, dtype=np.float64)), float(f0_floor))[:, None]
+    sigma_dff = (sigma_phys / denom).astype(np.float32)
+    n_frames = int(z.shape[0])
+    feat = _event_feature_arrays(
+        dff_pred, f0_pred, sigma_phys, sigma_dff, np.asarray(obs_mask, dtype=bool),
+        masks, ref_cat, alpha=float(alpha), read_var=float(read_var),
+        z_thresh_pred=float(ref_cat.get("z_thresh", 3.0)),
+    )
+    feat["ev_frame"] = feat["ev_frame"] + int(frame_offset)
+    feat["ref_frame"] = feat["ref_frame"] + int(frame_offset)
+    out = {
+        "traces_pred": tr_pred,
+        "traces_ref": tr_ref,
+        "traces_var": sigma_phys,
+        "f0_ref": np.asarray(ref_cat["f0_ref"], dtype=np.float32),
+        "dff_pred": dff_pred.astype(np.float32),
+        "f0_pred": f0_pred.astype(np.float32),
+        "segment_frame_offset": np.int64(frame_offset),
+        "segment_n_frames": np.int64(n_frames),
+    }
+    out.update(feat)
+    return out
+
+
 def _resolve_arm_checkpoints(runs_dir: Path, arm: str, *, completed_only: bool = True) -> list[Path]:
+    # R5 unified registry (T0 corrected / T1 control / T2 full + static control).
+    if arm in _R5_ARM_REGISTRY:
+        run_name, ckpt_name, _force_static = _R5_ARM_REGISTRY[arm]
+        cands = [
+            runs_dir / "r5_20261225" / run_name,
+            runs_dir / run_name,
+            runs_dir.parent / "r5_20261225" / run_name,
+        ]
+        ckpt = next((c / ckpt_name for c in cands if (c / ckpt_name).exists()), cands[0] / ckpt_name)
+        if not ckpt.exists():
+            return []
+        # R5 arms are evaluated on best.pt / last.pt as soon as they exist; a
+        # missing summary.json only means training is still running (last.pt is
+        # written every checkpoint), so ``completed_only`` does not gate them.
+        return [ckpt]
     if arm == "ad_recon_func_psis_ky4_s0":
         rdir = runs_dir / "ad_recon_func_psis_ky4__s0"
         ckpt = rdir / "best.pt"
         if not ckpt.exists() or (completed_only and not (rdir / "summary.json").exists()):
             return []
         return [ckpt]
-    if arm == "r4_05_mixed_ad_recon_pg_dc":
+    if arm in {"r4_05_mixed_ad_recon_pg_dc", "r4_05_mixed_ad_recon_pg_dc_last"}:
         # R4-05 cross-photon mixed training lives under the R4 runs root (symlinked to /ssd2).
         # Accept either ``--runs-dir runs_v2`` or ``--runs-dir runs_v2/phase2_neurofinder``
         # (the R4 root is a sibling of ``phase2_neurofinder`` under ``runs_v2``).
+        ckpt_name = "last.pt" if arm.endswith("_last") else "best.pt"
         cands = [
             runs_dir / "r4_20261223" / "r4_05_mixed_ad_recon_pg_dc__s0",
             runs_dir.parent / "r4_20261223" / "r4_05_mixed_ad_recon_pg_dc__s0",
         ]
-        rdir = next((c for c in cands if (c / "best.pt").exists()), cands[0])
-        ckpt = rdir / "best.pt"
+        rdir = next((c for c in cands if (c / ckpt_name).exists()), cands[0])
+        ckpt = rdir / ckpt_name
         if not ckpt.exists() or (completed_only and not (rdir / "summary.json").exists()):
             return []
         return [ckpt]
@@ -975,10 +1316,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--noise-stats", type=Path, default=paths["cache"] / "noise_stats.json")
     p.add_argument("--noise-estimation", choices=("blind_obs", "calibrated_metadata"), default="blind_obs",
                    help="R4-01 P0-1: blind observation-only noise estimate (default) vs independent calibration metadata path")
-    p.add_argument("--out-json", type=Path, default=paths["reports"] / "phase2_neurofinder_results.json")
-    p.add_argument("--out-md", type=Path, default=paths["reports"] / "phase2_neurofinder_results.md")
+    p.add_argument("--out-json", type=Path, default=None,
+                   help="Output JSON (default: <reports>/phase2_neurofinder_results_ky{ky}.json)")
+    p.add_argument("--out-md", type=Path, default=None,
+                   help="Output markdown (default: <reports>/phase2_neurofinder_results_ky{ky}.md)")
     p.add_argument("--preview-dir", type=Path, default=paths["reports"] / "phase2_neurofinder_previews")
     p.add_argument("--photon-factors", default="1,4,6,10")
+    p.add_argument("--ky", type=int, default=4, choices=(2, 4, 8),
+                   help="R5: Y subsampling stride of the PSIS/static analytic geometry (2 / 4 / 8); "
+                        "also selects the ky used for multi-ky models (T1/T2) at inference")
     p.add_argument("--max-packages", type=int, default=None)
     p.add_argument("--max-frames", type=int, default=0, help="If >0, deterministically evaluate the first N frames per test package (preview mode)")
     p.add_argument("--val-frames", type=int, default=0, help="If >0, cap validation calibration frames (from frame 1700) to N frames")
@@ -996,13 +1342,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--matched-precision-target", type=float, default=0.50,
                    help="R4-02 equal-precision recall: validation-frozen z_thresh target precision")
     p.add_argument("--dist-map-mode", choices=("normalized", "physical_um"), default="normalized",
-                   help="R5/Q0: TYX distance-to-observed map scale (normalized=ky*pixel_um legacy, physical_um=µm/10)")
+                   help="R5/Q0: TYX distance-to-observed map scale for analytic arms / legacy neural arms "
+                        "(normalized=ky*pixel_um legacy, physical_um=µm/10). R5 neural arms (T0/T1/T2) "
+                        "automatically use their OWN checkpoint dist_map_mode instead of this default.")
     p.add_argument("--matcher", choices=("optimal", "greedy"), default="optimal",
                    help="R5/Q0: 1-to-1 event matcher (optimal=min total |dt|; greedy=legacy sensitivity only)")
     p.add_argument("--dump-pred-dir", type=Path, default=None,
                    help="R5/Q0: optional directory to export per-package physical/raw predictions cache for S2/M1/U1 reuse")
     p.add_argument("--dump-pred-dtype", default="float16", choices=("float16", "float32"),
                    help="Storage dtype for --dump-pred-dir arrays")
+    p.add_argument("--dump-full-video", action=argparse.BooleanOptionalAction, default=True,
+                   help="R5: with --dump-pred-dir, store full per-voxel arrays (mu/var/mu_raw_norm/var_prior_norm/"
+                        "y_obs_norm/mask). Pass --no-dump-full-video on auxiliary ky=2/8 runs to store ONLY ROI "
+                        "traces, scalar stats and the per-event feature/label cache (small files).")
+    p.add_argument("--dump-calib-events", action="store_true",
+                   help="R5: with --dump-pred-dir, also export the 00.08 calibration segment [calib_start, end) "
+                        "predicted-event features/labels for U1 independent calibration fitting")
     p.add_argument("--dev-frames", type=int, default=1600,
                    help="Dev split [0,dev_frames) used ONLY for Gaussian sigma / threshold / working points")
     p.add_argument("--calib-start", type=int, default=1700,
@@ -1015,6 +1370,8 @@ def main(argv: list[str] | None = None) -> int:
         dump_pred_dir = assert_v2_writable_path(args.dump_pred_dir)
         dump_pred_dir.mkdir(parents=True, exist_ok=True)
     dump_pred_dtype = np.float16 if args.dump_pred_dtype == "float16" else np.float32
+    dump_full_video = bool(args.dump_full_video) or dump_pred_dir is None
+    dump_calib_events = bool(args.dump_calib_events) and dump_pred_dir is not None
 
     completed_only = not bool(args.allow_incomplete)
     tile_xy = int(args.tile_xy) if int(args.tile_xy) > 0 else None
@@ -1027,8 +1384,16 @@ def main(argv: list[str] | None = None) -> int:
     by_id = {str(r["sample_id"]): r for r in records}
     curated = json.loads(args.curated.read_text(encoding="utf-8"))["datasets"]
     noise_stats = json.loads(args.noise_stats.read_text(encoding="utf-8")) if args.noise_stats.exists() else {}
-    psis_spec = SamplingSpecV2(axes="TYX", pattern="psis", ky=4, kz=1)
-    static_spec = SamplingSpecV2(axes="TYX", pattern="static", ky=4, kz=1)
+    ky_cli = int(args.ky)
+    # R5: keep the historical ky=4 default filenames (downstream plotting scripts
+    # read them) and disambiguate ky=2/8 with a suffix.
+    ky_suffix = "" if ky_cli == 4 else f"_ky{ky_cli}"
+    if args.out_json is None:
+        args.out_json = paths["reports"] / f"phase2_neurofinder_results{ky_suffix}.json"
+    if args.out_md is None:
+        args.out_md = paths["reports"] / f"phase2_neurofinder_results{ky_suffix}.md"
+    psis_spec = SamplingSpecV2(axes="TYX", pattern="psis", ky=ky_cli, kz=1)
+    static_spec = SamplingSpecV2(axes="TYX", pattern="static", ky=ky_cli, kz=1)
     test_ids = split["test"] if args.max_packages is None else split["test"][: args.max_packages]
     factors = [float(x) for x in args.photon_factors.split(",") if x.strip()]
 
@@ -1048,7 +1413,9 @@ def main(argv: list[str] | None = None) -> int:
     completed_neural_arms = [arm for arm, ckpts in checkpoints_by_arm.items() if ckpts]
     pending_neural_arms = [arm for arm, ckpts in checkpoints_by_arm.items() if not ckpts]
     completed_runs_count = sum(len(ckpts) for ckpts in checkpoints_by_arm.values())
-    is_preliminary = completed_runs_count < 16 or int(args.max_frames) > 0 or args.max_packages is not None
+    # R5: "preliminary" means *the requested* matrix is not fully evaluated — the
+    # legacy 16-run Wave-1 counter no longer describes the R5 arm registry.
+    is_preliminary = bool(pending_neural_arms) or int(args.max_frames) > 0 or args.max_packages is not None
     print(
         f"Phase 2 eval: completed_neural_arms={len(completed_neural_arms)}/{len(neural_arms)} "
         f"(runs={completed_runs_count}/16), pending={pending_neural_arms}, "
@@ -1138,19 +1505,23 @@ def main(argv: list[str] | None = None) -> int:
         }
         return val_meta_cache[val_id]
 
-    def _ensure_val_split(split_name: str, factor: float, arm_spec: SamplingSpecV2) -> dict[str, Any]:
+    def _ensure_val_split(split_name: str, factor: float, arm_spec: SamplingSpecV2,
+                          arm_dist_map_mode: str | None = None) -> dict[str, Any]:
         """Prepare validation segment inputs per (split, factor, real arm spec).
 
         Fix A: dev ``[0, dev_frames)`` and calibration ``[calib_start, end)`` are
         strictly separated.  Fix B: the arm's real spec (pattern, ky, phase_order)
         is used to build mask, normalization, noise estimate and distance map.
+        R5: ``arm_dist_map_mode`` lets each neural arm use its OWN checkpoint
+        distance convention (T0 ``normalized`` / T1,T2 ``physical_um``).
         """
         meta = _ensure_val_meta()
         assert meta is not None
         ky = int(arm_spec.ky)
         pattern = str(arm_spec.pattern)
         po = arm_spec.phase_order
-        key = (float(factor), ky, pattern, po, dist_map_mode)
+        dmm = str(arm_dist_map_mode) if arm_dist_map_mode in ("normalized", "physical_um") else dist_map_mode
+        key = (float(factor), ky, pattern, po, dmm)
         store = val_dev_cache if split_name == "dev" else val_calib_cache
         if key in store:
             return store[key]
@@ -1169,7 +1540,7 @@ def main(argv: list[str] | None = None) -> int:
         prep = _prepare_obs_only_degraded_inputs(
             rec=vrec, degraded_raw=deg, spec=arm_spec, pixel_um=float(meta["pixel_um"]),
             factor=float(factor), noise_estimation=args.noise_estimation, black_border=16,
-            noise_seed=20261209, dist_map_mode=dist_map_mode,
+            noise_seed=20261209, dist_map_mode=dmm,
         )
         prep["ref_norm"] = apply_robust_norm(np.asarray(ref_slice, dtype=np.float32), prep["norm_stats"], clip_min=-0.2, clip_max=4.0)
         prep["ref_phys"] = ref_slice
@@ -1211,6 +1582,112 @@ def main(argv: list[str] | None = None) -> int:
         cat = build_raw_adu_reference_catalog(raw_movie, masks, fps_hz, z_thresh=3.0, baseline_percentile=20.0)
         ref_catalog_cache[sample_id] = cat
         return cat
+
+    # R5 U1/M1: frozen raw-ADU reference catalogs for the 00.08 dev [0, dev_frames)
+    # and calib [calib_start, end) segments, built ONCE per split on that segment
+    # slice (the same rule as test movies, applied to the segment's own raw frames).
+    val_cat_cache: dict[str, dict[str, Any]] = {}
+
+    def _ensure_val_catalog(split_name: str) -> dict[str, Any] | None:
+        if val_id is None:
+            return None
+        if split_name in val_cat_cache:
+            return val_cat_cache[split_name]
+        meta = _ensure_val_meta()
+        if meta is None:
+            return None
+        f_start, f_stop = (0, int(dev_frames)) if split_name == "dev" else (int(calib_start), int(meta["ref"].shape[0]))
+        f_stop = min(f_stop, int(meta["ref"].shape[0]))
+        raw_slice = np.asarray(meta["raw"][f_start:f_stop], dtype=np.float32)
+        cat = build_raw_adu_reference_catalog(raw_slice, meta["masks"], float(meta["fps_hz"]), z_thresh=3.0, baseline_percentile=20.0)
+        cat["segment_frame_start"] = int(f_start)
+        cat["segment_frame_end"] = int(f_stop)
+        val_cat_cache[split_name] = cat
+        return cat
+
+    val_export_dir = (dump_pred_dir / "val_events") if (dump_calib_events and dump_pred_dir is not None) else None
+    val_export_done: set[tuple[str, str, float]] = set()
+
+    def _export_val_segment(
+        split_name: str,
+        arm_name: str,
+        factor_v: float,
+        pred_mu: np.ndarray,
+        pred_var: np.ndarray,
+        prep: dict[str, Any],
+        arm_spec_v: SamplingSpecV2,
+        arm_dist_mode_v: str,
+        *,
+        mu_raw: np.ndarray | None = None,
+        var_prior: np.ndarray | None = None,
+        save_full_dev_video: bool = False,
+    ) -> str | None:
+        if val_export_dir is None or val_id is None:
+            return None
+        cat = _ensure_val_catalog(split_name)
+        if cat is None:
+            return None
+        val_export_dir.mkdir(parents=True, exist_ok=True)
+        path = val_export_dir / f"{val_id}__{split_name}__{factor_v:g}__ky{ky_cli}__{arm_name}.npz"
+        # Do not leave a stale file behind if an older run had a different arm set.
+        if path.exists():
+            path.unlink()
+        payload: dict[str, Any] = _segment_traces_payload(
+            pred_mu, pred_var, prep["ref_norm"], prep["masks"], prep["norm_stats"], cat,
+            f0_floor=float(cat["f0_floor"]), alpha=float(prep["alpha_override"]),
+            read_var=float(prep["read_var_override"]), obs_mask=prep["mask"],
+            frame_offset=int(prep.get("frame_start", 0)),
+        )
+        ns = prep["norm_stats"]
+        ev_blob = json.dumps({
+            "min_distance_frames": int(cat["min_distance_frames"]),
+            "tol_frames": int(cat["tol_frames"]),
+            "z_thresh": float(cat["z_thresh"]),
+            "baseline_percentile": float(cat["baseline_percentile"]),
+            "events": cat["events"],
+            "catalog_sha256": str(cat["catalog_sha256"]),
+            "segment_frame_start": int(cat.get("segment_frame_start", 0)),
+            "segment_frame_end": int(cat.get("segment_frame_end", 0)),
+        }, sort_keys=True).encode("utf-8")
+        payload["ref_events_json"] = np.frombuffer(ev_blob, dtype=np.uint8)
+        payload["catalog_dff"] = np.asarray(cat["dff"], dtype=np.float32)
+        payload.update({
+            "norm_offset": np.float64(ns.get("offset", 0.0)),
+            "norm_scale": np.float64(ns.get("scale", 1.0)),
+            "norm_dark_b0": np.float64(ns.get("dark_b0", 0.0)),
+            "alpha_override": np.float64(float(prep["alpha_override"])),
+            "read_var_override": np.float64(float(prep["read_var_override"])),
+            "dark_offset_norm": np.float64(float(prep.get("dark_offset_norm", 0.0))),
+            "photon_reduction": np.float64(float(factor_v)),
+            "ky": np.int64(int(arm_spec_v.ky)),
+            "pattern": np.array(str(arm_spec_v.pattern)),
+            "spec_tag": np.array(arm_spec_v.tag),
+            "static_arm": np.uint8(arm_name in STATIC_SPEC_ARMS),
+            "arm": np.array(str(arm_name)),
+            "sample_id": np.array(str(val_id)),
+            "split": np.array(str(split_name)),
+            "arm_dist_map_mode": np.array(str(arm_dist_mode_v)),
+            "fps_hz": np.float64(float(prep["fps_hz"])),
+            "pixel_um": np.float64(float(prep["pixel_um"])),
+            "f0_floor": np.float64(float(cat["f0_floor"])),
+            "catalog_sha256": np.array(str(cat["catalog_sha256"])),
+            "mask_sha256": np.array(hashlib.sha256(np.ascontiguousarray(prep["mask"]).tobytes()).hexdigest()),
+            "segment_frame_start": np.int64(int(prep.get("frame_start", 0))),
+            "segment_frame_end": np.int64(int(prep.get("frame_end", int(pred_mu.shape[0])))),
+            "dump_full_video": np.uint8(bool(save_full_dev_video)),
+            "catalog_f0_ref": np.asarray(cat["f0_ref"], dtype=np.float32),
+        })
+        if save_full_dev_video:
+            payload["mu"] = np.asarray(pred_mu, dtype=dump_pred_dtype)
+            payload["var"] = np.asarray(pred_var, dtype=dump_pred_dtype)
+            payload["y_obs_norm"] = np.asarray(prep["y_obs"], dtype=dump_pred_dtype)
+            payload["mask"] = np.asarray(prep["mask"], dtype=np.uint8)
+            if mu_raw is not None:
+                payload["mu_raw_norm"] = np.asarray(mu_raw, dtype=dump_pred_dtype)
+            if var_prior is not None:
+                payload["var_prior_norm"] = np.asarray(var_prior, dtype=dump_pred_dtype)
+        np.savez(path, **payload)
+        return str(path)
 
     t_start = time.perf_counter()
     package_order = (
@@ -1264,7 +1741,7 @@ def main(argv: list[str] | None = None) -> int:
         cached = {}
         if resume_dir is not None:
             for arm in arms_to_eval:
-                path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json"
+                path = resume_dir / f"{sample_id}__{factor:g}__ky{ky_cli}__{arm}.json"
                 if path.is_file():
                     entry = json.loads(path.read_text())
                     preview = entry.get("preview_path")
@@ -1289,21 +1766,27 @@ def main(argv: list[str] | None = None) -> int:
         # Lazily built per arm (arm_prep below); we only need a few helpers here.
         sparse_inputs: dict[str, dict[str, Any]] = {}
 
-        def _get_arm_prep(spec_obj: SamplingSpecV2, key_suffix: str = "") -> dict[str, Any]:
-            """Build/cache obs-only degraded inputs for THIS sample/factor/spec."""
+        def _get_arm_prep(spec_obj: SamplingSpecV2, key_suffix: str = "",
+                          arm_dist_mode: str | None = None) -> dict[str, Any]:
+            """Build/cache obs-only degraded inputs for THIS sample/factor/spec.
+
+            R5: ``arm_dist_mode`` selects the arm's OWN distance-map convention
+            (checkpoint ``normalized`` for T0 / ``physical_um`` for T1,T2).
+            """
+            dmm = str(arm_dist_mode) if arm_dist_mode in ("normalized", "physical_um") else dist_map_mode
             if "degraded_raw" not in sparse_inputs:
                 sparse_inputs["degraded_raw"] = {}
             if not sparse_inputs["degraded_raw"]:
                 sparse_inputs["degraded_raw"][0] = _degrade_raw(raw_movie, movie_params, factor, seed=20261209)
             degraded_raw = sparse_inputs["degraded_raw"][0]
-            k = (spec_obj.tag, key_suffix)
+            k = (spec_obj.tag, key_suffix, dmm)
             if k not in sparse_inputs:
                 rec_with_noise = dict(by_id[sample_id])
                 rec_with_noise["noise_params"] = dict(movie_params)
                 sparse_inputs[k] = _prepare_obs_only_degraded_inputs(
                     rec=rec_with_noise, degraded_raw=degraded_raw, spec=spec_obj,
                     pixel_um=pixel_um, factor=float(factor), noise_estimation=args.noise_estimation,
-                    black_border=16, noise_seed=20261209, dist_map_mode=dist_map_mode,
+                    black_border=16, noise_seed=20261209, dist_map_mode=dmm,
                 )
             return sparse_inputs[k]
 
@@ -1320,14 +1803,25 @@ def main(argv: list[str] | None = None) -> int:
                     (invalid_predictions if entry.get("invalid") else rows).append(entry)
                     print(f"  {sample_id} f={factor:g}x {arm}: resumed", flush=True)
                     continue
-            row_path = resume_dir / f"{sample_id}__{factor:g}__{arm}.json" if resume_dir else None
+            row_path = resume_dir / f"{sample_id}__{factor:g}__ky{ky_cli}__{arm}.json" if resume_dir else None
             t_arm = time.perf_counter()
             print(f"  {sample_id} f={factor:g}x {arm}: started", flush=True)
+            # R5: R5 neural arms are evaluated as best/last diagnostics even at
+            # 6x; first drop any stale prediction cache entry for this arm so a
+            # ``--dump-pred-dir`` re-run can never leave an old npz behind.
+            if dump_pred_dir is not None:
+                _stale = dump_pred_dir / f"{sample_id}__{factor:g}__ky{ky_cli}__{arm}.npz"
+                if _stale.exists():
+                    _stale.unlink()
             # Determine the arm's REAL spec first (Fix B): static arms use static,
-            # neural arms use their own checkpoint sampling config (pattern, ky, phase_order).
-            if arm in {"I0_static", "I0_gauss_static"}:
+            # neural arms use the CURRENT --ky geometry. R5: R5 neural arms use
+            # their OWN checkpoint dist_map_mode (T0 normalized / T1,T2 physical_um);
+            # ``r5_t2_full_static`` is forced onto the static spec (P1 control).
+            models: list[torch.nn.Module] = []
+            arm_dist_mode = dist_map_mode
+            if arm in STATIC_SPEC_ARMS:
                 arm_spec = static_spec
-            elif arm in {"I0_psis_st", "I0_gauss_psis", "Dense_self_check"}:
+            elif arm in PSIS_ANALYTIC_ARMS:
                 arm_spec = psis_spec
             else:
                 ckpts = checkpoints_by_arm[arm]
@@ -1337,7 +1831,19 @@ def main(argv: list[str] | None = None) -> int:
                     model_cache[arm] = [_load_model(path) for path in ckpts]
                 models = model_cache[arm]
                 arm_spec = _model_spec(models[0])
-            arm_inputs = _get_arm_prep(arm_spec)
+                # R5 checkpoints declare their own distance convention; R4 legacy
+                # checkpoints declare none and inherit the CLI default.
+                arm_dist_mode = _arm_dist_map_mode(models, default=dist_map_mode)
+                if arm in R5_NEURAL_ARMS:
+                    # Always evaluate the CURRENT --ky geometry (2/4/8), never the
+                    # learned/primary ky of the checkpoint.
+                    arm_spec = SamplingSpecV2(
+                        axes="TYX", pattern=arm_spec.pattern, ky=ky_cli, kz=1,
+                        phase_order=arm_spec.phase_order,
+                    )
+                if bool(_R5_ARM_REGISTRY.get(arm, ("", "", False))[2]):
+                    arm_spec = static_spec
+            arm_inputs = _get_arm_prep(arm_spec, arm_dist_mode=arm_dist_mode)
             alpha_override = float(arm_inputs["alpha_override"])
             read_var_override = float(arm_inputs["read_var_override"])
             dark_offset_norm = float(arm_inputs["dark_offset_norm"])
@@ -1358,7 +1864,7 @@ def main(argv: list[str] | None = None) -> int:
                 "photon_factor": float(factor),
                 "noise_seed": 20261209,
                 "noise_estimation": str(args.noise_estimation),
-                "dist_map_mode": dist_map_mode,
+                "dist_map_mode": str(arm_dist_mode),
                 "model_ver": arm,
                 "norm_ver": "r5_q0_obs_only_v2",
                 "code_sha": _CODE_SHA,
@@ -1373,22 +1879,27 @@ def main(argv: list[str] | None = None) -> int:
                 if arm == "I0_gauss_static":
                     gkey = f"static_ky{arm_spec.ky}"
                     if gkey not in gauss_sigma_cache and val_id is not None:
-                        dev_v = _ensure_val_split("dev", float(factor), arm_spec)
+                        dev_v = _ensure_val_split("dev", float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
                         gauss_sigma_cache[gkey] = _fit_gauss_sigma(dev_v["ref_norm"], "static", ky=arm_spec.ky)
                     pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get(gkey, 0.8),) * 3)
                 else:
                     pred = i0
                 var = np.full(arm_inputs["i0"].shape, 1e-4 if arm == "I0_gauss_static" else 1e-6, dtype=np.float32)
                 name = arm
-            elif arm in {"I0_psis_st", "I0_gauss_psis"}:
+            elif arm in {"I0_linear_psis", "I0_psis_st", "I0_gauss_psis"}:
                 mask = arm_inputs["mask"]
-                if arm == "I0_psis_st":
+                if arm == "I0_linear_psis":
+                    # R5 ``linear`` column: pure per-frame SPATIAL 1-D linear
+                    # interpolation on the PSIS mask (temporal_blend=0.0, never
+                    # borrowing a neighbouring frame), i.e. exactly the ``I0``.
+                    pred = interpolate_sparse(arm_inputs["y_obs"], mask, axes="TYX", temporal_blend=0.0)
+                elif arm == "I0_psis_st":
                     pred = interpolate_sparse(arm_inputs["y_obs"], mask, axes="TYX", temporal_blend=0.5)
                 else:
                     i0 = arm_inputs["i0"]
                     gkey = f"psis_ky{arm_spec.ky}"
                     if gkey not in gauss_sigma_cache and val_id is not None:
-                        dev_v = _ensure_val_split("dev", float(factor), arm_spec)
+                        dev_v = _ensure_val_split("dev", float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
                         gauss_sigma_cache[gkey] = _fit_gauss_sigma(dev_v["ref_norm"], "psis", ky=arm_spec.ky)
                     pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get(gkey, 0.8),) * 3)
                 var = np.full(arm_inputs["i0"].shape, 1e-4 if arm == "I0_gauss_psis" else 1e-6, dtype=np.float32)
@@ -1400,8 +1911,8 @@ def main(argv: list[str] | None = None) -> int:
                 cal_key = (arm, float(factor))
                 if cal_key not in calibration_cache and val_id is not None:
                     # Fix A: calibration uses ONLY 00.08 [calib_start, end) at its OWN FPS.
-                    # Fix B: built with THIS arm's real spec.
-                    val_cal = _ensure_val_split("calib", float(factor), arm_spec)
+                    # Fix B: built with THIS arm's real spec (R5: + its own dist_map_mode).
+                    val_cal = _ensure_val_split("calib", float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
                     cal_out = _infer_models(
                         models,
                         val_cal["ref_phys"],
@@ -1414,9 +1925,19 @@ def main(argv: list[str] | None = None) -> int:
                         alpha_override=float(val_cal["alpha_override"]),
                         read_var_override=float(val_cal["read_var_override"]),
                         precomputed_inputs=val_cal,
+                        return_pre_dc=bool(dump_calib_events),
                     )
                     if not all(np.isfinite(cal_out[k]).all() for k in ("mu", "var")):
                         raise ValueError(f"Non-finite validation prediction from {arm}; cannot fit calibration")
+                    if dump_calib_events and ("calib", arm, float(factor)) not in val_export_done:
+                        p_cal = _export_val_segment(
+                            "calib", arm, float(factor), cal_out["mu"], cal_out["var"], val_cal,
+                            arm_spec, arm_dist_mode,
+                            mu_raw=cal_out.get("mu_raw"), var_prior=cal_out.get("var_prior"),
+                            save_full_dev_video=True,
+                        )
+                        if p_cal:
+                            val_export_done.add(("calib", arm, float(factor)))
                     stride = max(1, int(np.prod(cal_out["mu"].shape) // 200_000))
                     val_target_full = np.asarray(val_cal["ref_norm"], dtype=np.float32)
                     calibration_cache[cal_key] = fit_split_conformal(
@@ -1435,7 +1956,7 @@ def main(argv: list[str] | None = None) -> int:
                     # reduced prefix [0, dev_fit_frames) of [0, dev_frames)) at the
                     # dev movie's OWN FPS, fixing reference events to the dev catalog.
                     try:
-                        dev_v_full = _ensure_val_split("dev", float(factor), arm_spec)
+                        dev_v_full = _ensure_val_split("dev", float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
                         dev_fit_n = min(int(args.dev_fit_frames) if int(args.dev_fit_frames) > 0 else int(dev_v_full["y_obs"].shape[0]),
                                         int(dev_v_full["y_obs"].shape[0]))
                         dev_v = _slice_val_split(dev_v_full, dev_fit_n)
@@ -1451,7 +1972,17 @@ def main(argv: list[str] | None = None) -> int:
                             alpha_override=float(dev_v["alpha_override"]),
                             read_var_override=float(dev_v["read_var_override"]),
                             precomputed_inputs=dev_v,
+                            return_pre_dc=bool(dump_calib_events and dev_fit_n == int(dev_v_full["y_obs"].shape[0])),
                         )
+                        if dump_calib_events and dev_fit_n == int(dev_v_full["y_obs"].shape[0]) and ("dev", arm, float(factor)) not in val_export_done:
+                            p_dev = _export_val_segment(
+                                "dev", arm, float(factor), dev_out["mu"], dev_out["var"], dev_v,
+                                arm_spec, arm_dist_mode,
+                                mu_raw=dev_out.get("mu_raw"), var_prior=dev_out.get("var_prior"),
+                                save_full_dev_video=True,
+                            )
+                            if p_dev:
+                                val_export_done.add(("dev", arm, float(factor)))
                         # R5/Q0 performance: the dev threshold sweep only needs a
                         # compact ROI subset (capacity ~ up to 40 ROIs, deterministic
                         # first-active) so dev inference/calibration stays fast while
@@ -1612,16 +2143,18 @@ def main(argv: list[str] | None = None) -> int:
                 preview_path = str(preview_file)
 
             # Fix 9 / S2 / M1 / U1: optionally export per-movie physical prediction cache.
+            # R5: one dump file per ``(sample_id, arm, ky, pattern, factor)`` under
+            # the caller-provided ky-specific directory.  Uncompressed ``np.savez``
+            # is used deliberately: ``savez_compressed`` costs ~90 s / 0.84 GB file
+            # while plain ``savez`` costs ~2.7 s (the cache lives on /ssd2).
             pred_dump_path = None
             if dump_pred_dir is not None:
-                pred_dump_path = str(dump_pred_dir / f"{sample_id}__{factor:g}__{name}.npz")
-                dump_payload = {
+                pred_dump_path = str(dump_pred_dir / f"{sample_id}__{factor:g}__ky{ky_cli}__{name}.npz")
+                dump_payload: dict[str, Any] = {
                     "mu": np.asarray(pred, dtype=dump_pred_dtype),
                     "var": np.asarray(var, dtype=dump_pred_dtype),
-                    "y_obs": np.asarray(arm_inputs["y_obs"], dtype=dump_pred_dtype),
                     "mask": np.asarray(arm_inputs["mask"], dtype=np.uint8),
-                    "dist_map": np.asarray(arm_inputs["dist"], dtype=dump_pred_dtype),
-                    "i0": np.asarray(arm_inputs["i0"], dtype=dump_pred_dtype),
+                    "y_obs_norm": np.asarray(arm_inputs["y_obs"], dtype=dump_pred_dtype),
                     "norm_offset": np.float64(opt_norm.get("offset", 0.0)),
                     "norm_scale": np.float64(opt_norm.get("scale", 1.0)),
                     "norm_dark_b0": np.float64(opt_norm.get("dark_b0", 0.0)),
@@ -1629,16 +2162,75 @@ def main(argv: list[str] | None = None) -> int:
                     "read_var_override": np.float64(read_var_override),
                     "dark_offset_norm": np.float64(dark_offset_norm),
                     "photon_reduction": np.float64(factor),
-                    "static_arm": np.uint8(arm in {"I0_static", "I0_gauss_static"}),
+                    "static_arm": np.uint8(arm in STATIC_SPEC_ARMS),
                     "spec_tag": np.array(arm_spec.tag),
+                    "ky": np.int64(ky_cli),
+                    "pattern": np.array(str(arm_spec.pattern)),
+                    "arm": np.array(str(name)),
+                    "sample_id": np.array(str(sample_id)),
+                    "arm_dist_map_mode": np.array(str(arm_dist_mode)),
+                    "fps_hz": np.float64(fps_hz),
+                    "pixel_um": np.float64(pixel_um),
                     "f0_floor": np.float64(f0_floor_shared),
-                    "catalog_sha256": np.array(ref_cat["catalog_sha256"]),
+                    "catalog_sha256": np.array(str(ref_cat["catalog_sha256"])),
+                    "mask_sha256": np.array(cache_key["mask_sha"]),
+                    "dump_full_video": np.uint8(dump_full_video),
                 }
+                # R5 M1: pre-fusion model prior (BEFORE PG-DC) in normalized units.
+                # T2/T1 emit both from the same forward pass, so M1 can recompute
+                # none/hard/soft offline without any new inference.
                 if "mu_raw" in out:
-                    dump_payload["mu_raw"] = np.asarray(out["mu_raw"], dtype=dump_pred_dtype)
+                    dump_payload["mu_raw_norm"] = np.asarray(out["mu_raw"], dtype=dump_pred_dtype)
                 if "var_prior" in out:
-                    dump_payload["var_prior"] = np.asarray(out["var_prior"], dtype=dump_pred_dtype)
-                np.savez_compressed(pred_dump_path, **dump_payload)
+                    dump_payload["var_prior_norm"] = np.asarray(out["var_prior"], dtype=dump_pred_dtype)
+                if not dump_full_video:
+                    for key in ("mu", "var", "mask", "y_obs_norm", "mu_raw_norm", "var_prior_norm"):
+                        dump_payload.pop(key, None)
+                # U1 / M1 ROI traces in PHYSICAL domain (same transform as scoring).
+                # ``mu`` is kept above because S2's prediction-cache reader requires it.
+                dump_payload.update(_segment_traces_payload(
+                    pred, var, opt_ref, masks, opt_norm, ref_cat,
+                    f0_floor=f0_floor_shared, alpha=alpha_override,
+                    read_var=read_var_override, obs_mask=arm_inputs["mask"],
+                    frame_offset=0,
+                ))
+                np.savez(pred_dump_path, **dump_payload)
+
+            dump_val_exports: list[str] = []
+            if dump_calib_events and (arm not in ANALYTIC_ARMS) and models:
+                # R5 U1 / M1: export the 00.08 calibration segment [calib_start, end)
+                # (predicted-event features + labels for U1's independent calibrator)
+                # and the dev segment [0, dev_frames) (for M1's dev-locked T1 convex
+                # blend) from the SAME inference pass — no extra GPU run needed.
+                for split_name in ("calib", "dev"):
+                    exp_key = (split_name, name, float(factor))
+                    if exp_key in val_export_done:
+                        continue
+                    try:
+                        prep_v = _ensure_val_split(split_name, float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
+                        out_v = _infer_models(
+                            models, prep_v["ref_norm"], device,
+                            window_d=args.window_d, overlap_d=args.overlap_d,
+                            tile_xy=tile_xy, overlap_xy=args.overlap_xy,
+                            voxel_um=(1.0, prep_v["pixel_um"], prep_v["pixel_um"]),
+                            alpha_override=float(prep_v["alpha_override"]),
+                            read_var_override=float(prep_v["read_var_override"]),
+                            precomputed_inputs=prep_v, return_pre_dc=True,
+                        )
+                        if not (np.isfinite(out_v["mu"]).all() and np.isfinite(out_v["var"]).all()):
+                            raise ValueError(f"non-finite validation prediction ({split_name}) from {arm}")
+                        p = _export_val_segment(
+                            split_name, name, float(factor), out_v["mu"], out_v["var"], prep_v,
+                            arm_spec, arm_dist_mode,
+                            mu_raw=out_v.get("mu_raw"), var_prior=out_v.get("var_prior"),
+                            save_full_dev_video=True,
+                        )
+                        if p:
+                            dump_val_exports.append(p)
+                            val_export_done.add(exp_key)
+                        out_v = None
+                    except Exception as exc:  # pragma: no cover - defensive
+                        print(f"    WARN val-segment export failed ({split_name}, {arm}): {exc}", flush=True)
 
             row = {
                 "sample_id": sample_id,
@@ -1648,6 +2240,8 @@ def main(argv: list[str] | None = None) -> int:
                 "spec_tag": arm_spec.tag,
                 "ky": int(arm_spec.ky),
                 "pattern": str(arm_spec.pattern),
+                "arm_dist_map_mode": str(arm_dist_mode),
+                "mask_sha256": cache_key["mask_sha"],
                 "cache_key": cache_key,
                 "cache_key_ok": True,
                 "metrics": functional,
@@ -1677,6 +2271,7 @@ def main(argv: list[str] | None = None) -> int:
                 "roi_calibration": roi_calib_meta,
                 "preview_path": preview_path,
                 "pred_dump_path": pred_dump_path,
+                "val_event_exports": dump_val_exports,
                 "pg_alpha_override": alpha_override,
                 "pg_read_var_override": read_var_override,
                 "dark_offset_norm": dark_offset_norm,
@@ -1727,12 +2322,18 @@ def main(argv: list[str] | None = None) -> int:
     result = {
         "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
         "protocol": "S1_crosslab",
-        "ky": 4,
+        "ky": int(ky_cli),
+        "ky_choices": (2, 4, 8),
+        "dump_pred_dir": None if dump_pred_dir is None else str(dump_pred_dir),
+        "dump_full_video": bool(dump_full_video),
+        "dump_calib_events": bool(dump_calib_events),
         "zero_retraining_eval": True,
         "weights_dtype": "float32",
         "is_preliminary": is_preliminary,
         "completed_runs_count": completed_runs_count,
         "total_planned_runs": 16,
+        "completed_neural_arm_count": int(len(completed_neural_arms)),
+        "total_neural_arms_requested": int(len(neural_arms)),
         "completed_neural_arms": completed_neural_arms,
         "pending_neural_arms": pending_neural_arms,
         "canonical_arms": list(ALL_ARMS),
