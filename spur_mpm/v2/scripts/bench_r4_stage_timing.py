@@ -85,12 +85,14 @@ def _vram_stats(device: torch.device) -> dict[str, float]:
 
 def _warmup_model(model: torch.nn.Module, pre: dict[str, np.ndarray], spec: SamplingSpecV2,
                   device: torch.device, *, voxel_um: tuple[float, float, float],
+                  tile_xy: int | None = 128,
                   alpha_override: float | None = None, read_var_override: float | None = None,
                   dark_offset_norm: float = 0.0) -> None:
-    """Cheap single-tile warmup (central 192x192, first <=64 frames) — kernels only."""
+    """Cheap single-tile warmup (central tile_xy x tile_xy, first <=64 frames) — kernels only."""
     t = int(pre["y_obs"].shape[0])
     h, w = int(pre["y_obs"].shape[1]), int(pre["y_obs"].shape[2])
-    td, th, tw = min(64, t), min(192, h), min(192, w)
+    tx = int(tile_xy) if tile_xy is not None else 192
+    td, th, tw = min(64, t), min(tx, h), min(tx, w)
     y0, x0 = max(0, (h - th) // 2), max(0, (w - tw) // 2)
     sl = (slice(0, td), slice(y0, y0 + th), slice(x0, x0 + tw))
     crop = {"mask": pre["mask"][sl], "y_obs": pre["y_obs"][sl], "i0": pre["i0"][sl], "dist": pre["dist"][sl]}
@@ -110,8 +112,9 @@ def _time_tiled_forward(model: torch.nn.Module, pre: dict[str, np.ndarray], spec
                         alpha_override: float | None, read_var_override: float | None,
                         dark_offset_norm: float) -> dict[str, Any]:
     """Time ONLY the tiled forward (network + in-model fusion) with precomputed inputs."""
-    _warmup_model(model, pre, spec, device, voxel_um=voxel_um, alpha_override=alpha_override,
-                  read_var_override=read_var_override, dark_offset_norm=dark_offset_norm)
+    _warmup_model(model, pre, spec, device, voxel_um=voxel_um, tile_xy=tile_xy,
+                  alpha_override=alpha_override, read_var_override=read_var_override,
+                  dark_offset_norm=dark_offset_norm)
     if device.type == "cuda":
         torch.cuda.synchronize(device)
         torch.cuda.reset_peak_memory_stats(device)
