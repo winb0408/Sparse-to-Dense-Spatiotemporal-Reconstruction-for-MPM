@@ -166,6 +166,11 @@ def infer_tiled_axis0(
             cond_t = torch.from_numpy(cond_np[None]).to(device=device, dtype=p_dtype)
 
         use_autocast = amp and device.type == "cuda" and p_dtype == torch.float32
+        ac_dtype = (
+            torch.bfloat16
+            if (use_autocast and torch.cuda.is_bf16_supported())
+            else torch.float16
+        )
         for y0 in y_starts:
             y1 = y0 + ty
             sl_y = slice(y0, y1)
@@ -178,7 +183,7 @@ def infer_tiled_axis0(
                 i0_t = torch.from_numpy(np.ascontiguousarray(full_i0[sl])[None, None]).to(device=device, dtype=p_dtype)
                 dist_t = torch.from_numpy(np.ascontiguousarray(full_dist[sl])[None, None]).to(device=device, dtype=p_dtype)
 
-                with torch.autocast(device_type=device.type, enabled=use_autocast):
+                with torch.autocast(device_type=device.type, dtype=ac_dtype, enabled=use_autocast):
                     out = model(
                         y_t, m_t, i0_t, dist_t, cond=cond_t,
                         alpha_override=alpha_override,
