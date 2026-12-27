@@ -363,18 +363,25 @@ def grid_select_detector_on_val(
         rows, key=lambda r: (-r["f1"], -r["recall"]))[:20]}
 
 
-def _load_pred_cache(pred_cache_dir: Path, sample_id: str, factor: float, arm: str) -> dict[str, Any] | None:
+def _load_pred_cache(pred_cache_dir: Path, sample_id: str, factor: float, arm: str, ky: int = 4) -> dict[str, Any] | None:
     """Read a prediction exported by ``eval_neurofinder_phase2.py --dump-pred-dir``.
 
     R5/Q0 Fix 9: known-ROI and automatic-soma evaluation share the EXACT same
     per-movie physical prediction cache (one inference entry point).
     """
-    p = Path(pred_cache_dir) / f"{sample_id}__{factor:g}__{arm}.npz"
-    if not p.exists():
-        return None
-    z = np.load(p, allow_pickle=False)
-    out = {k: z[k] for k in z.files}
-    return out
+    for name in (
+        f"{sample_id}__{factor:g}__ky{int(ky)}__{arm}.npz",
+        f"{sample_id}__{factor:g}__{arm}.npz",
+    ):
+        p = Path(pred_cache_dir) / name
+        if p.exists():
+            with np.load(p, allow_pickle=False) as z:
+                out: dict[str, Any] = {"mu": np.asarray(z["mu"], dtype=np.float32)}
+                for k in ("norm_offset", "norm_scale", "norm_dark_b0"):
+                    if k in z.files:
+                        out[k] = float(z[k])
+                return out
+    return None
 
 
 def _pred_cache_to_method(entry: dict[str, Any], *, shape: tuple[int, int, int]) -> np.ndarray:
@@ -470,8 +477,11 @@ def main(argv=None):
                     help="R5/Q0 Fix 9: read per-movie physical predictions exported by eval_neurofinder_phase2.py --dump-pred-dir")
     ap.add_argument("--photon-factor", type=float, default=1.0,
                     help="Photon factor whose prediction cache should be read (default 1x)")
+    ap.add_argument("--arms", default="",
+                    help="Optional comma-separated arms to evaluate directly from --pred-cache-dir (CPU-only, streaming one arm at a time)")
     ap.add_argument("--dist-map-mode", choices=("normalized", "physical_um"), default="normalized")
     args = ap.parse_args(argv)
+    cache_only_arms = [a.strip() for a in str(args.arms).split(",") if a.strip()]
 
     records = json.loads(args.records.read_text())["records"]
     split = json.loads(args.split.read_text())["folds"][0]
@@ -512,15 +522,18 @@ def main(argv=None):
     }
     models: dict[str, torch.nn.Module] = {}
     model_specs: dict[str, SamplingSpecV2] = {}
-    for arm, ckpt in model_ckpts.items():
-        if args.pred_cache_dir is not None and not ckpt.exists():
-            continue  # prediction-cache-only mode does not need local checkpoints
-        if not ckpt.exists():
-            continue
-        models[arm] = _load_checkpoint(ckpt, device)
-        model_specs[arm] = _ckpt_spec(ckpt, device)
-    if args.pred_cache_dir is None and not models:
-        raise FileNotFoundError(f"No checkpoints found under {args.runs_dir}")
+    if not cache_only_arms:
+        for arm, ckpt in model_ckpts.items():
+            if args.pred_cache_dir is not None and not ckpt.exists():
+                continue  # prediction-cache-only mode does not need local checkpoints
+            if not ckpt.exists():
+                continue
+            models[arm] = _load_checkpoint(ckpt, device)
+            model_specs[arm] = _ckpt_spec(ckpt, device)
+        if args.pred_cache_dir is None and not models:
+            raise FileNotFoundError(f"No checkpoints found under {args.runs_dir}")
+    elif args.pred_cache_dir is None:
+        raise ValueError("--arms requires --pred-cache-dir")
     rows = []
     # Validation dense self-check row (frozen reference for the detector)
     val_rec = by_id[val_id]
@@ -555,37 +568,61 @@ def main(argv=None):
         refs = _ref_list_from_masks(masks)
         pixel_um = float(rec.get("pixel_um", 1.0))
         fps_hz = float(rec.get("fps_hz", 7.5))
-        prep_s = _prepare(movie_raw, static, pixel_um)
-        prep_p = _prepare(movie_raw, psis, pixel_um)
-        st_raw = prep_p["norm_stats"]
-        model_preps = {
-            arm: _arm_prep(movie_raw, model_specs.get(arm, psis), pixel_um, dist_map_mode=args.dist_map_mode)
-            for arm in models
-        }
-        methods, ref_norm = _methods_for_movie(
-            movie_raw, prep_s, prep_p, psis, models, device, pixel_um, st_raw,
-            pred_cache_dir=args.pred_cache_dir, sample_id=sid, factor=float(args.photon_factor),
-            model_specs=model_specs, model_preps=model_preps,
-        )
-        # R5/Q0 Fix 5: automatic-soma event scoring uses the arm's OWN physical
-        # reconstruction-domain inverse (per-arm norm_stats), matching the known-
-        # ROI functional entry rather than sharing one norm_stats across arms.
-        arm_norm_by_method: dict[str, dict[str, float]] = {"Dense_self_check": st_raw}
-        for mname in methods:
-            if mname in model_preps:
-                arm_norm_by_method[mname] = model_preps[mname]["norm_stats"]
-            elif mname in ("I0_static", "I0_gauss_static"):
-                arm_norm_by_method[mname] = prep_s["norm_stats"]
-        for name, mov in methods.items():
+        if cache_only_arms:
+            prep_p = _prepare(movie_raw, psis, pixel_um)
+            st_raw = prep_p["norm_stats"]
+            ref_norm_dense = apply_robust_norm(movie_raw, st_raw, clip_min=-0.2, clip_max=4.0)
+
+            def _iter_methods():
+                for arm_name in cache_only_arms:
+                    if arm_name == "Dense_self_check":
+                        yield arm_name, ref_norm_dense, st_raw
+                        continue
+                    entry = _load_pred_cache(args.pred_cache_dir, sid, float(args.photon_factor), arm_name)
+                    if entry is None:
+                        raise FileNotFoundError(
+                            f"Missing cached prediction for {sid} f={args.photon_factor:g}x arm={arm_name} in {args.pred_cache_dir}"
+                        )
+                    mov = _pred_cache_to_method(entry, shape=movie_raw.shape)
+                    arm_norm = {
+                        "offset": float(entry.get("norm_offset", st_raw["offset"])),
+                        "scale": float(entry.get("norm_scale", st_raw["scale"])),
+                    }
+                    yield arm_name, mov, arm_norm
+        else:
+            prep_s = _prepare(movie_raw, static, pixel_um)
+            prep_p = _prepare(movie_raw, psis, pixel_um)
+            st_raw = prep_p["norm_stats"]
+            model_preps = {
+                arm: _arm_prep(movie_raw, model_specs.get(arm, psis), pixel_um, dist_map_mode=args.dist_map_mode)
+                for arm in models
+            }
+            methods, _ref_norm = _methods_for_movie(
+                movie_raw, prep_s, prep_p, psis, models, device, pixel_um, st_raw,
+                pred_cache_dir=args.pred_cache_dir, sample_id=sid, factor=float(args.photon_factor),
+                model_specs=model_specs, model_preps=model_preps,
+            )
+            arm_norm_by_method: dict[str, dict[str, float]] = {"Dense_self_check": st_raw}
+            for mname in methods:
+                if mname in model_preps:
+                    arm_norm_by_method[mname] = model_preps[mname]["norm_stats"]
+                elif mname in ("I0_static", "I0_gauss_static"):
+                    arm_norm_by_method[mname] = prep_s["norm_stats"]
+
+            def _iter_methods():
+                for mname, mov in methods.items():
+                    yield mname, mov, arm_norm_by_method.get(mname, st_raw)
+
+        for name, mov, arm_norm in _iter_methods():
             dets, dmask = _detect_masks(mov, params)
             ev = evaluate_detection(dets, refs, **FROZEN_MATCH)
-            arm_norm = arm_norm_by_method.get(name, st_raw)
             ref_norm_arm = apply_robust_norm(movie_raw, arm_norm, clip_min=-0.2, clip_max=4.0)
             e2e = end_to_end_auto_roi_event_metrics(
                 mov, ref_norm_arm, masks, dmask, dets, FROZEN_MATCH, norm_stats=arm_norm, fps_hz=fps_hz)
             known = known_expert_roi_event_metrics(mov, ref_norm_arm, masks, norm_stats=arm_norm, fps_hz=fps_hz)
             rows.append({
                 "sample_id": sid, "split": "test", "method": name, "n_frames": int(mov.shape[0]),
+                "photon_factor": float(args.photon_factor),
                 "n_detected": len(dets), "n_ref": len(refs),
                 **{k: ev[k] for k in ("tp", "precision", "recall", "f1", "splits", "merges", "small_soma_recall",
                                        "small_area_threshold", "n_ref", "n_pred")},
@@ -594,12 +631,13 @@ def main(argv=None):
                 "soma_match_sensitivity": _soma_micron_and_iou_sensitivity(dets, refs, pixel_um,
                                                                            iou_threshold=float(FROZEN_MATCH["iou_threshold"])),
             })
-            print(f"[R4-06a] {sid} {name}: det={len(dets)} ref={len(refs)} F1={ev['f1']:.3f} "
+            print(f"[R4-06a] {sid} f={args.photon_factor:g}x {name}: det={len(dets)} ref={len(refs)} F1={ev['f1']:.3f} "
                   f"rec={ev['recall']:.3f} prec={ev['precision']:.3f} "
                   f"e2eF1={e2e['event_f1']:.3f} (missed_cells={e2e['n_missed_cells']}) "
                   f"knownF1={known['event_f1']:.3f}", flush=True)
-        del methods
+            del mov, ref_norm_arm
     payload = {"schema": "spur_mpm_v2_r4_06a_soma_eval_v2_audit_fixed", "n_frames": int(args.n_frames),
+               "photon_factor": float(args.photon_factor),
                "detector_params": params.__dict__, "frozen_match": FROZEN_MATCH,
                "detector_frozen_on": f"{val_id} [0,{args.n_frames}) dense reference (grid-selected)",
                "supersedes": "r4_06a_soma_detection_old_flawed.{json,md} (3 reviewer defects fixed)",

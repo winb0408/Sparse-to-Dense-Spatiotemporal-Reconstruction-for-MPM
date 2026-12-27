@@ -394,8 +394,26 @@ def _load_reference_catalog(path: Path | None) -> dict[str, Any] | None:
     return d
 
 
+_R5_ARM_ALIAS = {
+    "T0": "r5_t0_corrected",
+    "T1": "r5_t1_control",
+    "T2": "r5_t2_full",
+}
+
+
 def _prediction_traces_from_dir(pred_dir: Path, sample_id: str, factor: float, arm: str) -> np.ndarray | None:
-    """Optional hook: load T0/T1/T2 ROI traces from Q0/phase-3 unified prediction cache."""
+    """Optional hook: load T0/T1/T2 physical ROI traces from Q0/phase-3 unified prediction cache."""
+    full_arm = _R5_ARM_ALIAS.get(arm, arm)
+    npz_cands = [
+        pred_dir / f"{sample_id}__{factor:g}__ky4__{full_arm}.npz",
+        pred_dir / "val_events" / f"{sample_id}__dev__{factor:g}__ky4__{full_arm}.npz",
+        pred_dir / f"{sample_id}__{factor:g}__{full_arm}.npz",
+    ]
+    for p in npz_cands:
+        if p.is_file():
+            with np.load(p, allow_pickle=False) as z:
+                if "traces_pred" in z.files:
+                    return np.asarray(z["traces_pred"], dtype=np.float64)
     cands = [
         pred_dir / sample_id / f"{arm}_{factor:g}x_roi_dff.npy",
         pred_dir / f"{sample_id}_{arm}_{factor:g}x.npy",
