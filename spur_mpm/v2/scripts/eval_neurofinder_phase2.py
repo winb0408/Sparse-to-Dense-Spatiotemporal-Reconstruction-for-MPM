@@ -193,7 +193,14 @@ def _load_model(path: Path) -> torch.nn.Module:
     ck = torch.load(path, map_location="cpu", weights_only=False)
     cfg = ck.get("config", {}) or {}
     model = build_v2_model(cfg).to("cpu").float().eval()
-    model.load_state_dict(ck["model"])
+    missing, unexpected = model.load_state_dict(ck["model"], strict=False)
+    # Deterministic derived buffer added in R5-Q0 (identical to temporal_kernel when exclude_center=False).
+    bad_missing = [k for k in missing if k != "anchor.loo_kernel"]
+    if bad_missing or unexpected:
+        raise RuntimeError(
+            f"Error(s) in loading state_dict for {model.__class__.__name__} ({path}): "
+            f"missing={bad_missing}, unexpected={unexpected}"
+        )
     model._spur_sampling_cfg = dict(cfg.get("sampling", {}))  # type: ignore[attr-defined]
     # R5: per-checkpoint inference contract (dist_map_mode + multi-ky support).
     model._spur_dist_map_mode = _checkpoint_dist_map_mode(cfg)  # type: ignore[attr-defined]
@@ -1819,10 +1826,8 @@ def main(argv: list[str] | None = None) -> int:
             # ``r5_t2_full_static`` is forced onto the static spec (P1 control).
             models: list[torch.nn.Module] = []
             arm_dist_mode = dist_map_mode
-            if arm in STATIC_SPEC_ARMS:
-                arm_spec = static_spec
-            elif arm in PSIS_ANALYTIC_ARMS:
-                arm_spec = psis_spec
+            if arm in ANALYTIC_ARMS:
+                arm_spec = static_spec if arm in STATIC_SPEC_ARMS else psis_spec
             else:
                 ckpts = checkpoints_by_arm[arm]
                 if not ckpts:
@@ -1841,7 +1846,7 @@ def main(argv: list[str] | None = None) -> int:
                         axes="TYX", pattern=arm_spec.pattern, ky=ky_cli, kz=1,
                         phase_order=arm_spec.phase_order,
                     )
-                if bool(_R5_ARM_REGISTRY.get(arm, ("", "", False))[2]):
+                if arm in STATIC_SPEC_ARMS or bool(_R5_ARM_REGISTRY.get(arm, ("", "", False))[2]):
                     arm_spec = static_spec
             arm_inputs = _get_arm_prep(arm_spec, arm_dist_mode=arm_dist_mode)
             alpha_override = float(arm_inputs["alpha_override"])

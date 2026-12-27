@@ -67,7 +67,13 @@ FROZEN_MATCH = {"iou_threshold": 0.2, "centroid_dist_px": 6.0}
 def _load_checkpoint(path: Path, device: torch.device) -> torch.nn.Module:
     ck = torch.load(path, map_location="cpu", weights_only=False)
     m = build_v2_model(ck["config"]).to(device).eval()
-    m.load_state_dict(ck["model"])
+    missing, unexpected = m.load_state_dict(ck["model"], strict=False)
+    bad_missing = [k for k in missing if k != "anchor.loo_kernel"]
+    if bad_missing or unexpected:
+        raise RuntimeError(
+            f"Error(s) in loading state_dict for {m.__class__.__name__} ({path}): "
+            f"missing={bad_missing}, unexpected={unexpected}"
+        )
     m._spur_sampling_cfg = dict(ck["config"].get("sampling", {}))  # type: ignore[attr-defined]
     return m
 

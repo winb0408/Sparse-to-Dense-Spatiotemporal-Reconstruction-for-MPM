@@ -616,3 +616,50 @@ def test_master_tables_full_outputs_and_exact_lab_equal_weight(tmp_path: Path):
     assert "+0.1000" in summary  # T2 - T1 delta
     assert "S2 自动胞体检测" in summary and "pending" in summary
     assert "Timing 推理效率" in summary and "pending" in summary
+
+
+def test_load_model_legacy_loo_kernel_compat(tmp_path: Path):
+    """Legacy pre-Q0 ADReconFunc checkpoints lacking anchor.loo_kernel load cleanly;
+    real missing/unexpected keys still raise RuntimeError."""
+    import torch
+    from spur_mpm.v2.models.registry import build_v2_model
+    from spur_mpm.v2.scripts import eval_neurofinder_phase2 as eval_mod
+
+    cfg = {
+        "model": {
+            "name": "ad_recon_func",
+            "axes": "TYX",
+            "in_channels": 3,
+            "base_channels": 8,
+            "use_anatomy_gate": True,
+            "use_baseline_anchor": True,
+            "dc_mode": "pg_soft",
+        },
+        "sampling": {"axes": "TYX", "pattern": "psis", "ky": 4, "kz": 1},
+    }
+    m = build_v2_model(cfg)
+    legacy_state = {k: v for k, v in m.state_dict().items() if k != "anchor.loo_kernel"}
+    assert "anchor.loo_kernel" not in legacy_state
+    ck_path = tmp_path / "legacy.pt"
+    torch.save({"config": cfg, "model": legacy_state}, ck_path)
+    loaded = eval_mod._load_model(ck_path)
+    assert loaded.__class__.__name__ == "ADReconFunc"
+
+    # Real missing parameter must still fail loudly.
+    dropped_key = next(iter(legacy_state))
+    broken_state = {k: v for k, v in legacy_state.items() if k != dropped_key}
+    bad_path = tmp_path / "broken.pt"
+    torch.save({"config": cfg, "model": broken_state}, bad_path)
+    with pytest.raises(RuntimeError):
+        eval_mod._load_model(bad_path)
+
+
+def test_r5_t2_full_static_is_neural_not_analytic():
+    """Regression guard: r5_t2_full_static must load neural checkpoint AND enforce static spec."""
+    from spur_mpm.v2.scripts import eval_neurofinder_phase2 as eval_mod
+
+    assert "r5_t2_full_static" not in eval_mod.ANALYTIC_ARMS
+    assert "r5_t2_full_static" in eval_mod.R5_NEURAL_ARMS
+    assert "r5_t2_full_static" in eval_mod.STATIC_SPEC_ARMS
+    assert eval_mod._R5_ARM_REGISTRY["r5_t2_full_static"][2] is True
+

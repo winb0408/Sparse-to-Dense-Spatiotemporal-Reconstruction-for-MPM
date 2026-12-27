@@ -52,6 +52,7 @@ from spur_mpm.v2.scripts.eval_neurofinder_phase2 import (
     _degrade_raw,
     _load_model,
     _load_raw_source,
+    _model_dist_map_mode,
     _prepare_obs_only_degraded_inputs,
 )
 
@@ -183,12 +184,18 @@ def main(argv=None):
     ap.add_argument("--functional-network-factors", default="1",
                     help="Photon factors for which the full network+DC timing is run (cost is factor-independent)")
     ap.add_argument("--dist-map-mode", choices=("normalized", "physical_um"), default="normalized")
+    ap.add_argument("--tile-xy", type=int, default=128)
+    ap.add_argument("--overlap-xy", type=int, default=16)
+    ap.add_argument("--arms", default="",
+                    help="Optional comma-separated arm names to time (empty = all available)")
     ap.add_argument("--out-json", type=Path, default=paths["reports"] / "r4_20261223/r4_stage_timing.json")
     ap.add_argument("--runs-dir", type=Path, default=paths["runs"] / "phase2_neurofinder")
     ap.add_argument("--r4-runs-dir", type=Path, default=paths["runs"] / "r4_20261223")
+    ap.add_argument("--r5-runs-dir", type=Path, default=paths["runs"] / "r5_20261225")
     ap.add_argument("--skip-functional", action="store_true")
     ap.add_argument("--skip-structural", action="store_true")
     args = ap.parse_args(argv)
+    arm_filter = {a.strip() for a in str(args.arms).split(",") if a.strip()}
     device = resolve_v2_device({"run": {"device": args.device}}, purpose="r4_stage_timing")
     repeats = int(args.repeats)
 
@@ -303,8 +310,14 @@ def main(argv=None):
             "lp6x_ad_recon_hard_dc": args.runs_dir / "lp6x_ad_recon_hard_dc__s0/best.pt",
             "lp6x_unet3d_l1_psis": args.runs_dir / "lp6x_unet3d_l1_psis__s0/best.pt",
             "r4_05_mixed_ad_recon_pg_dc": args.r4_runs_dir / "r4_05_mixed_ad_recon_pg_dc__s0/best.pt",
+            "r5_t0_corrected": args.r5_runs_dir / "r5_t0_corrected_ad_recon_pg_dc__s0/best.pt",
+            "r5_t1_control": args.r5_runs_dir / "r5_t1_control__s0/best.pt",
+            "r5_t2_full": args.r5_runs_dir / "r5_t2_full__s0/best.pt",
         }
-        interp_arms = ("I0_psis_st", "I0_gauss_psis")
+        interp_arms = ("I0_linear_psis", "I0_psis_st", "I0_gauss_psis")
+        if arm_filter:
+            arms = {k: v for k, v in arms.items() if k in arm_filter}
+            interp_arms = tuple(a for a in interp_arms if a in arm_filter)
         gauss_sigma = 0.8
 
         by_id = {str(r["sample_id"]): r for r in records}
@@ -312,29 +325,42 @@ def main(argv=None):
         raw_movie, ref, params = _load_raw_source(rec, noise_stats, max_frames=max_frames, frame_start=0)
         pixel_um = float(rec.get("pixel_um", 1.0))
 
-        inp_by_factor: dict[float, dict[str, Any]] = {}
-        pre_by_factor: dict[float, dict[str, Any]] = {}
+        inp_by_factor: dict[tuple[float, str], dict[str, Any]] = {}
+        pre_by_factor: dict[tuple[float, str], dict[str, Any]] = {}
+        deg_by_factor: dict[float, np.ndarray] = {}
+
+        def _get_func_prep(factor: float, dmode: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+            key_fd = (float(factor), str(dmode))
+            if key_fd not in pre_by_factor:
+                deg = deg_by_factor.get(float(factor))
+                if deg is None:
+                    deg = _degrade_raw(raw_movie, params, float(factor), seed=20261209)
+                    deg_by_factor[float(factor)] = deg
+                inp_ = _time_input_construction_functional(deg, spec, pixel_um, repeats=repeats, dist_map_mode=dmode)
+                rec_n = dict(rec)
+                rec_n["noise_params"] = dict(params)
+                pre_ = _prepare_obs_only_degraded_inputs(
+                    rec=rec_n, degraded_raw=deg, spec=spec, pixel_um=pixel_um, factor=float(factor),
+                    noise_estimation="blind_obs", black_border=16, noise_seed=20261209,
+                    dist_map_mode=dmode,
+                )
+                pre_t_ = {"mask": pre_["mask"], "y_obs": pre_["y_obs"], "i0": pre_["i0"], "dist": pre_["dist"]}
+                inp_by_factor[key_fd] = inp_
+                pre_by_factor[key_fd] = {"pre_t": pre_t_, "pre": pre_}
+                print(f"[timing] functional input_construction@{factor:g}x ({dmode}): med={inp_['input_s']['median']:.3f}s "
+                      f"shape={pre_t_['y_obs'].shape}", flush=True)
+            return pre_by_factor[key_fd]["pre_t"], pre_by_factor[key_fd]["pre"], inp_by_factor[key_fd]
+
         for factor in in_factors:
-            deg = _degrade_raw(raw_movie, params, float(factor), seed=20261209)
-            inp = _time_input_construction_functional(deg, spec, pixel_um, repeats=repeats, dist_map_mode=args.dist_map_mode)
-            rec_n = dict(rec)
-            rec_n["noise_params"] = dict(params)
-            pre = _prepare_obs_only_degraded_inputs(
-                rec=rec_n, degraded_raw=deg, spec=spec, pixel_um=pixel_um, factor=float(factor),
-                noise_estimation="blind_obs", black_border=16, noise_seed=20261209,
-                dist_map_mode=args.dist_map_mode,
-            )
-            pre_t = {"mask": pre["mask"], "y_obs": pre["y_obs"], "i0": pre["i0"], "dist": pre["dist"]}
-            inp_by_factor[factor] = inp
-            pre_by_factor[factor] = {"pre_t": pre_t, "pre": pre}
-            n_frames = int(deg.shape[0])
-            print(f"[timing] functional input_construction@{factor:g}x: med={inp['input_s']['median']:.3f}s "
-                  f"shape={pre_t['y_obs'].shape}", flush=True)
+            pre_t, pre, inp = _get_func_prep(float(factor), str(args.dist_map_mode))
+            n_frames = int(pre_t["y_obs"].shape[0])
             for arm in interp_arms:
                 ts_post: list[float] = []
                 for _ in range(repeats):
                     t0 = time.perf_counter()
-                    if arm == "I0_psis_st":
+                    if arm == "I0_linear_psis":
+                        _ = interpolate_sparse(pre_t["y_obs"], pre_t["mask"], axes="TYX", temporal_blend=0.0)
+                    elif arm == "I0_psis_st":
                         _ = interpolate_sparse(pre_t["y_obs"], pre_t["mask"], axes="TYX", temporal_blend=0.5)
                     else:
                         _ = gaussian_smooth_baseline(pre_t["i0"], (gauss_sigma, gauss_sigma, gauss_sigma))
@@ -355,38 +381,27 @@ def main(argv=None):
                     "read_var_override": float(pre["read_var_override"]),
                     "dark_offset_norm": float(pre["dark_offset_norm"]),
                     "note": ("Analytic CPU reference: total = input_construction + post_step only. "
-                             "post_step = temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian "
+                             "post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, "
+                             "temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian "
                              "smoothing sigma=0.8 on I0 for I0_gauss_psis."),
                     "throughput_fps_median": float(n_frames / max(tot["median"], 1e-9)),
                 }
                 print(f"[timing] functional {key}: total med={tot['median']:.3f}s post={post['median']:.4f}s (CPU)", flush=True)
 
         for factor in net_factors:
-            entry = pre_by_factor.get(factor)
-            if entry is None:
-                deg = _degrade_raw(raw_movie, params, float(factor), seed=20261209)
-                rec_n = dict(rec); rec_n["noise_params"] = dict(params)
-                pre = _prepare_obs_only_degraded_inputs(
-                    rec=rec_n, degraded_raw=deg, spec=spec, pixel_um=pixel_um, factor=float(factor),
-                    noise_estimation="blind_obs", black_border=16, noise_seed=20261209,
-                    dist_map_mode=args.dist_map_mode,
-                )
-                pre_t = {"mask": pre["mask"], "y_obs": pre["y_obs"], "i0": pre["i0"], "dist": pre["dist"]}
-                inp = inp_by_factor.get(factor) or _time_input_construction_functional(
-                    deg, spec, pixel_um, repeats=repeats, dist_map_mode=args.dist_map_mode)
-            else:
-                pre_t, pre = entry["pre_t"], entry["pre"]
-                inp = inp_by_factor[factor]
-            n_frames = int(pre_t["y_obs"].shape[0])
             for arm, ckpt in arms.items():
                 if not ckpt.exists() or (arm == "r4_05_mixed_ad_recon_pg_dc" and not (ckpt.parent / "summary.json").exists()):
                     print(f"[timing] skip incomplete/missing functional arm {arm}: {ckpt}", flush=True)
                     continue
                 m = _load_model(ckpt).to(device)
+                arm_dmode = _model_dist_map_mode(m, default=str(args.dist_map_mode))
+                pre_t, pre, inp = _get_func_prep(float(factor), arm_dmode)
+                n_frames = int(pre_t["y_obs"].shape[0])
                 ck = torch.load(ckpt, map_location="cpu", weights_only=False)
                 arm_spec = _spec_from_ckpt(ck)
                 fwd = _time_tiled_forward(
-                    m, pre_t, arm_spec, device, window_d=64, overlap_d=16, tile_xy=192, overlap_xy=32,
+                    m, pre_t, arm_spec, device, window_d=64, overlap_d=16,
+                    tile_xy=int(args.tile_xy), overlap_xy=int(args.overlap_xy),
                     voxel_um=(1.0, pixel_um, pixel_um), repeats=repeats,
                     alpha_override=float(pre["alpha_override"]),
                     read_var_override=float(pre["read_var_override"]),
@@ -394,15 +409,18 @@ def main(argv=None):
                 )
                 cold_total = [a + b for a, b in zip(inp["input_s"]["raw"], fwd["forward_s"]["raw"])]
                 hot_total = list(fwd["forward_s"]["raw"])
+                cold_stats = _stats(cold_total)
+                hot_stats = _stats(hot_total)
                 key = f"{arm}@{factor:g}x"
                 out["arms"][key] = {
                     "task": "functional", "dataset": f"Neurofinder {sample_id} [0,{max_frames})",
                     "shape": list(pre_t["y_obs"].shape), "sampling": f"TYX {arm_spec.tag}",
                     "sampling_pattern": str(arm_spec.pattern), "ky": int(arm_spec.ky),
+                    "dist_map_mode": arm_dmode, "tile_xy": int(args.tile_xy), "overlap_xy": int(args.overlap_xy),
                     "photon_factor": factor, "n_parameters": _count_params(m), "ensemble_count": 1,
                     "has_pg_dc": getattr(m, "pg_dc", None) is not None,
                     "input_construction_cold": inp, "forward_hot": fwd,
-                    "total_cold_s": _stats(cold_total), "total_hot_s": _stats(hot_total),
+                    "total_cold_s": cold_stats, "total_hot_s": hot_stats,
                     "peak_vram_mb": fwd["peak_allocated_mb"],
                     "peak_allocated_mb": fwd["peak_allocated_mb"],
                     "peak_reserved_mb": fwd["peak_reserved_mb"],
@@ -410,7 +428,7 @@ def main(argv=None):
                     "alpha_override": float(pre["alpha_override"]),
                     "read_var_override": float(pre["read_var_override"]),
                     "dark_offset_norm": float(pre["dark_offset_norm"]),
-                    "throughput_fps_median": float(n_frames / max(out["arms"][key]["total_cold_s"]["median"], 1e-9)),
+                    "throughput_fps_median": float(n_frames / max(cold_stats["median"], 1e-9)),
                     "note": ("Direct additive timing (no subtracted DC stage): total_cold = obs-only input "
                              "construction at this factor + tiled forward (network + in-model PG-DC/Hard-DC "
                              "fusion); total_hot = tiled forward only.  Forward cost is factor-independent."),
