@@ -1,0 +1,58 @@
+{
+  "data_provenance": "PROXY_SMOKE",
+  "proxy_tag": "PROXY_2P_SMOKE_NOT_3P_DATA",
+  "checkpoint": "/ssd1/wjb/SPUR-MPM/runs_v2/r5_20261225/r5_t0_corrected_ad_recon_pg_dc__s0/best.pt",
+  "checkpoint_sha256": "ef6a8bcfc13031dfcb4a5e13a7b7d4c5285c0576158d30660a82be85b18a7b3e",
+  "ky": 4,
+  "pattern": "psis",
+  "input_shape": [
+    32,
+    64,
+    64
+  ],
+  "observed_lines": 32768,
+  "total_lines": 2048,
+  "observed_fraction": 0.25,
+  "norm_stats": {
+    "offset": 4.0,
+    "scale": 288.5546875,
+    "dark_b0": 0.0
+  },
+  "amp_scale_adu": 288.5546875,
+  "mu_adu_min": -14.251230239868164,
+  "mu_adu_max": 1059.6717529296875,
+  "mu_adu_mean": 14.917160034179688,
+  "mu_adu_std": 22.56895637512207,
+  "std_adu_mean": 31.939544677734375,
+  "cpu_infer_s": 0.672674264991656,
+  "metadata_verdict": "NO_VALIDATED_3P",
+  "n_accepted_real_3p": 0,
+  "frozen_weights_only": true,
+  "device": "cpu",
+  "proxy_metadata": {
+    "source_sample_id": "neurofinder.00.08",
+    "source_frame_range": [
+      0,
+      32
+    ],
+    "source_yx_range": [
+      0,
+      64,
+      0,
+      64
+    ],
+    "provenance_tag": "PROXY_2P_SMOKE_NOT_3P_DATA",
+    "fps_hz": 7.0,
+    "sha256": "37f9aa8c30367ba69ad9ee2e06a14e9ac0fdf7ebee0b3be885d7d90b7ab40f4c"
+  },
+  "proxy_temp_file_used": "proxy_2p_slice.npy",
+  "proxy_temp_cleaned": true,
+  "checkpoint_sampling_spec": {
+    "axes": "TYX",
+    "pattern": "psis",
+    "ky": 4,
+    "kz": 1,
+    "phase_y": 0,
+    "phase_order": null
+  }
+}

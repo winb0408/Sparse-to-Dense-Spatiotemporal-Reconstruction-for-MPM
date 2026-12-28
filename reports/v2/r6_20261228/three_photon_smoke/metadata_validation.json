@@ -1,0 +1,50 @@
+{
+  "schema": "spur_mpm_v2_three_photon_fields_32_v1",
+  "source": "reports/v2/r5_20261225/three_photon_fields.csv",
+  "source_sha256": "61a820422a7c87867b853aa80d28b69306295142ed3b093bb2bddcf0e530d95c",
+  "n_expected_fields": 32,
+  "n_actual_fields": 32,
+  "missing_columns": [],
+  "extra_columns": [],
+  "n_rows": 1,
+  "n_accepted_real_3p": 0,
+  "rows": [
+    {
+      "row_index": 0,
+      "record_id": "EXAMPLE_3P_M1_001",
+      "status": "待采集",
+      "accepted_real_3p": false,
+      "missing_fields": [
+        "采集状态",
+        "成像深度_um",
+        "像素尺寸_um_per_px",
+        "Z层距_um",
+        "像素驻留时间_us",
+        "行回扫时间_us",
+        "实测帧率_Hz",
+        "激光波长_nm",
+        "样本功率_mW",
+        "PMT或探测器增益",
+        "探测器暗底_ADU",
+        "逐行时间戳来源",
+        "逐帧时间戳来源",
+        "运动伪影指标",
+        "漂白率_pct_per_min",
+        "总曝光剂量",
+        "数据质控结论",
+        "排除原因"
+      ],
+      "numeric_bad_fields": [],
+      "hardware_checklist": {
+        "H1_首行相位": "已填",
+        "H2_跳行或换相": "已填",
+        "H3_行帧时间戳": "待采集",
+        "H4_切层开销": "待采集",
+        "H5_回扫与驻留": "待采集",
+        "H6_刺激同步": "已填",
+        "H7_生理伦理": "已填"
+      }
+    }
+  ],
+  "verdict": "NO_VALIDATED_3P"
+}

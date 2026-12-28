@@ -1,0 +1,769 @@
+split,sample_id,short_name,lab,photon_factor,tier,alloc,sigma_xy,sigma_t,interpolator,stratum,n_ref,n_hit,recall,amp_ratio_med
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,5119.0,1600.0,0.3125610470795077,0.325216296529486
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,3514.0,1192.5,0.3393568582811611,0.394071967516173
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1605.0,407.5,0.2538940809968847,0.14532908935041675
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,3839.25,422.25,0.11001375127363427,0.20072102018702673
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,1279.75,1177.75,0.9202368193743469,0.901645401326055
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,5119.0,1790.5,0.3497753467474116,0.6610393774609862
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,3514.0,1325.0,0.37706317586795673,0.7016890177116447
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1605.0,465.5,0.2900311526479751,0.4828964007996802
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,2559.5,408.5,0.1596443607610304,0.3595907748682564
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,2559.5,1382.0,0.5397353435677539,0.9565669199519632
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,5119.0,1764.0,0.34459855440515724,1.0469371922675101
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,3514.0,1314.0,0.37393284006829824,1.0326896686924134
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1605.0,450.0,0.2803738317757009,1.0783253939171857
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,5119.0,1764.0,0.34459855440515724,1.0469371922675101
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,5119.0,1598.5,0.31226802109787066,0.30400815282805094
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,3514.0,1202.5,0.3422026180990324,0.36948589624714184
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1605.0,396.0,0.2467289719626168,0.13358049654820978
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,3839.25,473.25,0.12328872838125375,0.18896683583246493
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,1279.75,1125.25,0.8792210020346596,0.7965498127599707
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,5119.0,1528.0,0.2984957999609299,0.4766276947823159
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,3514.0,1161.5,0.3305350028457598,0.5270117436742112
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1605.0,366.5,0.22834890965732085,0.32476896683353745
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,2559.5,360.5,0.14083712428361347,0.26739089432595775
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,2559.5,1167.5,0.45587799630143744,0.671900478278086
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,5119.0,1198.0,0.2340300840007814,0.45585490909559356
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,3514.0,971.0,0.2763232783153102,0.5048307707050201
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1605.0,227.0,0.14143302180685358,0.35816602353798843
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,5119.0,1198.0,0.2340300840007814,0.45585490909559356
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-A,0.0,0.0,linear,all_ref,5119.0,1600.0,0.3125610470795077,0.325216296529486
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_long,3514.0,1192.5,0.3393568582811611,0.394071967516173
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_short,1605.0,407.5,0.2538940809968847,0.14532908935041675
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_no_observed_frame,3839.25,422.25,0.11001375127363427,0.20072102018702673
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_same_frame,1279.75,1177.75,0.9202368193743469,0.901645401326055
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-B,0.0,0.0,linear,all_ref,5119.0,1790.5,0.3497753467474116,0.6610393774609862
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_long,3514.0,1325.0,0.37706317586795673,0.7016890177116447
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_short,1605.0,465.5,0.2900311526479751,0.4828964007996802
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_no_observed_frame,2559.5,408.5,0.1596443607610304,0.3595907748682564
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_same_frame,2559.5,1382.0,0.5397353435677539,0.9565669199519632
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,linear,all_ref,5119.0,1764.0,0.34459855440515724,1.0469371922675101
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_long,3514.0,1314.0,0.37393284006829824,1.0326896686924134
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_short,1605.0,450.0,0.2803738317757009,1.0783253939171857
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,linear,obs_same_frame,5119.0,1764.0,0.34459855440515724,1.0469371922675101
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,all_ref,5119.0,1764.0,0.34459855440515724,1.0469371922675101
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_long,3514.0,1314.0,0.37393284006829824,1.0326896686924134
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_short,1605.0,450.0,0.2803738317757009,1.0783253939171857
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,obs_same_frame,5119.0,1764.0,0.34459855440515724,1.0469371922675101
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,1x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,5119.0,634.5,0.12394999023246728,0.5354202183157928
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,3514.0,471.75,0.13424871940808197,0.6009054125026527
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1605.0,162.75,0.1014018691588785,0.37523146561181986
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,3839.25,350.25,0.09126073587626711,0.4301073346744223
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,1279.75,284.25,0.22213970357810467,0.9954635288341215
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,5119.0,928.0,0.18128540730611448,1.057508437025449
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,3514.0,688.0,0.19578827546955038,1.0951626942117898
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1605.0,240.0,0.14953271028037385,0.9497473675011487
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,2559.5,330.0,0.12885825587272792,0.8454977350707227
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,2559.5,598.0,0.23364554271290022,1.3362239741331985
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,5119.0,1807.0,0.352998632545419,1.5674808367240027
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,3514.0,1268.0,0.3608423449060899,1.489361489849938
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1605.0,539.0,0.33582554517133956,1.7244531261010543
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,5119.0,1807.0,0.352998632545419,1.5674808367240027
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,5119.0,539.5,0.1053916780621215,0.49562684333872825
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,3514.0,403.25,0.11475526465566306,0.5587265116093054
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1605.0,136.25,0.08489096573208722,0.34633759966682626
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,3839.25,297.25,0.07743272560392297,0.39916271278879073
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,1279.75,242.25,0.1890672471002498,0.8969917318112595
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,5119.0,684.0,0.13361984762648954,0.7286286887950758
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,3514.0,509.5,0.14499146272054636,0.76828914962716
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1605.0,174.5,0.10872274143302181,0.6036142345084281
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,2559.5,228.5,0.08925217874655073,0.5781796869157607
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,2559.5,455.5,0.17791422144647084,0.9134197373508557
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,5119.0,658.0,0.12854073061144755,0.7251161802315724
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,3514.0,503.0,0.14314171883892998,0.7565890384918053
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1605.0,155.0,0.09657320872274143,0.6243114111770218
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,5119.0,658.0,0.12854073061144755,0.7251161802315724
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-A,2.0,0.15,linear,all_ref,5119.0,532.5,0.10402422348114866,0.41782863562805017
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_long,3514.0,402.25,0.11447068867387591,0.46882099142934774
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_short,1605.0,130.25,0.08115264797507787,0.28475158135442913
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_no_observed_frame,3839.25,299.5,0.07800779270543146,0.33809059405684716
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_same_frame,1279.75,233.0,0.1819888424884723,0.7380974442764722
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-A,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-B,2.0,0.15,linear,all_ref,5119.0,690.0,0.1347919515530377,0.6177622112969192
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_long,3514.0,522.0,0.14854866249288562,0.6540674280769232
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_short,1605.0,168.0,0.10467289719626169,0.5167082802795776
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_no_observed_frame,2559.5,242.0,0.09457111486770232,0.5024707860793263
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_same_frame,2559.5,448.0,0.17494811781036546,0.7544444998924758
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,linear,all_ref,5119.0,648.0,0.12658722406720063,0.6301735296790083
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_long,3514.0,495.0,0.1408651109846329,0.6600218976662796
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_short,1605.0,153.0,0.09532710280373832,0.5545330897971015
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,linear,obs_same_frame,5119.0,648.0,0.12658722406720063,0.6301735296790083
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,all_ref,5119.0,648.0,0.12658722406720063,0.6301735296790083
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_long,3514.0,495.0,0.1408651109846329,0.6600218976662796
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_short,1605.0,153.0,0.09532710280373832,0.5545330897971015
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,obs_same_frame,5119.0,648.0,0.12658722406720063,0.6301735296790083
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+dev,neurofinder.00.08,00.08,Svoboda Lab,6x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,3383.0,1115.25,0.3296630209872894,0.39737193764291423
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,1693.0,709.75,0.41922622563496753,0.5727042140915708
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1690.0,405.5,0.23994082840236686,0.1700114012021826
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,2537.25,505.75,0.19932336074643714,0.2546012341547058
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,845.75,609.5,0.7205630367573661,0.8977671815175412
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,3383.0,1653.5,0.48876736624297956,0.7093826745179612
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,1693.0,956.5,0.56497341996456,0.7813706797467159
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1690.0,697.0,0.4124260355029586,0.5709468031206235
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,1691.5,519.5,0.3071361011027176,0.4221270650938558
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,1691.5,1134.0,0.6704129982816789,0.9709476509492565
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,3383.0,2153.0,0.6364173810227609,1.0802958195792818
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,1693.0,1155.0,0.6822209096278795,1.0352130681818181
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1690.0,998.0,0.5905325443786982,1.1724076704545452
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,3383.0,2153.0,0.6364173810227609,1.0802958195792818
+test,neurofinder.02.01,02.01,Svoboda,1x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,3383.0,1052.75,0.3111882944132427,0.36112606768548117
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,1693.0,681.75,0.4026875369167159,0.5340459233595759
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1690.0,371.0,0.2195266272189349,0.14678556099383158
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,2537.25,493.0,0.194323278902744,0.227693722463019
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,845.75,559.75,0.6618091988311712,0.7898876700132629
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,3383.0,1086.5,0.32116464676322787,0.46010024259354626
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,1693.0,701.5,0.4143532191376255,0.5889465508596468
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1690.0,385.0,0.22781065088757396,0.2838342870026103
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,1691.5,315.5,0.18649045136340187,0.2667636761991803
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,1691.5,771.0,0.45579797073121625,0.6142325405618434
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,3383.0,984.0,0.2908660951817913,0.42737295973347467
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,1693.0,689.0,0.40696987595983464,0.5691543284013635
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1690.0,295.0,0.17455621301775148,0.28693226361647983
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,3383.0,984.0,0.2908660951817913,0.42737295973347467
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-A,0.0,0.0,linear,all_ref,3383.0,1115.25,0.3296630209872894,0.39737193764291423
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_long,1693.0,709.75,0.41922622563496753,0.5727042140915708
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_short,1690.0,405.5,0.23994082840236686,0.1700114012021826
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_no_observed_frame,2537.25,505.75,0.19932336074643714,0.2546012341547058
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_same_frame,845.75,609.5,0.7205630367573661,0.8977671815175412
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-B,0.0,0.0,linear,all_ref,3383.0,1653.5,0.48876736624297956,0.7093826745179612
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_long,1693.0,956.5,0.56497341996456,0.7813706797467159
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_short,1690.0,697.0,0.4124260355029586,0.5709468031206235
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_no_observed_frame,1691.5,519.5,0.3071361011027176,0.4221270650938558
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_same_frame,1691.5,1134.0,0.6704129982816789,0.9709476509492565
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,linear,all_ref,3383.0,2153.0,0.6364173810227609,1.0802958195792818
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_long,1693.0,1155.0,0.6822209096278795,1.0352130681818181
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_short,1690.0,998.0,0.5905325443786982,1.1724076704545452
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,linear,obs_same_frame,3383.0,2153.0,0.6364173810227609,1.0802958195792818
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,all_ref,3383.0,2153.0,0.6364173810227609,1.0802958195792818
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_long,1693.0,1155.0,0.6822209096278795,1.0352130681818181
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_short,1690.0,998.0,0.5905325443786982,1.1724076704545452
+test,neurofinder.02.01,02.01,Svoboda,1x,tier3_dev_joint,P-C,0.0,0.0,pchip,obs_same_frame,3383.0,2153.0,0.6364173810227609,1.0802958195792818
+test,neurofinder.02.01,02.01,Svoboda,1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,1x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,3383.0,862.75,0.2550251256281407,0.6502216798257054
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,1693.0,490.5,0.28972238629651503,0.7357576550858305
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1690.0,372.25,0.2202662721893491,0.49634607659545293
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,2537.25,578.75,0.22814984812615344,0.5543564642389429
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,845.75,284.0,0.3358586512164512,1.0099894627562516
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,3383.0,1437.0,0.42477091339048184,1.1837055356799464
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,1693.0,778.5,0.4598346131128175,1.1164455364268262
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1690.0,658.5,0.3896449704142012,1.293290004029613
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,1691.5,577.5,0.3414009840149993,1.0076299172912666
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,1691.5,859.5,0.5081309167781688,1.419335935994147
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,3383.0,2130.0,0.6296186816435116,1.8498107421826306
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,1693.0,1101.0,0.6503248670998228,1.5124911823170006
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1690.0,1029.0,0.6088757396449704,2.2952791035119975
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,3383.0,2130.0,0.6296186816435116,1.8498107421826306
+test,neurofinder.02.01,02.01,Svoboda,6x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,3383.0,797.0,0.23558971327224357,0.5909066213646101
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,1693.0,462.25,0.2730360307147076,0.6709186918070014
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1690.0,334.75,0.19807692307692307,0.4444743813032957
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,2537.25,540.75,0.21315869286665026,0.5198920124295657
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,845.75,256.25,0.30293669028575143,0.9040741728067567
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,3383.0,1027.0,0.30357670706473544,0.7450002145977865
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,1693.0,571.0,0.33727111636148843,0.7898190855926994
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1690.0,456.0,0.2698224852071006,0.6640246215496632
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,1691.5,389.5,0.2302747845806891,0.6289059432988089
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,1691.5,637.5,0.37689169123907873,0.8581587506209483
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,3383.0,1034.0,0.3056458764410287,0.75601022908571
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,1693.0,595.0,0.35144713526284704,0.7937051853563664
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1690.0,439.0,0.25976331360946747,0.6827669363900764
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,3383.0,1034.0,0.3056458764410287,0.75601022908571
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-A,2.0,0.15,linear,all_ref,3383.0,777.0,0.22967780076854863,0.48350230031958774
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_long,1693.0,451.5,0.2666863555818074,0.5673258095106867
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_short,1690.0,325.5,0.192603550295858,0.35367497423440425
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_no_observed_frame,2537.25,530.5,0.20911612047591566,0.42935194770212376
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_same_frame,845.75,246.5,0.29125002260789934,0.7309671402183506
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-A,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-B,2.0,0.15,linear,all_ref,3383.0,991.5,0.29308306237067694,0.617772535303143
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_long,1693.0,551.5,0.3257531010041347,0.6624155681841641
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_short,1690.0,440.0,0.2603550295857988,0.5475528125369739
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_no_observed_frame,1691.5,377.0,0.22288698228409484,0.5358768071290843
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_same_frame,1691.5,614.5,0.36324439028959793,0.7102198458763608
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,linear,all_ref,3383.0,1009.0,0.29825598581141,0.6449636810081902
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_long,1693.0,575.0,0.3396337861783816,0.6962235896463508
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_short,1690.0,434.0,0.25680473372781065,0.5789349171172299
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,linear,obs_same_frame,3383.0,1009.0,0.29825598581141,0.6449636810081902
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,all_ref,3383.0,1009.0,0.29825598581141,0.6449636810081902
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_long,1693.0,575.0,0.3396337861783816,0.6962235896463508
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_short,1690.0,434.0,0.25680473372781065,0.5789349171172299
+test,neurofinder.02.01,02.01,Svoboda,6x,tier3_dev_joint,P-C,2.0,0.15,pchip,obs_same_frame,3383.0,1009.0,0.29825598581141,0.6449636810081902
+test,neurofinder.02.01,02.01,Svoboda,6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.02.01,02.01,Svoboda,6x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,4546.0,1432.5,0.31511218653761547,0.4042384863565029
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,3153.0,1086.5,0.34459245163336505,0.5124099823289893
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1393.0,346.0,0.24838478104809764,0.106554825871747
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,3409.5,562.25,0.16493476586800873,0.24859038316027404
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,1136.5,870.25,0.7662049381084817,0.8928247192447868
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,4546.0,2021.5,0.4446766388033436,0.7128832912045238
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,3153.0,1507.0,0.4779575007928957,0.7634730328225285
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1393.0,514.5,0.3693467336683417,0.49912531716815456
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,2273.0,534.5,0.2356248621992839,0.40956577347018197
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,2273.0,1487.0,0.654613762060474,0.9903110316654742
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,4546.0,2610.0,0.5741311042674879,1.1678275473565611
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,3153.0,1886.0,0.5981604820805582,1.1456689445428332
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1393.0,724.0,0.5197415649676956,1.2662082221443356
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,4546.0,2610.0,0.5741311042674879,1.1678275473565611
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,4546.0,1406.5,0.3093928728552574,0.39226306758840945
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,3153.0,1065.75,0.338011417697431,0.5009260201802375
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1393.0,340.75,0.24461593682699212,0.10098805628905316
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,3409.5,553.0,0.16217710735606305,0.24057238244471232
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,1136.5,853.5,0.7517237645133998,0.8575323473038661
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,4546.0,1487.0,0.3271007479102508,0.5249442740503509
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,3153.0,1132.5,0.3591817316841104,0.5939431508069928
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1393.0,354.5,0.2544867193108399,0.2759072486338807
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,2273.0,357.5,0.15758637581787638,0.28644717515321705
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,2273.0,1129.5,0.49748930976979905,0.7043193512601142
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,4546.0,1318.0,0.289925208974923,0.5004257481105461
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,3153.0,1037.0,0.3288931176657152,0.588041476301896
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1393.0,281.0,0.20172290021536252,0.2852627251166725
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,4546.0,1318.0,0.289925208974923,0.5004257481105461
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,all_ref,4546.0,1432.5,0.31511218653761547,0.4042384863565029
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_long,3153.0,1086.5,0.34459245163336505,0.5124099823289893
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_short,1393.0,346.0,0.24838478104809764,0.106554825871747
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_no_observed_frame,3409.5,562.25,0.16493476586800873,0.24859038316027404
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_same_frame,1136.5,870.25,0.7662049381084817,0.8928247192447868
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,all_ref,4546.0,2021.5,0.4446766388033436,0.7128832912045238
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_long,3153.0,1507.0,0.4779575007928957,0.7634730328225285
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_short,1393.0,514.5,0.3693467336683417,0.49912531716815456
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_no_observed_frame,2273.0,534.5,0.2356248621992839,0.40956577347018197
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_same_frame,2273.0,1487.0,0.654613762060474,0.9903110316654742
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,all_ref,4546.0,2610.0,0.5741311042674879,1.1678275473565611
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_long,3153.0,1886.0,0.5981604820805582,1.1456689445428332
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_short,1393.0,724.0,0.5197415649676956,1.2662082221443356
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,obs_same_frame,4546.0,2610.0,0.5741311042674879,1.1678275473565611
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,all_ref,4546.0,2610.0,0.5741311042674879,1.1678275473565611
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_long,3153.0,1886.0,0.5981604820805582,1.1456689445428332
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_short,1393.0,724.0,0.5197415649676956,1.2662082221443356
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,obs_same_frame,4546.0,2610.0,0.5741311042674879,1.1678275473565611
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),1x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,4546.0,1063.75,0.23399692036955566,0.5225678344693894
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,3153.0,802.0,0.25436092610212496,0.6065919264781415
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1393.0,261.75,0.18790380473797558,0.2618786814058084
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,3409.5,614.25,0.1802532574355986,0.4051737060534669
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,1136.5,449.5,0.3964644733689999,0.9377374130029374
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,4546.0,1562.5,0.34370875494940606,0.9724208844282213
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,3153.0,1155.5,0.366476371709483,1.0007632837849831
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1393.0,407.0,0.29217516152189515,0.8548964600572456
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,2273.0,552.0,0.2432642621800306,0.7324020738316408
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,2273.0,1010.5,0.4455229129596333,1.2568000916173951
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,4546.0,1754.0,0.3858336999560053,1.7261158903759335
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,3153.0,1291.0,0.4094513162067872,1.6006983458110307
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1393.0,463.0,0.33237616654702085,2.17325003569535
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,4546.0,1754.0,0.3858336999560053,1.7261158903759335
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,4546.0,1036.5,0.22800263968323803,0.5008601252971773
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,3153.0,785.75,0.2492071043450682,0.5913322660620344
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1393.0,250.75,0.18000717875089733,0.23049702482510273
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,3409.5,600.5,0.17616581549222343,0.3912287589159614
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,1136.5,436.0,0.3847472976770677,0.9053301399850411
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,4546.0,1224.5,0.2693576770787505,0.6799110061871251
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,3153.0,911.5,0.2890897557881383,0.7422947117294837
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1393.0,313.0,0.22469490308686288,0.48511690713134753
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,2273.0,411.0,0.18154623272250742,0.5143270504508771
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,2273.0,813.5,0.35866129903764643,0.8637684860595569
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,4546.0,1181.0,0.2597888253409591,0.7064289173331829
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,3153.0,912.0,0.28924833491912466,0.7633250270815827
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1393.0,269.0,0.19310839913854988,0.5514638770819966
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,4546.0,1181.0,0.2597888253409591,0.7064289173331829
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,all_ref,4546.0,1036.25,0.22794764628244613,0.46516768946221276
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_long,3153.0,784.25,0.24873136695210912,0.5534856161483743
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_short,1393.0,252.0,0.18090452261306533,0.2082622129955124
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_no_observed_frame,3409.5,611.0,0.17924438511332766,0.3595492646010152
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_same_frame,1136.5,425.25,0.37504699681162523,0.8293918961728262
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,all_ref,4546.0,1249.5,0.27485701715794103,0.6363243106453862
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_long,3153.0,931.5,0.2954329210275928,0.6983008221522009
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_short,1393.0,318.0,0.22828427853553482,0.42548512827506313
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_no_observed_frame,2273.0,426.5,0.18814164671467565,0.4774386236901065
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_same_frame,2273.0,823.0,0.36293312123668187,0.8079481107677924
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,all_ref,4546.0,1214.0,0.26704795424549055,0.6530901618513162
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_long,3153.0,925.0,0.29337139232477005,0.7151025320794011
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_short,1393.0,289.0,0.2074659009332376,0.49482293766944263
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,obs_same_frame,4546.0,1214.0,0.26704795424549055,0.6530901618513162
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,all_ref,4546.0,1214.0,0.26704795424549055,0.6530901618513162
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_long,3153.0,925.0,0.29337139232477005,0.7151025320794011
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_short,1393.0,289.0,0.2074659009332376,0.49482293766944263
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,obs_same_frame,4546.0,1214.0,0.26704795424549055,0.6530901618513162
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.00,01.00,Hausser(UCL),6x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,7635.0,2325.75,0.30461689587426327,0.3624242481343367
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,5401.0,1812.75,0.335632290316608,0.44578307949009066
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,2234.0,513.0,0.229632945389436,0.11917279659825689
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,5726.25,976.25,0.17054015157153687,0.22354134873336526
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,1908.75,1349.5,0.7072130188489791,0.8679634430369477
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,7635.0,3479.0,0.45566470203012444,0.7008440395753821
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,5401.0,2643.0,0.48935382336604333,0.7437217750764482
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,2234.0,836.0,0.37421665174574753,0.5153721184115573
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,3817.5,977.0,0.25600246340122956,0.4036834740441386
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,3817.5,2502.0,0.6551833255010229,0.9863459834335294
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,7635.0,4621.0,0.6052390307793059,1.1882334774552186
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,5401.0,3335.0,0.6174782447694871,1.1664580117987384
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,2234.0,1286.0,0.5756490599820949,1.2725887817791313
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,7635.0,4621.0,0.6052390307793059,1.1882334774552186
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,7635.0,2290.75,0.30003274394237067,0.35390228883930214
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,5401.0,1793.75,0.33211442325495283,0.4332164110045905
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,2234.0,497.0,0.2224709042076992,0.1129610949576463
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,5726.25,975.25,0.1703792533864459,0.21826171840630906
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,1908.75,1315.5,0.6894766618623946,0.8266205255873794
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,7635.0,2496.0,0.3269155206286837,0.4913291054333291
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,5401.0,1933.0,0.3578966857989261,0.5543687406991813
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,2234.0,563.0,0.25201432408236346,0.28428745868869354
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,3817.5,638.0,0.1670538075602715,0.2822646980912926
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,3817.5,1858.0,0.4864823638434552,0.6763788128465623
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,7635.0,2324.0,0.30438768827766866,0.4796897910931198
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,5401.0,1851.0,0.342714312164414,0.545530552815406
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,2234.0,473.0,0.211727842435094,0.2772710492722972
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,7635.0,2324.0,0.30438768827766866,0.4796897910931198
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,all_ref,7635.0,2325.75,0.30461689587426327,0.3624242481343367
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_long,5401.0,1812.75,0.335632290316608,0.44578307949009066
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_short,2234.0,513.0,0.229632945389436,0.11917279659825689
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_no_observed_frame,5726.25,976.25,0.17054015157153687,0.22354134873336526
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_same_frame,1908.75,1349.5,0.7072130188489791,0.8679634430369477
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,all_ref,7635.0,3479.0,0.45566470203012444,0.7008440395753821
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_long,5401.0,2643.0,0.48935382336604333,0.7437217750764482
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_short,2234.0,836.0,0.37421665174574753,0.5153721184115573
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_no_observed_frame,3817.5,977.0,0.25600246340122956,0.4036834740441386
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_same_frame,3817.5,2502.0,0.6551833255010229,0.9863459834335294
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,all_ref,7635.0,4621.0,0.6052390307793059,1.1882334774552186
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_long,5401.0,3335.0,0.6174782447694871,1.1664580117987384
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_short,2234.0,1286.0,0.5756490599820949,1.2725887817791313
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,linear,obs_same_frame,7635.0,4621.0,0.6052390307793059,1.1882334774552186
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,all_ref,7635.0,4621.0,0.6052390307793059,1.1882334774552186
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_long,5401.0,3335.0,0.6174782447694871,1.1664580117987384
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_short,2234.0,1286.0,0.5756490599820949,1.2725887817791313
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,obs_same_frame,7635.0,4621.0,0.6052390307793059,1.1882334774552186
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),1x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,7635.0,1842.75,0.24135559921414537,0.47017902649157295
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,5401.0,1410.5,0.26115534160340675,0.5464366597316787
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,2234.0,432.25,0.19348701880035812,0.22440427158999168
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,5726.25,1062.75,0.1856139915421292,0.34439038166983776
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,1908.75,780.0,0.40851244288149524,0.9275325379898498
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,7635.0,2861.5,0.3747871643745907,0.9334130723830939
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,5401.0,2108.0,0.3902980929457508,0.9629736349743607
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,2234.0,753.5,0.33728737690241717,0.8124847191391955
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,3817.5,1015.0,0.26587532866177904,0.68357594749757
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,3817.5,1846.5,0.48347129597866023,1.240492436288188
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,7635.0,3254.0,0.4261951538965291,1.7081202996503457
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,5401.0,2350.0,0.43510461025735975,1.6202174703055745
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,2234.0,904.0,0.40465532676812893,1.9324864778049067
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,7635.0,3254.0,0.4261951538965291,1.7081202996503457
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,7635.0,1848.0,0.24204322200392928,0.449472070872997
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,5401.0,1418.75,0.26268283651175706,0.5288888233072603
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,2234.0,429.25,0.19214413607878245,0.20908066760043026
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,5726.25,1060.25,0.18517284493735026,0.33038937250961387
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,1908.75,787.75,0.412541221814181,0.8872554942946929
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,7635.0,2238.0,0.2931237721021611,0.6384413604004944
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,5401.0,1673.0,0.30975745232364377,0.6907523203424278
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,2234.0,565.0,0.2529095792300806,0.4754271500056151
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,3817.5,751.5,0.19688289382216106,0.4544056473814474
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,3817.5,1486.5,0.38922765958206496,0.8349688717648351
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,7635.0,2152.0,0.2818598559266536,0.6526529209678292
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,5401.0,1631.0,0.3019811146084059,0.6989149992991435
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,2234.0,521.0,0.2332139659803044,0.4858695322821603
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,7635.0,2152.0,0.2818598559266536,0.6526529209678292
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,all_ref,7635.0,1859.0,0.24348395546823837,0.4128190675229978
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_long,5401.0,1439.5,0.26652471764488056,0.4905143923243182
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_short,2234.0,419.5,0.18777976723366158,0.1797269445538633
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_no_observed_frame,5726.25,1070.75,0.18700975292473737,0.3052383712483067
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_same_frame,1908.75,788.25,0.4129351431186953,0.8090984163358489
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-A,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,all_ref,7635.0,2277.0,0.29823182711198426,0.5863809233857782
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_long,5401.0,1714.5,0.3174412145898908,0.6399329027097316
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_short,2234.0,562.5,0.2517905102954342,0.4221119256885828
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_no_observed_frame,3817.5,771.0,0.20196391634927727,0.41988441522673103
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_same_frame,3817.5,1506.0,0.39435602615945886,0.7682775968062353
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,all_ref,7635.0,2175.0,0.28487229862475444,0.6057885291850443
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_long,5401.0,1650.0,0.3054989816700611,0.64956576782805
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_short,2234.0,525.0,0.2350044762757386,0.4560976950600714
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,linear,obs_same_frame,7635.0,2175.0,0.28487229862475444,0.6057885291850443
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,all_ref,7635.0,2175.0,0.28487229862475444,0.6057885291850443
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_long,5401.0,1650.0,0.3054989816700611,0.64956576782805
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_short,2234.0,525.0,0.2350044762757386,0.4560976950600714
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,obs_same_frame,7635.0,2175.0,0.28487229862475444,0.6057885291850443
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.01.01,01.01,Hausser(UCL),6x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,8319.0,2929.5,0.35214569058781103,0.3169348775370108
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,5727.0,2216.5,0.38702636633490484,0.39547907341293304
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,2592.0,713.0,0.27507716049382713,0.1385613172155632
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,6239.25,1094.5,0.17544248816238595,0.19359426861122533
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,2079.75,1835.0,0.8820845442010635,0.906966744971372
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,8319.0,3686.5,0.44314220459189807,0.7113429571990357
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,5727.0,2693.5,0.47031604679587913,0.7478668840002112
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,2592.0,993.0,0.38310185185185186,0.5287508305043476
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,4159.5,955.5,0.22968079184386483,0.3695756190499656
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,4159.5,2731.0,0.6565768580011873,0.9783335451452411
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,8319.0,3406.0,0.4094242096405818,1.0899956024626207
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,5727.0,2460.0,0.429544264012572,1.0786090482962025
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,2592.0,946.0,0.36496913580246915,1.117815615993581
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,8319.0,3406.0,0.4094242096405818,1.0899956024626207
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,8319.0,2951.75,0.3548202909003486,0.30641111233712565
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,5727.0,2243.0,0.39165357080495894,0.38418109797394484
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,2592.0,708.75,0.2734375,0.13373695871848523
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,6239.25,1132.75,0.18156689698950884,0.18622876828015356
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,2079.75,1819.0,0.8745836539161946,0.8629264102788103
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,8319.0,2993.5,0.35983892294746966,0.4837883638491639
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,5727.0,2239.5,0.39104243059193294,0.5343567720891832
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,2592.0,754.0,0.2908950617283951,0.33025116368038043
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,4159.5,801.5,0.19265005026194595,0.25659545719442434
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,4159.5,2192.0,0.5268969332409215,0.6659719893491155
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,8319.0,2506.0,0.30123812958288254,0.4655125496515905
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,5727.0,2022.0,0.3530644316396019,0.5252863514817637
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,2592.0,484.0,0.1867283950617284,0.34236397820332665
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,8319.0,2506.0,0.30123812958288254,0.4655125496515905
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-A,0.0,0.0,linear,all_ref,8319.0,2929.5,0.35214569058781103,0.3169348775370108
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_long,5727.0,2216.5,0.38702636633490484,0.39547907341293304
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_short,2592.0,713.0,0.27507716049382713,0.1385613172155632
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_no_observed_frame,6239.25,1094.5,0.17544248816238595,0.19359426861122533
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_same_frame,2079.75,1835.0,0.8820845442010635,0.906966744971372
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-B,0.0,0.0,linear,all_ref,8319.0,3686.5,0.44314220459189807,0.7113429571990357
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_long,5727.0,2693.5,0.47031604679587913,0.7478668840002112
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_short,2592.0,993.0,0.38310185185185186,0.5287508305043476
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_no_observed_frame,4159.5,955.5,0.22968079184386483,0.3695756190499656
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_same_frame,4159.5,2731.0,0.6565768580011873,0.9783335451452411
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,linear,all_ref,8319.0,3406.0,0.4094242096405818,1.0899956024626207
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_long,5727.0,2460.0,0.429544264012572,1.0786090482962025
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_short,2592.0,946.0,0.36496913580246915,1.117815615993581
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,linear,obs_same_frame,8319.0,3406.0,0.4094242096405818,1.0899956024626207
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,all_ref,8319.0,3406.0,0.4094242096405818,1.0899956024626207
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_long,5727.0,2460.0,0.429544264012572,1.0786090482962025
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_short,2592.0,946.0,0.36496913580246915,1.117815615993581
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,obs_same_frame,8319.0,3406.0,0.4094242096405818,1.0899956024626207
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),1x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,8319.0,1127.75,0.13556316865007814,0.4634998344849489
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,5727.0,876.75,0.1530906233630173,0.5353725810705128
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,2592.0,251.0,0.09683641975308642,0.28323629530516703
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,6239.25,556.75,0.08924276958497047,0.32086408740761335
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,2079.75,571.0,0.2746001571867584,0.9830919798684338
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,8319.0,1475.0,0.17730496453900707,0.9509671528195629
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,5727.0,1111.5,0.19408067050811945,0.9872448486575389
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,2592.0,363.5,0.1402391975308642,0.8211224761668898
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,4159.5,492.5,0.11835864543044053,0.6902445269703867
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,4159.5,982.5,0.23620429530092715,1.2499029309805634
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,8319.0,1267.0,0.1523019593701166,1.6604867796202998
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,5727.0,967.0,0.16884931028461672,1.6214893423065182
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,2592.0,300.0,0.11574074074074074,1.791855023042733
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,8319.0,1267.0,0.1523019593701166,1.6604867796202998
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,8319.0,1202.75,0.14457867532155305,0.43991592960741766
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,5727.0,939.25,0.16400384145276758,0.5132460306061026
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,2592.0,263.5,0.10165895061728394,0.266789715457041
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,6239.25,600.25,0.09620998512015157,0.30843187302150743
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,2079.75,602.5,0.2896579351530239,0.9435368931732231
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,8319.0,1220.5,0.14671234523380214,0.6426167800598441
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,5727.0,949.0,0.16570630347476864,0.6954066256305631
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,2592.0,271.5,0.10474537037037038,0.5076121933436897
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,4159.5,409.0,0.09829881088155233,0.443817588549992
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,4159.5,811.5,0.19510181584647301,0.8361050899987741
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,8319.0,1051.0,0.1263373001562688,0.6541930719805564
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,5727.0,864.0,0.15086432687270823,0.7000100052516633
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,2592.0,187.0,0.07214506172839506,0.5435434988695123
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,8319.0,1051.0,0.1263373001562688,0.6541930719805564
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-A,2.0,0.15,linear,all_ref,8319.0,1282.25,0.1541351123933165,0.4022849026764746
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_long,5727.0,1011.75,0.17666317443687796,0.4719071228370032
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_short,2592.0,270.5,0.10435956790123457,0.2438245251531214
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_no_observed_frame,6239.25,659.25,0.1056682642057139,0.28720398593301544
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_same_frame,2079.75,623.0,0.2997633896413788,0.8510998627286838
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-A,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-B,2.0,0.15,linear,all_ref,8319.0,1302.0,0.1565091958168049,0.5854841783221962
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_long,5727.0,1021.5,0.17836563645887898,0.6384013775469481
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_short,2592.0,280.5,0.10821759259259259,0.45099630432101057
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_no_observed_frame,4159.5,453.0,0.10887564113606449,0.4076099723094962
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_same_frame,4159.5,849.0,0.2040934149625102,0.7557648883691599
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,linear,all_ref,8319.0,1124.0,0.13511239331650438,0.6033904662704337
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_long,5727.0,926.0,0.16169023921774053,0.6517861054698187
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_short,2592.0,198.0,0.0763888888888889,0.4878109223832371
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,linear,obs_same_frame,8319.0,1124.0,0.13511239331650438,0.6033904662704337
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,all_ref,8319.0,1124.0,0.13511239331650438,0.6033904662704337
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_long,5727.0,926.0,0.16169023921774053,0.6517861054698187
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_short,2592.0,198.0,0.0763888888888889,0.4878109223832371
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,obs_same_frame,8319.0,1124.0,0.13511239331650438,0.6033904662704337
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.03.00,03.00,Losonczy(Columbia),6x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,3387.0,1673.25,0.49402125775022143,0.5910265432607988
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,2255.0,1273.25,0.5646341463414635,0.6584336349718078
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1132.0,400.0,0.35335689045936397,0.3491974138597243
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,2540.25,941.5,0.37062924301809813,0.48793261127956655
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,846.75,731.75,0.8637315158836889,0.9423698939168826
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,3387.0,2065.0,0.609684086211987,0.818555994184592
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,2255.0,1502.0,0.6660753880266075,0.8458436201654878
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1132.0,563.0,0.49734982332155475,0.7038849107626868
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,1693.5,730.5,0.43141890713204145,0.6339136447487035
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,1693.5,1334.5,0.7882041504141344,0.9647074168750374
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,3387.0,2180.0,0.6436374372601122,1.0163552822026056
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,2255.0,1525.0,0.6762749445676275,1.0048424417790307
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1132.0,655.0,0.5786219081272085,1.0550572709362471
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,3387.0,2180.0,0.6436374372601122,1.0163552822026056
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,3387.0,1667.25,0.4922497785651019,0.5710978442463166
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,2255.0,1271.5,0.5638580931263858,0.6380465289617774
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1132.0,395.75,0.3496024734982332,0.3375095403441542
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,2540.25,947.5,0.3730378739570589,0.47641412423984675
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,846.75,719.75,0.8495528056530725,0.8936885922507765
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,3387.0,1854.5,0.5475346914673753,0.6841031538277887
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,2255.0,1404.0,0.6226164079822616,0.7311610100791783
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1132.0,450.5,0.39796819787985865,0.5271945555609188
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,1693.5,668.5,0.394728422800762,0.5479488341918505
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,1693.5,1186.0,0.70049943828457,0.7933052063982544
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,3387.0,1781.0,0.5258340714496604,0.6538017249845671
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,2255.0,1387.0,0.6150776053215078,0.7038307611830463
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1132.0,394.0,0.3480565371024735,0.5047254325878803
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,3387.0,1781.0,0.5258340714496604,0.6538017249845671
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-A,0.0,0.0,linear,all_ref,3387.0,1673.25,0.49402125775022143,0.5910265432607988
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_long,2255.0,1273.25,0.5646341463414635,0.6584336349718078
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-A,0.0,0.0,linear,duration_short,1132.0,400.0,0.35335689045936397,0.3491974138597243
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_no_observed_frame,2540.25,941.5,0.37062924301809813,0.48793261127956655
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-A,0.0,0.0,linear,obs_same_frame,846.75,731.75,0.8637315158836889,0.9423698939168826
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-B,0.0,0.0,linear,all_ref,3387.0,2065.0,0.609684086211987,0.818555994184592
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_long,2255.0,1502.0,0.6660753880266075,0.8458436201654878
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-B,0.0,0.0,linear,duration_short,1132.0,563.0,0.49734982332155475,0.7038849107626868
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_no_observed_frame,1693.5,730.5,0.43141890713204145,0.6339136447487035
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-B,0.0,0.0,linear,obs_same_frame,1693.5,1334.5,0.7882041504141344,0.9647074168750374
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,linear,all_ref,3387.0,2180.0,0.6436374372601122,1.0163552822026056
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_long,2255.0,1525.0,0.6762749445676275,1.0048424417790307
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,linear,duration_short,1132.0,655.0,0.5786219081272085,1.0550572709362471
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,linear,obs_same_frame,3387.0,2180.0,0.6436374372601122,1.0163552822026056
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,all_ref,3387.0,2180.0,0.6436374372601122,1.0163552822026056
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_long,2255.0,1525.0,0.6762749445676275,1.0048424417790307
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,duration_short,1132.0,655.0,0.5786219081272085,1.0550572709362471
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier3_dev_joint,P-C,0.0,0.0,pchip,obs_same_frame,3387.0,2180.0,0.6436374372601122,1.0163552822026056
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier4_dev_per_snr_upper,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier4_dev_per_snr_upper,P-B,0.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,tier4_dev_per_snr_upper,P-C,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),1x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-A,0.0,0.0,linear,all_ref,3387.0,1094.0,0.3229997047534692,0.6406444821331205
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_long,2255.0,841.75,0.37328159645232817,0.7089205908108285
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-A,0.0,0.0,linear,duration_short,1132.0,252.25,0.2228356890459364,0.44155723025496585
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_no_observed_frame,2540.25,668.25,0.2630203273142191,0.5492059915413581
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-A,0.0,0.0,linear,obs_same_frame,846.75,425.75,0.5027333881498943,0.9682624300811427
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-A,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-B,0.0,0.0,linear,all_ref,3387.0,1324.0,0.3909064068497195,0.9291841598998608
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_long,2255.0,975.5,0.43259423503325944,0.9410474721633091
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-B,0.0,0.0,linear,duration_short,1132.0,348.5,0.30786219081272087,0.8738829887361959
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_no_observed_frame,1693.5,506.0,0.2985201763995785,0.7907214063667843
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-B,0.0,0.0,linear,obs_same_frame,1693.5,818.0,0.48324116780986803,1.0742351778661514
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-B,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-C,0.0,0.0,linear,all_ref,3387.0,1371.0,0.40478299379982285,1.2775968394334685
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_long,2255.0,995.0,0.44124168514412415,1.2350680266231455
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-C,0.0,0.0,linear,duration_short,1132.0,376.0,0.3321554770318021,1.4613995848366672
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-C,0.0,0.0,linear,obs_same_frame,3387.0,1371.0,0.40478299379982285,1.2775968394334685
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier1_nosmooth,P-C,0.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,all_ref,3387.0,1134.25,0.33488337762031295,0.6178167162204191
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_long,2255.0,874.75,0.3879157427937916,0.6841764293227994
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,duration_short,1132.0,259.5,0.22924028268551236,0.4170047069760703
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_no_observed_frame,2540.25,696.75,0.27423730330979457,0.5293632111495004
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-A,0.8,0.15,linear,obs_same_frame,846.75,437.5,0.5162863872921569,0.9208914831657675
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,all_ref,3387.0,1267.5,0.3742249778565102,0.7614244462871157
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_long,2255.0,960.0,0.42572062084257206,0.7960371667384091
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,duration_short,1132.0,307.5,0.27164310954063603,0.6350421445439811
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_no_observed_frame,1693.5,477.0,0.28150141998869593,0.6551453162850887
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-B,0.8,0.15,linear,obs_same_frame,1693.5,790.5,0.466927695710727,0.8722950016175451
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,all_ref,3387.0,1187.0,0.35045763212282255,0.7578606503098468
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_long,2255.0,901.0,0.39955654101995564,0.784324004031359
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,duration_short,1132.0,286.0,0.25265017667844525,0.6632050336785558
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,linear,obs_same_frame,3387.0,1187.0,0.35045763212282255,0.7578606503098468
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_0.8px_0.15s,P-C,0.8,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_1.4px_0.3s,P-A,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_1.4px_0.3s,P-B,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier2_fixed_1.4px_0.3s,P-C,1.4,0.3,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-A,2.0,0.15,linear,all_ref,3387.0,1148.5,0.33909064068497197,0.5446167178598245
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_long,2255.0,888.25,0.39390243902439026,0.6001468690646741
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-A,2.0,0.15,linear,duration_short,1132.0,260.25,0.22990282685512367,0.3524570776561391
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_no_observed_frame,2540.25,716.0,0.2818532763942069,0.4723551850115016
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-A,2.0,0.15,linear,obs_same_frame,846.75,432.5,0.510243645397598,0.7854791007887252
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-A,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-B,2.0,0.15,linear,all_ref,3387.0,1260.5,0.3721582521405373,0.6626748701584719
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_long,2255.0,960.5,0.4259423503325942,0.6990048041118382
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-B,2.0,0.15,linear,duration_short,1132.0,300.0,0.26501766784452296,0.5470716030966086
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_no_observed_frame,1693.5,486.5,0.2869769243114625,0.5792085933331756
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-B,2.0,0.15,linear,obs_same_frame,1693.5,774.0,0.45714250825128566,0.7487013296944702
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,linear,all_ref,3387.0,1189.0,0.3510481251845291,0.6669947459463559
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_long,2255.0,910.0,0.4035476718403548,0.6908139536774963
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,linear,duration_short,1132.0,279.0,0.24646643109540636,0.575712451738897
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,linear,obs_same_frame,3387.0,1189.0,0.3510481251845291,0.6669947459463559
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,all_ref,3387.0,1189.0,0.3510481251845291,0.6669947459463559
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_long,2255.0,910.0,0.4035476718403548,0.6908139536774963
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,duration_short,1132.0,279.0,0.24646643109540636,0.575712451738897
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier3_dev_joint,P-C,2.0,0.15,pchip,obs_same_frame,3387.0,1189.0,0.3510481251845291,0.6669947459463559
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier4_dev_per_snr_upper,P-A,2.0,0.0,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier4_dev_per_snr_upper,P-B,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,tier4_dev_per_snr_upper,P-C,2.0,0.15,pchip,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,sensitivity,P-C-static,0.8,0.15,linear,all_ref,0.0,0.0,nan,nan
+test,neurofinder.04.00,04.00,Harvey(Harvard),6x,sensitivity,P-C-static,1.4,0.3,linear,all_ref,0.0,0.0,nan,nan
