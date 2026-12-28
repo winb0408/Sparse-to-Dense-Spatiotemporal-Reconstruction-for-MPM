@@ -43,6 +43,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint as _grad_checkpoint
 
+from spur_mpm.v2.models.blocks import MaskNormalizedBaselineAnchor
 from spur_mpm.v2.models.pretrained_backbones import (
     DEFAULT_DINO_MODEL,
     DEFAULT_SRDTRANS_CKPT,
@@ -54,9 +55,12 @@ from spur_mpm.v2.physics.pg_dc import PoissonGaussianDC, pg_soft_dc
 
 __all__ = [
     "StrictLOOBaselineAnchor",
+    "StrictLOOAnchor",
     "AnatomyDinoGatedMix",
     "R5PretrainedControlNet",
     "R5PretrainedFullNet",
+    "R6PretrainedControlNet",
+    "R6PretrainedFullNet",
 ]
 
 DCMode = Literal["none", "hard", "pg_soft", "soft"]
@@ -67,17 +71,21 @@ DCMode = Literal["none", "hard", "pg_soft", "soft"]
 # ---------------------------------------------------------------------------
 
 
-class StrictLOOBaselineAnchor(nn.Module):
+class StrictLOOAnchor(nn.Module):
     """Strict Leave-One-Out spike-resistant slow baseline ``B_t(y, x)``.
 
-    Every temporal aggregation uses a Gaussian kernel whose centre tap (offset
-    0) is strictly zero, with zero padding at clip boundaries (never replicate,
-    which would copy frame 0 onto nonzero lags and leak the target frame).
-    The spike-robust second pass estimates per-frame transient excess from a
-    same-frame spatial neighbour reference (no temporal mixing), so perturbing
-    any observed value of target frame ``t`` leaves ``B_t`` exactly unchanged
-    (to floating-point precision, ``< 1e-6``) wherever the LOO coverage is
-    positive.
+    Versioned via ``anchor_version``:
+
+    * ``"v1_r5"`` (default, historical R5): every temporal aggregation uses a
+      Gaussian kernel whose centre tap (offset 0) is strictly zero, with zero
+      padding at clip boundaries.  The spike-robust second pass estimates
+      per-frame transient excess from a same-frame spatial neighbour reference
+      so perturbing the target frame leaves ``B_t`` unchanged.
+    * ``"v2_r6_temporal_loo"`` (R6 Q2): deterministic ``torch.no_grad``
+      noise-adaptive temporal-LOO estimator with single-photon dead zone,
+      support count and zero-leak spatial Y interpolation fallback for
+      ``static`` skipped rows (delegates to
+      ``MaskNormalizedBaselineAnchor(anchor_version="v2_r6_temporal_loo")``).
 
     Returns
     -------
@@ -91,10 +99,16 @@ class StrictLOOBaselineAnchor(nn.Module):
         window_radius: int = 18,
         spike_scale_init: float = 0.25,
         eps: float = 1e-5,
+        anchor_version: str = "v1_r5",
+        k_sigma: float = 2.0,
+        k_quantum: float = 1.1,
+        tau_floor: float = 0.05,
+        anchor_passes: int = 1,
     ) -> None:
         super().__init__()
         self.window_radius = max(1, int(window_radius))
         self.eps = float(eps)
+        self.anchor_version = str(anchor_version)
         r = self.window_radius
         t = torch.arange(-r, r + 1, dtype=torch.float32)
         sigma = max(1.0, r / 2.0)
@@ -104,6 +118,27 @@ class StrictLOOBaselineAnchor(nn.Module):
         w = w / w.sum()
         self.register_buffer("loo_kernel", w.view(1, 1, 2 * r + 1, 1, 1))
         self.log_spike_scale = nn.Parameter(torch.tensor(math.log(max(spike_scale_init, 1e-3))))
+        # Reuse the shared versioned implementation for the deterministic v2
+        # estimator so T1R/T2R and the generic anchor agree bit-for-bit.
+        # Stored via object.__setattr__ so it is NOT registered as a submodule
+        # (keeps the parameter/state_dict surface identical to v1_r5).
+        v2_impl: MaskNormalizedBaselineAnchor | None = None
+        if self.anchor_version == "v2_r6_temporal_loo":
+            v2_impl = MaskNormalizedBaselineAnchor(
+                window_radius=r,
+                spike_scale_init=spike_scale_init,
+                exclude_center=True,
+                anchor_version="v2_r6_temporal_loo",
+                k_sigma=k_sigma,
+                k_quantum=k_quantum,
+                tau_floor=tau_floor,
+                anchor_passes=anchor_passes,
+            )
+        elif self.anchor_version != "v1_r5":
+            raise ValueError(
+                f"Unsupported anchor_version {anchor_version!r}; expected 'v1_r5' or 'v2_r6_temporal_loo'"
+            )
+        object.__setattr__(self, "_v2_impl", v2_impl)
 
     def _loo_conv(self, x: torch.Tensor) -> torch.Tensor:
         """Zero-padded temporal convolution with strictly centre-free kernel."""
@@ -125,8 +160,25 @@ class StrictLOOBaselineAnchor(nn.Module):
         self,
         y_obs: torch.Tensor,
         mask: torch.Tensor,
-        i0_fallback: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        i0_fallback: torch.Tensor | None,
+        *,
+        alpha_map: torch.Tensor | float | None = None,
+        read_var_map: torch.Tensor | float | None = None,
+        dark_offset_map: torch.Tensor | float | None = None,
+        return_metrics: bool = False,
+    ):
+        if self._v2_impl is not None:
+            return self._v2_impl(
+                y_obs,
+                mask,
+                i0_fallback,
+                alpha_map=alpha_map,
+                read_var_map=read_var_map,
+                dark_offset_map=dark_offset_map,
+                return_metrics=return_metrics,
+            )
+        if return_metrics:
+            raise ValueError("return_metrics is only supported for anchor_version='v2_r6_temporal_loo'")
         m = mask.to(dtype=y_obs.dtype)
         y = y_obs * m  # defensive: unobserved values are strictly zero
 
@@ -161,6 +213,10 @@ class StrictLOOBaselineAnchor(nn.Module):
         baseline = valid2 * b_robust + (1.0 - valid2) * b_init
         delta_y = m * (y_obs - baseline)
         return baseline, coverage, delta_y
+
+
+# Backwards-compatible historical name used by R5 code/tests/checkpoints.
+StrictLOOBaselineAnchor = StrictLOOAnchor
 
 
 # ---------------------------------------------------------------------------
@@ -340,19 +396,32 @@ class _R5PretrainedBase(nn.Module):
         pg_learnable: bool = False,
         dc_mode: DCMode = "pg_soft",
         dropout: float = 0.0,
+        anchor_version: str = "v1_r5",
+        anchor_k_sigma: float = 2.0,
+        anchor_k_quantum: float = 1.1,
+        anchor_tau_floor: float = 0.05,
+        anchor_passes: int = 1,
     ) -> None:
         super().__init__()
         self.dino_dim = int(dino_dim)
         self.bypass_channels = int(bypass_channels)
         self.head_channels = int(head_channels)
         self.baseline_window_radius = int(baseline_window_radius)
+        self.anchor_version = str(anchor_version)
         self.base_channels = 10  # shared base stacks have identical channel layout
         self.in_stack_channels = self.base_channels + self.dino_dim
 
         # Frozen DINOv3 encoder (trainable 1x1 projection only)
         self.dino = FrozenDINOv3Encoder(model_name=dino_model, proj_dim=self.dino_dim, pretrained=True)
-        # Self-contained strict-LOO baseline anchor
-        self.anchor = StrictLOOBaselineAnchor(window_radius=self.baseline_window_radius)
+        # Self-contained strict-LOO baseline anchor (versioned; default v1_r5)
+        self.anchor = StrictLOOAnchor(
+            window_radius=self.baseline_window_radius,
+            anchor_version=self.anchor_version,
+            k_sigma=anchor_k_sigma,
+            k_quantum=anchor_k_quantum,
+            tau_floor=anchor_tau_floor,
+            anchor_passes=anchor_passes,
+        )
 
         # Pretrained SRDTrans spatio-temporal backbone
         self.srdtrans = build_srdtrans(img_time=int(srdtrans_img_time), grad_checkpoint=bool(srdtrans_grad_checkpoint))
@@ -466,6 +535,50 @@ class _R5PretrainedBase(nn.Module):
         b_ref_out = b_ref.unsqueeze(2).detach()  # (B,1,1,H,W)
         return feat2d, b_ref_out
 
+    def _run_anchor(
+        self,
+        y_obs: torch.Tensor,
+        mask: torch.Tensor,
+        i0: torch.Tensor,
+        *,
+        alpha_override: float | torch.Tensor | None,
+        read_var_override: float | torch.Tensor | None,
+        dark_offset_norm: float | torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
+        """Run the versioned baseline anchor and normalise diagnostic keys.
+
+        For ``v2_r6_temporal_loo`` the blind-estimated noise maps already
+        supplied to the model (``alpha_override``, ``read_var_override``,
+        ``dark_offset_norm``) are forwarded to the noise-adaptive estimator;
+        none of them reads the target frame beyond what the existing PG-DC path
+        already uses.  Returns ``(b_t, c_t, delta_y, extra)`` where ``extra``
+        always contains ``anchor_support_count`` and ``anchor_fallback_mask``.
+        """
+        if self.anchor_version == "v2_r6_temporal_loo":
+            alpha_plane = _plane(alpha_override, y_obs, self.pg_alpha).clamp_min(1e-3)
+            read_var_plane = _plane(read_var_override, y_obs, self.pg_read_var).clamp_min(1e-6)
+            doff_plane = _plane(dark_offset_norm, y_obs, 0.0)
+            b_t, c_t, delta_y, metrics = self.anchor(
+                y_obs,
+                mask,
+                i0,
+                alpha_map=alpha_plane,
+                read_var_map=read_var_plane,
+                dark_offset_map=doff_plane,
+                return_metrics=True,
+            )
+            extra = {
+                "anchor_support_count": metrics["support_count"].to(dtype=y_obs.dtype),
+                "anchor_fallback_mask": metrics["fallback_mask"],
+            }
+            return b_t, c_t, delta_y, extra
+        b_t, c_t, delta_y = self.anchor(y_obs, mask, i0)
+        extra = {
+            "anchor_support_count": torch.zeros_like(b_t),
+            "anchor_fallback_mask": (c_t <= 1e-3),
+        }
+        return b_t, c_t, delta_y, extra
+
     def _run_backbone(
         self,
         base_stack: torch.Tensor,
@@ -510,6 +623,11 @@ class R5PretrainedControlNet(_R5PretrainedBase):
         pg_learnable: bool = False,
         dc_mode: DCMode = "none",
         dropout: float = 0.0,
+        anchor_version: str = "v1_r5",
+        anchor_k_sigma: float = 2.0,
+        anchor_k_quantum: float = 1.1,
+        anchor_tau_floor: float = 0.05,
+        anchor_passes: int = 1,
     ) -> None:
         super().__init__(
             srdtrans_ckpt=srdtrans_ckpt,
@@ -525,6 +643,11 @@ class R5PretrainedControlNet(_R5PretrainedBase):
             pg_learnable=pg_learnable,
             dc_mode=dc_mode,
             dropout=dropout,
+            anchor_version=anchor_version,
+            anchor_k_sigma=anchor_k_sigma,
+            anchor_k_quantum=anchor_k_quantum,
+            anchor_tau_floor=anchor_tau_floor,
+            anchor_passes=anchor_passes,
         )
 
     def forward(
@@ -543,7 +666,14 @@ class R5PretrainedControlNet(_R5PretrainedBase):
         if y_obs.ndim != 5:
             raise ValueError(f"Expected 5D tensor (B,1,T,Y,X), got {tuple(y_obs.shape)}")
         m = mask.to(dtype=y_obs.dtype)
-        b_t, c_t, delta_y = self.anchor(y_obs, m, i0)
+        b_t, c_t, delta_y, anchor_extra = self._run_anchor(
+            y_obs,
+            m,
+            i0,
+            alpha_override=alpha_override,
+            read_var_override=read_var_override,
+            dark_offset_norm=dark_offset_norm,
+        )
         hit_cov = m.mean(dim=2, keepdim=True)  # (B,1,1,H,W) clip-level hit density
         noise = self._noise_planes(y_obs, alpha_override, read_var_override, dark_offset_norm)
         base_stack = self._build_base_stack(
@@ -589,6 +719,7 @@ class R5PretrainedControlNet(_R5PretrainedBase):
             "w_obs": w_obs,
             "dc_weight": w_obs,
             "B_ref": b_ref_out,
+            **anchor_extra,
         }
 
 
@@ -618,6 +749,11 @@ class R5PretrainedFullNet(_R5PretrainedBase):
         dropout: float = 0.0,
         anatomy_gate: bool = True,
         anatomy_anat_dim: int = 8,
+        anchor_version: str = "v1_r5",
+        anchor_k_sigma: float = 2.0,
+        anchor_k_quantum: float = 1.1,
+        anchor_tau_floor: float = 0.05,
+        anchor_passes: int = 1,
     ) -> None:
         super().__init__(
             srdtrans_ckpt=srdtrans_ckpt,
@@ -633,6 +769,11 @@ class R5PretrainedFullNet(_R5PretrainedBase):
             pg_learnable=pg_learnable,
             dc_mode=dc_mode,
             dropout=dropout,
+            anchor_version=anchor_version,
+            anchor_k_sigma=anchor_k_sigma,
+            anchor_k_quantum=anchor_k_quantum,
+            anchor_tau_floor=anchor_tau_floor,
+            anchor_passes=anchor_passes,
         )
         self.anatomy_gate = bool(anatomy_gate)
         self.mix = AnatomyDinoGatedMix(self.head_channels, self.dino_dim, anat_dim=int(anatomy_anat_dim)) if self.anatomy_gate else nn.Identity()
@@ -653,7 +794,14 @@ class R5PretrainedFullNet(_R5PretrainedBase):
         if y_obs.ndim != 5:
             raise ValueError(f"Expected 5D tensor (B,1,T,Y,X), got {tuple(y_obs.shape)}")
         m = mask.to(dtype=y_obs.dtype)
-        b_t, c_t, delta_y = self.anchor(y_obs, m, i0)
+        b_t, c_t, delta_y, anchor_extra = self._run_anchor(
+            y_obs,
+            m,
+            i0,
+            alpha_override=alpha_override,
+            read_var_override=read_var_override,
+            dark_offset_norm=dark_offset_norm,
+        )
         hit_cov = m.mean(dim=2, keepdim=True)
         noise = self._noise_planes(y_obs, alpha_override, read_var_override, dark_offset_norm)
         base_stack = self._build_base_stack(
@@ -700,4 +848,28 @@ class R5PretrainedFullNet(_R5PretrainedBase):
             "w_obs": w_obs,
             "dc_weight": w_obs,
             "B_ref": b_ref_out,
+            **anchor_extra,
         }
+
+
+# ---------------------------------------------------------------------------
+# R6 paired arms: T1R / T2R with deterministic v2_r6_temporal_loo anchor
+# ---------------------------------------------------------------------------
+
+
+class R6PretrainedControlNet(R5PretrainedControlNet):
+    """R6 T1R control: identical to R5 T1 but with the deterministic
+    ``anchor_version="v2_r6_temporal_loo"`` slow-baseline estimator."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("anchor_version", "v2_r6_temporal_loo")
+        super().__init__(**kwargs)
+
+
+class R6PretrainedFullNet(R5PretrainedFullNet):
+    """R6 T2R full method: identical to R5 T2 but with the deterministic
+    ``anchor_version="v2_r6_temporal_loo"`` slow-baseline estimator."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("anchor_version", "v2_r6_temporal_loo")
+        super().__init__(**kwargs)

@@ -74,6 +74,8 @@ def infer_tiled_axis0(
     precomputed_inputs: dict[str, np.ndarray] | None = None,
     dark_offset_norm: float | torch.Tensor = 0.0,
     return_pre_dc: bool = False,
+    extra_fusion_modes: tuple[str, ...] | list[str] | None = None,
+    fixed_blend_weight: float = 0.5,
 ) -> dict[str, np.ndarray]:
     """Run overlap-tiled inference along Z (structural) or T (functional) on a full 3D array.
 
@@ -86,6 +88,17 @@ def infer_tiled_axis0(
     ``var_prior`` (model prior before PG-DC fusion), so ``M1`` can switch
     ``none / hard / soft`` fusion on the SAME predictions under one definition.
     """
+    fusion_modes: tuple[str, ...] = (
+        tuple(str(m) for m in extra_fusion_modes) if extra_fusion_modes is not None else ()
+    )
+    for _m in fusion_modes:
+        if _m not in ("none", "hard", "fixed", "soft"):
+            raise ValueError(
+                f"Unsupported extra fusion mode {_m!r}; choose from 'none','hard','fixed','soft'"
+            )
+    fusion_w = float(fixed_blend_weight)
+    if not (0.0 <= fusion_w <= 1.0):
+        raise ValueError(f"fixed_blend_weight must be in [0, 1], got {fusion_w}")
     model.eval()
     vol = np.asarray(volume, dtype=np.float32)
     if vol.ndim != 3:
@@ -148,6 +161,13 @@ def infer_tiled_axis0(
     w_acc = np.zeros((d_tot, h, w) if spatial_tiled else (d_tot, 1, 1), dtype=acc_dtype)
     mu_raw_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
     var_prior_acc = np.zeros((d_tot, h, w), dtype=acc_dtype)
+    # R6/M: pre-concatenation 4-way fusion accumulators (one single forward pass
+    # per tile; each fusion mode is blended BEFORE tile concatenation so the
+    # tiled result is identical to whole-movie fusion and cannot suffer the R5
+    # post-concatenation order mismatch, max_diff ~= 2600 ADU on 03.00).
+    fusion_acc: dict[str, np.ndarray] = {
+        m: np.zeros((d_tot, h, w), dtype=acc_dtype) for m in fusion_modes
+    }
     log_aniso = float(np.log(max(dz, 1e-4) / max(dy, 1e-4)))
 
     bw_d = _blend_weights_1d(win)[:, None, None]
@@ -209,6 +229,54 @@ def infer_tiled_axis0(
                     else:
                         mu_raw_acc[sl] += mu_tile * bw_3d
                         var_prior_acc[sl] += var_tile * bw_3d
+                if fusion_modes:
+                    if "mu_raw" in out:
+                        mu_raw_t = out["mu_raw"].float().squeeze(0).squeeze(0)
+                    else:
+                        mu_raw_t = out["mu"].float().squeeze(0).squeeze(0)
+                    if "var_prior" in out:
+                        var_prior_t = out["var_prior"].float().squeeze(0).squeeze(0)
+                    elif "log_var_prior" in out:
+                        var_prior_t = torch.exp(out["log_var_prior"].float().clamp(-12.0, 6.0)).squeeze(0).squeeze(0)
+                    else:
+                        var_prior_t = out["var"].float().squeeze(0).squeeze(0)
+                    m_tile = m_t[0, 0].float()
+                    y_tile = y_t[0, 0].float()
+                    hard_tile = m_tile * y_tile + (1.0 - m_tile) * mu_raw_t
+                    for fmode in fusion_modes:
+                        if fmode == "none":
+                            fused_t = mu_raw_t
+                        elif fmode == "hard":
+                            fused_t = hard_tile
+                        elif fmode == "fixed":
+                            fused_t = m_tile * (fusion_w * y_tile + (1.0 - fusion_w) * mu_raw_t) + (1.0 - m_tile) * mu_raw_t
+                        else:  # "soft" PG-DC soft fusion
+                            from spur_mpm.v2.physics.pg_dc import pg_soft_dc
+
+                            _alpha = alpha_override
+                            _rvar = read_var_override
+                            if _alpha is None:
+                                _pg = getattr(model, "pg_dc", None)
+                                cur_a = getattr(_pg, "current_alpha", None) if _pg is not None else None
+                                cur_r = getattr(_pg, "current_read_var", None) if _pg is not None else None
+                                if cur_a is not None:
+                                    _alpha = float(cur_a.detach().cpu().item()) if torch.is_tensor(cur_a) else float(cur_a)
+                                if cur_r is not None:
+                                    _rvar = float(cur_r.detach().cpu().item()) if torch.is_tensor(cur_r) else float(cur_r)
+                            if _alpha is None:
+                                _alpha = 0.01
+                            if _rvar is None:
+                                _rvar = 1e-4
+                            _don = dark_offset_norm
+                            if torch.is_tensor(_don):
+                                _don = float(_don.detach().cpu().reshape(-1)[0].item())
+                            _eps = float(getattr(getattr(model, "pg_dc", None), "eps", 1e-6))
+                            fused_t, _vp, _w = pg_soft_dc(
+                                mu_raw_t, var_prior_t, y_tile, m_tile,
+                                alpha=float(_alpha), read_var=float(_rvar),
+                                dark_offset_norm=float(_don), eps=_eps, detach_shot_mean=True,
+                            )
+                        fusion_acc[fmode][sl] += fused_t.detach().cpu().numpy() * bw_3d
                 if spatial_tiled:
                     w_acc[sl] += bw_3d
         if not spatial_tiled:
@@ -226,6 +294,10 @@ def infer_tiled_axis0(
     if want_pre:
         result["mu_raw"] = (mu_raw_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
         result["var_prior"] = (var_prior_acc / np.maximum(w_acc, 1e-8)).astype(np.float32)
+    if fusion_modes:
+        result["fusion_volumes"] = {
+            m: (fusion_acc[m] / np.maximum(w_acc, 1e-8)).astype(np.float32) for m in fusion_modes
+        }
     return result
 
 

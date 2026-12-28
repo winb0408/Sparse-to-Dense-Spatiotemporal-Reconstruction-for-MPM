@@ -10,7 +10,12 @@ from spur_mpm.v2.models.ad_recon_func import ADReconFunc
 from spur_mpm.v2.models.ad_recon_struct import ADReconStruct
 from spur_mpm.v2.models.baselines import IRISStaticBaseline, UNet3DBaseline
 from spur_mpm.v2.models.pretrained_backbones import DEFAULT_DINO_MODEL, DEFAULT_SRDTRANS_CKPT
-from spur_mpm.v2.models.r5_func_pretrained import R5PretrainedControlNet, R5PretrainedFullNet
+from spur_mpm.v2.models.r5_func_pretrained import (
+    R5PretrainedControlNet,
+    R5PretrainedFullNet,
+    R6PretrainedControlNet,
+    R6PretrainedFullNet,
+)
 
 __all__ = ["build_v2_model", "count_parameters", "AVAILABLE_MODELS"]
 
@@ -21,6 +26,8 @@ AVAILABLE_MODELS = (
     "iris_static",
     "r5_pretrained_control",
     "r5_pretrained_full",
+    "r6_t1r_control",
+    "r6_t2r_full",
 )
 
 
@@ -82,9 +89,12 @@ def build_v2_model(cfg: dict[str, Any]) -> nn.Module:
             raise ValueError("iris_static is a TYX functional baseline.")
         return IRISStaticBaseline(base_channels=int(mcfg.get("base_channels", 32)))
 
-    if name in ("r5_pretrained_control", "r5_pretrained_full"):
+    if name in ("r5_pretrained_control", "r5_pretrained_full", "r6_t1r_control", "r6_t2r_full"):
         if axes != "TYX":
-            raise ValueError(f"{name} is a TYX functional pretrained model (R5 T1/T2).")
+            raise ValueError(f"{name} is a TYX functional pretrained model (R5/R6 T1/T2).")
+        default_anchor_version = (
+            "v2_r6_temporal_loo" if name in ("r6_t1r_control", "r6_t2r_full") else "v1_r5"
+        )
         shared_kwargs = dict(
             srdtrans_ckpt=mcfg.get("srdtrans_ckpt", DEFAULT_SRDTRANS_CKPT),
             srdtrans_img_time=int(mcfg.get("srdtrans_img_time", 64)),
@@ -98,13 +108,20 @@ def build_v2_model(cfg: dict[str, Any]) -> nn.Module:
             pg_read_var=float(mcfg.get("pg_read_var", 1e-4)),
             pg_learnable=bool(mcfg.get("pg_learnable", False)),
             dropout=float(mcfg.get("dropout", 0.0)),
+            anchor_version=str(mcfg.get("anchor_version", default_anchor_version)),
+            anchor_k_sigma=float(mcfg.get("anchor_k_sigma", 2.0)),
+            anchor_k_quantum=float(mcfg.get("anchor_k_quantum", 1.1)),
+            anchor_tau_floor=float(mcfg.get("anchor_tau_floor", 0.05)),
+            anchor_passes=int(mcfg.get("anchor_passes", 1)),
         )
-        if name == "r5_pretrained_control":
-            return R5PretrainedControlNet(
+        if name in ("r5_pretrained_control", "r6_t1r_control"):
+            cls = R5PretrainedControlNet if name == "r5_pretrained_control" else R6PretrainedControlNet
+            return cls(
                 **shared_kwargs,
                 dc_mode=str(mcfg.get("dc_mode", "none")),  # type: ignore[arg-type]
             )
-        return R5PretrainedFullNet(
+        cls = R5PretrainedFullNet if name == "r5_pretrained_full" else R6PretrainedFullNet
+        return cls(
             **shared_kwargs,
             dc_mode=str(mcfg.get("dc_mode", "pg_soft")),  # type: ignore[arg-type]
             anatomy_gate=bool(mcfg.get("anatomy_gate", True)),

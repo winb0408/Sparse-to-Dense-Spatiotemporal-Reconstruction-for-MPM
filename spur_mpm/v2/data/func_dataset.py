@@ -99,6 +99,7 @@ def fit_movie_obs_norm(
     black_border: int = 16,
     obs_mask: np.ndarray | None = None,
     axis0_offset: int = 0,
+    dark_b0_mode: str = "border_p1",
 ) -> dict[str, float]:
     """Fit observation-only normalization with separate dark pedestal and tissue offset.
 
@@ -110,7 +111,22 @@ def fit_movie_obs_norm(
     The outer motion-correction border is excluded from the tissue percentile
     fit.  ``dark_b0`` is estimated from observed border pixels when present,
     while ``offset`` is a percentile of the interior observed tissue.
+
+    ``dark_b0_mode``:
+      - ``"border_p1"`` (default, legacy R1-R5): 1st percentile of observed
+        border pixels.  Kept as the default for 100% backward compatibility.
+      - ``"border_p1_nonneg"`` (R6 locked): 1st percentile of observed border
+        pixels clipped at the non-negative instrument floor ``max(0.0, P1)``.
+        Eliminates negative read-noise collapse (e.g. ``neurofinder.03.00`` 6x
+        ``-8096 ADU``) without mistaking bright tissue-filled borders (e.g.
+        ``03.00`` 1x median ``2475 ADU``) for a dark pedestal.
+      - ``"border_median_nonneg"`` (diagnostic): median of observed border
+        pixels clipped at ``max(0.0, median)``.
     """
+    if dark_b0_mode not in ("border_p1", "border_p1_nonneg", "border_median_nonneg"):
+        raise ValueError(
+            f"Unsupported dark_b0_mode={dark_b0_mode!r}; expected 'border_p1', 'border_p1_nonneg', or 'border_median_nonneg'"
+        )
     t_tot, h, w = movie.shape
     border = max(0, min(int(black_border), (h - 1) // 2, (w - 1) // 2))
     # R5/Q0 Fix E: choose a sampling stride COPRIME with ky so a 1600-frame movie
@@ -151,11 +167,26 @@ def fit_movie_obs_norm(
     vals = np.concatenate([v for v in obs_vals if v.size]) if any(v.size for v in obs_vals) else np.empty(0, dtype=np.float32)
     if vals.size == 0:
         vals = sub[sub_m].ravel()
-    dark_pool = np.concatenate([v for v in dark_vals if v.size]) if any(v.size for v in dark_vals) else np.empty(0, dtype=np.float32)
-    if dark_pool.size == 0:
-        dark_pool = vals
+    border_obs_pool = (
+        np.concatenate([v for v in dark_vals if v.size])
+        if any(v.size for v in dark_vals)
+        else np.empty(0, dtype=np.float32)
+    )
+    has_border_obs = bool(border > 0 and border_obs_pool.size > 0)
+    dark_pool = border_obs_pool if has_border_obs else vals
 
-    dark_b0 = float(np.percentile(dark_pool, 1.0)) if dark_pool.size else float(np.percentile(vals, 0.1))
+    if dark_b0_mode == "border_p1_nonneg":
+        raw_b0 = float(np.percentile(dark_pool, 1.0)) if dark_pool.size else (float(np.percentile(vals, 0.1)) if vals.size else 0.0)
+        dark_b0 = max(0.0, raw_b0)
+    elif dark_b0_mode == "border_median_nonneg":
+        if has_border_obs:
+            dark_b0 = max(0.0, float(np.median(border_obs_pool)))
+        elif vals.size:
+            dark_b0 = max(0.0, float(np.percentile(vals, 1.0)))
+        else:
+            dark_b0 = 0.0
+    else:
+        dark_b0 = float(np.percentile(dark_pool, 1.0)) if dark_pool.size else float(np.percentile(vals, 0.1))
     lo = float(np.percentile(vals, p_low))
     # Degenerate/very dark movies still need a nonzero tissue pedestal above
     # the detector pedestal; this is metadata, not an extra subtraction.
@@ -170,6 +201,7 @@ def fit_movie_obs_norm(
         "black_border": float(border),
         "p_low": float(p_low),
         "p_high": float(p_high),
+        "dark_b0_mode": str(dark_b0_mode),
     }
 
 
@@ -386,6 +418,7 @@ def load_func_records(
     black_border: int = 16,
     frame_range: tuple[int, int] | None = None,
     noise_stats_by_movie: dict[str, dict[str, float]] | None = None,
+    dark_b0_mode: str = "border_p1",
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """Lazily open functional TYX movies (memmap for `.npy`) with per-movie obs-only norm (R1-08/09).
 
@@ -440,7 +473,7 @@ def load_func_records(
         }
 
         if per_movie_norm and norm_stats is None:
-            m_stats = fit_movie_obs_norm(noisy, spec=spec, black_border=black_border)
+            m_stats = fit_movie_obs_norm(noisy, spec=spec, black_border=black_border, dark_b0_mode=dark_b0_mode)
             item["norm_stats"] = m_stats
             if is_lazy:
                 # Keep read-only memmap; normalize cropped slices lazily in __getitem__
@@ -614,6 +647,7 @@ def _prepare_tyx_clip_obs_only(
     low_photon_reduction: float | None = None,
     mask: np.ndarray | None = None,
     y0: int = 0,
+    dark_b0_mode: str = "border_p1",
 ) -> dict[str, Any]:
     """R4-01 P0-1: mask first, then fit normalization + noise from observed degraded clip only.
 
@@ -630,7 +664,9 @@ def _prepare_tyx_clip_obs_only(
         mask = generate_mask((t_len, h, w), spec, axis0_offset=int(t0), axis1_offset=int(y0))
     else:
         mask = np.asarray(mask, dtype=bool)
-    st = fit_movie_obs_norm(raw_degraded, obs_mask=mask, black_border=black_border)
+    st = fit_movie_obs_norm(
+        raw_degraded, obs_mask=mask, black_border=black_border, dark_b0_mode=dark_b0_mode,
+    )
     # R4-01 P0-1: only OBSERVED degraded pixels may enter the normalized stream;
     # unobserved pixels are zeroed BEFORE normalization so they cannot leak into
     # the input tensor (even via a clip clamp).
@@ -888,9 +924,14 @@ class FuncClipDataset(Dataset):
         ky_choices: tuple[int, ...] | list[int] | None = None,
         pattern_by_ky: dict[int, tuple[str, ...] | list[str]] | None = None,
         dist_map_mode: str = "normalized",
+        dark_b0_mode: str = "border_p1",
     ) -> None:
         if spec.axes != "TYX":
             raise ValueError(f"FuncClipDataset requires TYX SamplingSpecV2, got {spec.axes!r}")
+        if dark_b0_mode not in ("border_p1", "border_p1_nonneg", "border_median_nonneg"):
+            raise ValueError(
+                f"Unsupported dark_b0_mode={dark_b0_mode!r}; expected 'border_p1', 'border_p1_nonneg', or 'border_median_nonneg'"
+            )
         if not items:
             raise ValueError("FuncClipDataset received empty items list")
         if noise_estimation not in ("blind_obs", "calibrated_metadata"):
@@ -918,6 +959,7 @@ class FuncClipDataset(Dataset):
         self.noise_estimation = str(noise_estimation)
         self.black_border = int(black_border)
         self.dist_map_mode = str(dist_map_mode)
+        self.dark_b0_mode = str(dark_b0_mode)
         if self.low_photon_reduction is not None and self.low_photon_reduction <= 0:
             raise ValueError("low_photon_reduction must be > 0 when provided")
 
@@ -1129,7 +1171,7 @@ class FuncClipDataset(Dataset):
         prep = _prepare_tyx_clip_obs_only(
             rec, raw_n, raw_c, spec_used, t0=t0, black_border=self.black_border,
             noise_estimation=self.noise_estimation, low_photon_reduction=factor,
-            mask=mask,
+            mask=mask, dark_b0_mode=self.dark_b0_mode,
         )
         item = _build_tyx_item(
             prep["noisy_norm"].copy(),
@@ -1187,7 +1229,7 @@ class FuncClipDataset(Dataset):
         prep = _prepare_tyx_clip_obs_only(
             rec, raw_n, raw_c, spec_used, t0=t0, black_border=self.black_border,
             noise_estimation=self.noise_estimation, low_photon_reduction=factor,
-            mask=sp_m,
+            mask=sp_m, dark_b0_mode=self.dark_b0_mode,
         )
         return _build_tyx_item(
             prep["noisy_norm"].copy(),
@@ -1226,9 +1268,14 @@ class FuncWindowDataset(Dataset):
         noise_estimation: str = "blind_obs",
         black_border: int = 16,
         dist_map_mode: str = "normalized",
+        dark_b0_mode: str = "border_p1",
     ) -> None:
         if spec.axes != "TYX":
             raise ValueError(f"FuncWindowDataset requires TYX SamplingSpecV2, got {spec.axes!r}")
+        if dark_b0_mode not in ("border_p1", "border_p1_nonneg", "border_median_nonneg"):
+            raise ValueError(
+                f"Unsupported dark_b0_mode={dark_b0_mode!r}; expected 'border_p1', 'border_p1_nonneg', or 'border_median_nonneg'"
+            )
         if noise_estimation not in ("blind_obs", "calibrated_metadata"):
             raise ValueError(f"Unsupported noise_estimation={noise_estimation!r}")
         if dist_map_mode not in ("normalized", "physical_um"):
@@ -1250,6 +1297,7 @@ class FuncWindowDataset(Dataset):
         self.noise_estimation = str(noise_estimation)
         self.black_border = int(black_border)
         self.dist_map_mode = str(dist_map_mode)
+        self.dark_b0_mode = str(dark_b0_mode)
         self.windows: list[tuple[Any, ...]] = []
         ct, cy, cx = self.crop_tyx
         if self.low_photon_reductions is not None:
@@ -1297,7 +1345,7 @@ class FuncWindowDataset(Dataset):
         prep = _prepare_tyx_clip_obs_only(
             rec, raw_n, raw_c, self.spec, t0=t0, black_border=self.black_border,
             noise_estimation=self.noise_estimation, low_photon_reduction=factor,
-            y0=y0, mask=mask_pre,
+            y0=y0, mask=mask_pre, dark_b0_mode=self.dark_b0_mode,
         )
         return _build_tyx_item(
             prep["noisy_norm"].copy(),

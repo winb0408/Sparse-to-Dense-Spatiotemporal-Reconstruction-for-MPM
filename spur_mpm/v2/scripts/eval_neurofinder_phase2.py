@@ -44,6 +44,7 @@ from spur_mpm.v2.metrics.functional import (
     detect_catalog_events,
     evaluate_functional_movie,
     evaluate_single_neuron_traces,
+    evaluate_traces_against_frozen_catalog,
     extract_roi_traces,
     f0_floor_for,
     match_events,
@@ -94,6 +95,12 @@ ALL_ARMS: tuple[str, ...] = (
     "r5_t2_full",
     "r5_t2_full_last",
     "r5_t2_full_static",
+    # R6_20261228 paired re-training programme (T1R control / T2R full).
+    "r6_t1r_control",
+    "r6_t1r_control_last",
+    "r6_t2r_full",
+    "r6_t2r_full_last",
+    "r6_t2r_full_static",
 )
 
 ANALYTIC_ARMS: frozenset[str] = frozenset({
@@ -122,6 +129,11 @@ R5_NEURAL_ARMS: frozenset[str] = frozenset({
     "r5_t2_full",
     "r5_t2_full_last",
     "r5_t2_full_static",
+    "r6_t1r_control",
+    "r6_t1r_control_last",
+    "r6_t2r_full",
+    "r6_t2r_full_last",
+    "r6_t2r_full_static",
 })
 
 # Arms that MUST use the ``static`` sampling spec (mask + norm + noise + dist)
@@ -130,6 +142,7 @@ STATIC_SPEC_ARMS: frozenset[str] = frozenset({
     "I0_static",
     "I0_gauss_static",
     "r5_t2_full_static",
+    "r6_t2r_full_static",
 })
 
 # R5 run registry: arm -> (run directory name, checkpoint file, forced static spec).
@@ -143,6 +156,15 @@ _R5_ARM_REGISTRY: dict[str, tuple[str, str, bool]] = {
     # Same T2 best.pt weights, but evaluated on the static mask with static-only
     # normalization / blind noise / distance statistics (P1 sampling control).
     "r5_t2_full_static": ("r5_t2_full__s0", "best.pt", True),
+}
+
+# R6 run registry: arm -> (run directory name, checkpoint file, forced static spec).
+_R6_ARM_REGISTRY: dict[str, tuple[str, str, bool]] = {
+    "r6_t1r_control": ("r6_t1r_control__s0", "best.pt", False),
+    "r6_t1r_control_last": ("r6_t1r_control__s0", "last.pt", False),
+    "r6_t2r_full": ("r6_t2r_full__s0", "best.pt", False),
+    "r6_t2r_full_last": ("r6_t2r_full__s0", "last.pt", False),
+    "r6_t2r_full_static": ("r6_t2r_full__s0", "best.pt", True),
 }
 
 TRACK_A_ARMS: frozenset[str] = frozenset({
@@ -206,6 +228,7 @@ def _load_model(path: Path) -> torch.nn.Module:
     model._spur_dist_map_mode = _checkpoint_dist_map_mode(cfg)  # type: ignore[attr-defined]
     model._spur_multi_ky = bool(_checkpoint_ky_choices(cfg))  # type: ignore[attr-defined]
     model._spur_ky_choices = _checkpoint_ky_choices(cfg)  # type: ignore[attr-defined]
+    model._spur_anchor_version = str(((cfg.get("model") or {}).get("anchor_version")) or "")  # type: ignore[attr-defined]
     return model
 
 
@@ -223,6 +246,18 @@ def _arm_dist_map_mode(models: list[torch.nn.Module], default: str = "normalized
     if not models:
         return str(default)
     return _model_dist_map_mode(models[0], default)
+
+
+def _model_anchor_version(model: torch.nn.Module, default: str = "") -> str:
+    """Declared R6 anchor version ('' for R5/legacy checkpoints to keep old cache keys)."""
+    av = getattr(model, "_spur_anchor_version", None)
+    return str(av) if av is not None else str(default)
+
+
+def _arm_anchor_version(models: list[torch.nn.Module], default: str = "") -> str:
+    if not models:
+        return str(default)
+    return _model_anchor_version(models[0], default=default)
 
 
 def _model_spec(model: torch.nn.Module) -> SamplingSpecV2:
@@ -311,6 +346,8 @@ def _infer_models(
     read_var_override: float | None = None,
     precomputed_inputs: dict[str, np.ndarray] | None = None,
     return_pre_dc: bool = False,
+    extra_fusion_modes: tuple[str, ...] | list[str] | None = None,
+    fixed_blend_weight: float = 0.5,
 ) -> dict[str, np.ndarray]:
     outputs = []
     for model in models:
@@ -333,6 +370,8 @@ def _infer_models(
                     read_var_override=read_var_override,
                     precomputed_inputs=precomputed_inputs,
                     return_pre_dc=return_pre_dc,
+                    extra_fusion_modes=extra_fusion_modes,
+                    fixed_blend_weight=fixed_blend_weight,
                 )
             )
         finally:
@@ -349,6 +388,8 @@ def _infer_models(
         if "mu_raw" in outputs[0]:
             res["mu_raw"] = outputs[0]["mu_raw"].astype(np.float32, copy=False)
             res["var_prior"] = np.maximum(outputs[0]["var_prior"], 1e-8).astype(np.float32, copy=False)
+        if "fusion_volumes" in outputs[0]:
+            res["fusion_volumes"] = outputs[0]["fusion_volumes"]
         return res
     mus = np.stack([o["mu"] for o in outputs], axis=0)
     vars_ = np.stack([o["var"] for o in outputs], axis=0)
@@ -443,6 +484,7 @@ def _prepare_obs_only_degraded_inputs(
     black_border: int = 16,
     noise_seed: int = 20261209,
     dist_map_mode: str = "normalized",
+    dark_b0_mode: str = "border_p1",
 ) -> dict[str, Any]:
     """R4-01 P0-1 unified obs-only pipeline.
 
@@ -457,7 +499,9 @@ def _prepare_obs_only_degraded_inputs(
     distance map honours ``dist_map_mode`` (normalized vs physical_um).
     """
     mask = generate_mask(degraded_raw.shape, spec, axis0_offset=0)
-    st = fit_movie_obs_norm(degraded_raw, obs_mask=mask, black_border=black_border)
+    st = fit_movie_obs_norm(
+        degraded_raw, obs_mask=mask, black_border=black_border, dark_b0_mode=dark_b0_mode,
+    )
     y_obs_raw = np.where(mask, degraded_raw, np.float32(0.0))
     rec_for_noise = dict(rec)
     rec_for_noise["norm_stats"] = st
@@ -617,20 +661,30 @@ def _roi_coverage_and_risk(pred: np.ndarray, var: np.ndarray, ref: np.ndarray, m
 
 
 def _fit_gauss_sigma(movie: np.ndarray, pattern: str, *, ky: int | None = None,
-                     phase_order: tuple[int, ...] | None = None) -> float:
+                     phase_order: tuple[int, ...] | None = None,
+                     target: np.ndarray | None = None,
+                     mask: np.ndarray | None = None) -> float:
     """Select Gaussian null sigma on validation dense clip (never test) and return sigma.
 
     R5/Q0 Fix B: builds its own input from the REAL spec (pattern, ky, phase_order)
     instead of hard-coding ``ky=4``.
+
+    R6/Q1 fix: ``movie`` MUST be the REAL degraded observation (normalized
+    observed stream from the actual degraded recording), NOT the clean
+    reference.  ``target`` is the dense reference the smoothed reconstruction
+    is compared against (defaults to ``movie`` for legacy callers).  When
+    ``mask`` is supplied it is used verbatim (already aligned to ``movie``).
     """
     ky_eff = int(ky) if ky is not None else 4
     spec = SamplingSpecV2(axes="TYX", pattern=pattern, ky=ky_eff, kz=1, phase_order=phase_order)
-    mask = generate_mask(movie.shape, spec)
-    i0 = interpolate_sparse(apply_mask(movie, mask), mask, axes="TYX")
+    obs = np.asarray(movie, dtype=np.float32)
+    tgt = obs if target is None else np.asarray(target, dtype=np.float32)
+    m = generate_mask(obs.shape, spec) if mask is None else np.asarray(mask, dtype=bool)
+    i0 = interpolate_sparse(apply_mask(obs, m), m, axes="TYX")
     best_sigma, best_mse = 0.8, float("inf")
     for sigma in (0.3, 0.5, 0.8, 1.0, 1.4):
         candidate = gaussian_smooth_baseline(i0, (sigma, sigma, sigma))
-        mse = float(np.mean((candidate - movie) ** 2))
+        mse = float(np.mean((candidate - tgt) ** 2))
         if mse < best_mse:
             best_sigma, best_mse = sigma, mse
     return best_sigma
@@ -1135,6 +1189,18 @@ def _segment_traces_payload(
 
 
 def _resolve_arm_checkpoints(runs_dir: Path, arm: str, *, completed_only: bool = True) -> list[Path]:
+    # R6 paired retraining registry (T1R control / T2R full + last/static).
+    if arm in _R6_ARM_REGISTRY:
+        run_name, ckpt_name, _force_static = _R6_ARM_REGISTRY[arm]
+        cands = [
+            runs_dir / "r6_20261228" / run_name,
+            runs_dir / run_name,
+            runs_dir.parent / "r6_20261228" / run_name,
+        ]
+        ckpt = next((c / ckpt_name for c in cands if (c / ckpt_name).exists()), cands[0] / ckpt_name)
+        if not ckpt.exists():
+            return []
+        return [ckpt]
     # R5 unified registry (T0 corrected / T1 control / T2 full + static control).
     if arm in _R5_ARM_REGISTRY:
         run_name, ckpt_name, _force_static = _R5_ARM_REGISTRY[arm]
@@ -1278,9 +1344,16 @@ def _build_cache_key(
     inference_protocol: dict[str, Any],
     checkpoint_sha256: dict[str, str],
     norm_ver: str = "r5_q0_obs_only_v2",
+    dark_b0_mode: str = "border_p1",
+    anchor_version: str = "",
 ) -> dict[str, Any]:
     """Per-row resume cache key; includes precision, spatial tiling, code SHA
-    and the exact checkpoint SHAs so stale tiles/precisions can never be reused."""
+    and the exact checkpoint SHAs so stale tiles/precisions can never be reused.
+
+    R6: also keys on ``dark_b0_mode`` and the checkpoint's declared
+    ``anchor_version`` so a fixed-dark_b0 or v2-anchor row can never resume a
+    legacy ``border_p1``/v1 cache entry.
+    """
     return {
         "sample_id": str(sample_id),
         "frame_start": 0,
@@ -1300,6 +1373,8 @@ def _build_cache_key(
         "window_d": inference_protocol.get("window_d"),
         "overlap_d": inference_protocol.get("overlap_d"),
         "checkpoint_sha256": dict(checkpoint_sha256),
+        "dark_b0_mode": str(dark_b0_mode),
+        "anchor_version": str(anchor_version),
     }
 
 
@@ -1443,6 +1518,17 @@ def main(argv: list[str] | None = None) -> int:
                    help="Calibration split [calib_start, end) used ONLY for Split-Conformal & risk calibration")
     p.add_argument("--dev-fit-frames", type=int, default=600,
                    help="Prefix of the dev [0,dev_frames) split used to select threshold/sigma (0=full dev)")
+    p.add_argument("--dark-b0-mode", choices=("border_p1", "border_p1_nonneg", "border_median_nonneg"), default="border_p1",
+                   help="R6/Q1: dark pedestal estimator in fit_movie_obs_norm "
+                        "(border_p1=legacy default; border_p1_nonneg=R6 locked non-negative P1; border_median_nonneg=diagnostic)")
+    p.add_argument("--save-fusion-modes", action="store_true",
+                   help="R6/M: with --dump-pred-dir, compute none/hard/fixed/soft fusion BEFORE tile "
+                        "concatenation from ONE single forward pass and store them in the prediction cache")
+    p.add_argument("--fixed-blend-weight", type=float, default=0.5,
+                   help="R6/M: blend weight w in fixed fusion M*(w*Y+(1-w)*mu_raw)+(1-M)*mu_raw (default 0.5)")
+    p.add_argument("--no-r6-unified", action="store_true",
+                   help="R6/Q1: disable the unified physical-domain/frozen-catalog evaluation block "
+                        "(enabled by default; written to each row as 'r6_unified')")
     args = p.parse_args(argv)
     dump_pred_dir: Path | None = None
     if args.dump_pred_dir is not None:
@@ -1468,6 +1554,7 @@ def main(argv: list[str] | None = None) -> int:
         "overlap_d": int(args.overlap_d),
         "code_sha": _CODE_SHA,
         "device_type": str(getattr(device, "type", "cpu")),
+        "dark_b0_mode": str(args.dark_b0_mode),
     }
     preview_dir = assert_v2_writable_path(args.preview_dir)
     preview_dir.mkdir(parents=True, exist_ok=True)
@@ -1584,8 +1671,8 @@ def main(argv: list[str] | None = None) -> int:
     val_id = str(split["val"][0]) if split.get("val") else None
     dev_frames = int(args.dev_frames)
     calib_start = int(args.calib_start)
-    val_dev_cache: dict[tuple[float, int, str, tuple[int, ...] | None, str], dict[str, Any]] = {}
-    val_calib_cache: dict[tuple[float, int, str, tuple[int, ...] | None, str], dict[str, Any]] = {}
+    val_dev_cache: dict[tuple, dict[str, Any]] = {}
+    val_calib_cache: dict[tuple, dict[str, Any]] = {}
     val_meta_cache: dict[str, Any] = {}
     ref_catalog_cache: dict[str, dict[str, Any]] = {}
 
@@ -1620,7 +1707,7 @@ def main(argv: list[str] | None = None) -> int:
         pattern = str(arm_spec.pattern)
         po = arm_spec.phase_order
         dmm = str(arm_dist_map_mode) if arm_dist_map_mode in ("normalized", "physical_um") else dist_map_mode
-        key = (float(factor), ky, pattern, po, dmm)
+        key = (float(factor), ky, pattern, po, dmm, str(args.dark_b0_mode))
         store = val_dev_cache if split_name == "dev" else val_calib_cache
         if key in store:
             return store[key]
@@ -1639,7 +1726,7 @@ def main(argv: list[str] | None = None) -> int:
         prep = _prepare_obs_only_degraded_inputs(
             rec=vrec, degraded_raw=deg, spec=arm_spec, pixel_um=float(meta["pixel_um"]),
             factor=float(factor), noise_estimation=args.noise_estimation, black_border=16,
-            noise_seed=20261209, dist_map_mode=dmm,
+            noise_seed=20261209, dist_map_mode=dmm, dark_b0_mode=str(args.dark_b0_mode),
         )
         prep["ref_norm"] = apply_robust_norm(np.asarray(ref_slice, dtype=np.float32), prep["norm_stats"], clip_min=-0.2, clip_max=4.0)
         prep["ref_phys"] = ref_slice
@@ -1862,6 +1949,8 @@ def main(argv: list[str] | None = None) -> int:
                         dist_map_mode=str(entry.get("arm_dist_map_mode") or _old_ck.get("dist_map_mode") or dist_map_mode),
                         code_sha=_CODE_SHA, inference_protocol=inference_protocol,
                         checkpoint_sha256=checkpoint_sha_by_arm.get(arm, {}),
+                        dark_b0_mode=str(args.dark_b0_mode),
+                        anchor_version=str(entry.get("anchor_version") or _old_ck.get("anchor_version") or ""),
                     )
                     if _cache_key_matches(entry, _expected_ck):
                         _valid[arm] = entry
@@ -1891,7 +1980,7 @@ def main(argv: list[str] | None = None) -> int:
             if not sparse_inputs["degraded_raw"]:
                 sparse_inputs["degraded_raw"][0] = _degrade_raw(raw_movie, movie_params, factor, seed=20261209)
             degraded_raw = sparse_inputs["degraded_raw"][0]
-            k = (spec_obj.tag, key_suffix, dmm)
+            k = (spec_obj.tag, key_suffix, dmm, str(args.dark_b0_mode))
             if k not in sparse_inputs:
                 rec_with_noise = dict(by_id[sample_id])
                 rec_with_noise["noise_params"] = dict(movie_params)
@@ -1899,6 +1988,7 @@ def main(argv: list[str] | None = None) -> int:
                     rec=rec_with_noise, degraded_raw=degraded_raw, spec=spec_obj,
                     pixel_um=pixel_um, factor=float(factor), noise_estimation=args.noise_estimation,
                     black_border=16, noise_seed=20261209, dist_map_mode=dmm,
+                    dark_b0_mode=str(args.dark_b0_mode),
                 )
             return sparse_inputs[k]
 
@@ -1921,6 +2011,8 @@ def main(argv: list[str] | None = None) -> int:
                         dist_map_mode=str(entry.get("arm_dist_map_mode") or dist_map_mode),
                         code_sha=_CODE_SHA, inference_protocol=inference_protocol,
                         checkpoint_sha256=checkpoint_sha_by_arm.get(arm, {}),
+                        dark_b0_mode=str(args.dark_b0_mode),
+                        anchor_version=str(entry.get("anchor_version") or ""),
                     )
                     if not _cache_key_matches(entry, _expected_ck):
                         print(f"  {sample_id} f={factor:g}x {arm}: stale resume cache "
@@ -1945,6 +2037,7 @@ def main(argv: list[str] | None = None) -> int:
             # ``r5_t2_full_static`` is forced onto the static spec (P1 control).
             models: list[torch.nn.Module] = []
             arm_dist_mode = dist_map_mode
+            arm_anchor_version = ""
             if arm in ANALYTIC_ARMS:
                 arm_spec = static_spec if arm in STATIC_SPEC_ARMS else psis_spec
             else:
@@ -1955,6 +2048,7 @@ def main(argv: list[str] | None = None) -> int:
                     model_cache[arm] = [_load_model(path) for path in ckpts]
                 models = model_cache[arm]
                 arm_spec = _model_spec(models[0])
+                arm_anchor_version = _arm_anchor_version(models, default="")
                 # R5 checkpoints declare their own distance convention; R4 legacy
                 # checkpoints declare none and inherit the CLI default.
                 arm_dist_mode = _arm_dist_map_mode(models, default=dist_map_mode)
@@ -1989,6 +2083,8 @@ def main(argv: list[str] | None = None) -> int:
                 dist_map_mode=str(arm_dist_mode), code_sha=_CODE_SHA,
                 inference_protocol=inference_protocol,
                 checkpoint_sha256=checkpoint_sha_by_arm.get(arm, {}),
+                dark_b0_mode=str(args.dark_b0_mode),
+                anchor_version=str(arm_anchor_version),
             )
             out: dict[str, np.ndarray] = {}
             if arm == "Dense_self_check":
@@ -2001,7 +2097,13 @@ def main(argv: list[str] | None = None) -> int:
                     gkey = f"static_ky{arm_spec.ky}"
                     if gkey not in gauss_sigma_cache and val_id is not None:
                         dev_v = _ensure_val_split("dev", float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
-                        gauss_sigma_cache[gkey] = _fit_gauss_sigma(dev_v["ref_norm"], "static", ky=arm_spec.ky)
+                        # R6/Q1 fix: select sigma on the REAL degraded observation stream
+                        # (dev_v["y_obs"] / dev_v["mask"]) scored against the dense reference,
+                        # never on the clean reference (dev_v["ref_norm"]).
+                        gauss_sigma_cache[gkey] = _fit_gauss_sigma(
+                            dev_v["y_obs"], "static", ky=arm_spec.ky,
+                            target=dev_v["ref_norm"], mask=dev_v["mask"],
+                        )
                     pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get(gkey, 0.8),) * 3)
                 else:
                     pred = i0
@@ -2021,7 +2123,11 @@ def main(argv: list[str] | None = None) -> int:
                     gkey = f"psis_ky{arm_spec.ky}"
                     if gkey not in gauss_sigma_cache and val_id is not None:
                         dev_v = _ensure_val_split("dev", float(factor), arm_spec, arm_dist_map_mode=arm_dist_mode)
-                        gauss_sigma_cache[gkey] = _fit_gauss_sigma(dev_v["ref_norm"], "psis", ky=arm_spec.ky)
+                        # R6/Q1 fix: select sigma on the REAL degraded observation stream.
+                        gauss_sigma_cache[gkey] = _fit_gauss_sigma(
+                            dev_v["y_obs"], "psis", ky=arm_spec.ky,
+                            target=dev_v["ref_norm"], mask=dev_v["mask"],
+                        )
                     pred = gaussian_smooth_baseline(i0, (gauss_sigma_cache.get(gkey, 0.8),) * 3)
                 var = np.full(arm_inputs["i0"].shape, 1e-4 if arm == "I0_gauss_psis" else 1e-6, dtype=np.float32)
                 name = arm
@@ -2140,6 +2246,12 @@ def main(argv: list[str] | None = None) -> int:
                     read_var_override=read_var_override,
                     precomputed_inputs=arm_prep,
                     return_pre_dc=True,
+                    extra_fusion_modes=(
+                        ("none", "hard", "fixed", "soft")
+                        if bool(args.save_fusion_modes) and dump_pred_dir is not None
+                        else None
+                    ),
+                    fixed_blend_weight=float(args.fixed_blend_weight),
                 )
                 pred, var = out["mu"], out["var"]
                 name = arm
@@ -2310,6 +2422,11 @@ def main(argv: list[str] | None = None) -> int:
                     dump_payload["mu_raw_norm"] = np.asarray(out["mu_raw"], dtype=dump_pred_dtype)
                 if "var_prior" in out:
                     dump_payload["var_prior_norm"] = np.asarray(out["var_prior"], dtype=dump_pred_dtype)
+                # R6/M: pre-concatenation single-forward 4-way fusion volumes.
+                if "fusion_volumes" in out and isinstance(out.get("fusion_volumes"), dict):
+                    for _fm, _fv in out["fusion_volumes"].items():
+                        dump_payload[f"fusion_{_fm}_norm"] = np.asarray(_fv, dtype=dump_pred_dtype)
+                    dump_payload["fixed_blend_weight"] = np.float64(float(args.fixed_blend_weight))
                 if not dump_full_video:
                     for key in ("mu", "var", "mask", "y_obs_norm", "mu_raw_norm", "var_prior_norm"):
                         dump_payload.pop(key, None)
@@ -2359,10 +2476,30 @@ def main(argv: list[str] | None = None) -> int:
                     except Exception as exc:  # pragma: no cover - defensive
                         print(f"    WARN val-segment export failed ({split_name}, {arm}): {exc}", flush=True)
 
+            # R6/Q1: unified physical-domain (raw_roi0 primary + signed/raw_pix0
+            # sensitivity), single-event-table scoring against the frozen raw-ADU
+            # catalog, full-reference peak amplitudes, silent-ROI FP, unilateral
+            # near-neighbor crosstalk, 19-point fixed-z FROC and 31-shift null.
+            r6_unified: dict[str, Any] | None = None
+            if not bool(args.no_r6_unified):
+                try:
+                    r6_unified = evaluate_traces_against_frozen_catalog(
+                        pred, masks, ref_cat, norm_stats=opt_norm,
+                        z_thresh_pred=float(ref_cat.get("z_thresh", 3.0)),
+                        primary_mode="raw_roi0", local_baseline_window=5,
+                        pixel_um=pixel_um,
+                        return_event_table=False,
+                    )
+                except Exception as exc:  # pragma: no cover - defensive
+                    r6_unified = {"error": str(exc)}
+
             row = {
                 "sample_id": sample_id,
                 "arm": name,
                 "photon_reduction": factor,
+                "dark_b0_mode": str(args.dark_b0_mode),
+                "anchor_version": str(arm_anchor_version),
+                "r6_unified": r6_unified,
                 "tier": "same_lab_unseen" if sample_id == "neurofinder.02.01" else "external_lab",
                 "spec_tag": arm_spec.tag,
                 "ky": int(arm_spec.ky),
@@ -2482,6 +2619,17 @@ def main(argv: list[str] | None = None) -> int:
         "evaluation_order": "factor_first" if args.factor_order_first else "package_first",
         "evaluated_factors": sorted({float(row["photon_reduction"]) for row in rows}),
         "curated_roi_policy": "reference_only_deterministic",
+        "r6_q1": {
+            "dark_b0_mode": str(args.dark_b0_mode),
+            "primary_physical_mode": "raw_roi0",
+            "sensitivity_modes": ["signed", "raw_pix0"],
+            "unified_evaluator": "evaluate_traces_against_frozen_catalog",
+            "froc_z_grid": [round(1.5 + 0.25 * i, 2) for i in range(19)],
+            "time_shift_null_n": 31,
+            "save_fusion_modes": bool(args.save_fusion_modes),
+            "fixed_blend_weight": float(args.fixed_blend_weight),
+            "gauss_sigma_fix": "selected_on_real_degraded_observation_y_obs",
+        },
         "r5_q0": {
             "ref_catalog_source": "raw_ADU_float64_no_b0_subtraction",
             "ref_catalogs": ref_catalog_summary,

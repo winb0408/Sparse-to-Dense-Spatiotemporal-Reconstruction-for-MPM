@@ -1,0 +1,111 @@
+# R6 T1R: paired pretrained control (R6PretrainedControlNet, registry name
+# r6_t1r_control).  Shares with T2R the EXACT same frozen DINOv3 ViT-S/16
+# encoder + 1x1 projection, the same SRDTrans pretrained backbone (105/105 keys,
+# identity-init input adapter, grad checkpointing), the same full-temporal-
+# resolution lightweight convolutional bypass and the SAME deterministic
+# anchor_version="v2_r6_temporal_loo" slow-baseline estimator.  Conventional
+# concatenation of all shared inputs; residual on I0; heteroscedastic
+# log_var_prior head.  Training uses dc_mode=none and reconstruction + variance
+# objective only (functional loss OFF).
+#
+# R6 revisions vs r5_t1_control.yaml:
+#   - model.name: r6_t1r_control + model.anchor_version: v2_r6_temporal_loo
+#   - data.dark_b0_mode: border_median_nonneg (fixes 03.00 6x dark_b0=-8098 bug)
+#   - train.val_peak_align_gt: true, train.min_best_update: 800 (no early best)
+#   - train.grad_accum_steps / train.precision explicit aliases (bf16, 8)
+#   - dense validation first 800 updates every 100 + every 400 thereafter
+experiment: r6_t1r_control
+run:
+  device: cuda
+  seed: 0
+  min_free_gb: 5.0
+sampling:
+  axes: TYX
+  pattern: psis
+  ky: 4
+  kz: 1
+  phase_y: 0
+  # Independent stratified multi-geometry schedule, decoupled from photon factor.
+  ky_choices: [4, 4, 4, 2, 8]
+  pattern_by_ky:
+    4: [psis, psis, psis, static]
+    2: [psis]
+    8: [psis]
+model:
+  name: r6_t1r_control
+  anchor_version: v2_r6_temporal_loo
+  srdtrans_ckpt: /ssd2/wjb/SPUR_MPM_v2_ssd2/pretrained/srdtrans_03hz.pth
+  srdtrans_img_time: 64
+  srdtrans_grad_checkpoint: true
+  dino_model: vit_small_patch16_dinov3.lvd1689m
+  dino_dim: 32
+  baseline_window_radius: 18
+  bypass_channels: 32
+  head_channels: 32
+  dc_mode: none
+  pg_alpha: 0.01
+  pg_read_var: 0.0001
+  pg_learnable: false
+  dropout: 0.0
+loss:
+  # Standard reconstruction + heteroscedastic variance target only.
+  func_loss_weight: 0.0
+  use_nll: true
+  beta_nll: 0.5
+  w_miss: 1.0
+  w_hp: 0.0
+  w_dt: 0.0
+  w_corr: 0.0
+  w_anti_bleed: 0.0
+  hp_window: 25
+  patch_size: 8
+  temporal_pool_size: 4
+  rising_boost: 1.5
+  neighbor_boost: 2.0
+data:
+  records_json: cache_v2/splits/neurofinder_records.json
+  split_json: cache_v2/splits/neurofinder_s1_crosslab.json
+  fold: 0
+  per_movie_norm: true
+  dark_b0_mode: border_p1_nonneg
+  black_border: 16
+  balance_by_group: true
+  low_photon_reduction: null
+  low_photon_reductions: [1.0, 4.0, 6.0, 10.0]
+  val_photon_factors: [1.0, 6.0]
+  noise_estimation: blind_obs
+  noise_stats_json: cache_v2/noise_stats.json
+  crop_tyx: [64, 128, 128]
+  val_stride: 64
+  dist_map_mode: physical_um
+  # Mirror of sampling.ky_choices/pattern_by_ky so train.py works whether it reads sampling or data.
+  ky_choices: [4, 4, 4, 2, 8]
+  pattern_by_ky:
+    4: [psis, psis, psis, static]
+    2: [psis]
+    8: [psis]
+  out_root: runs_v2/r6_20261228
+  run_name: r6_t1r_control__s0
+train:
+  optimizer_updates: 4000
+  max_updates: 4000
+  warmup_updates: 200
+  batch_size: 1
+  grad_accum: 8
+  grad_accum_steps: 8
+  precision: bf16
+  amp: true
+  amp_dtype: bf16
+  lr: 3.0e-4
+  min_lr_ratio: 0.01
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  samples_per_epoch: 512
+  num_workers: 2
+  log_every_updates: 20
+  val_every_updates: 400
+  dense_val_updates: 800
+  dense_val_every: 100
+  val_peak_align_gt: true
+  min_best_update: 800
+  ckpt_every_updates: 1000

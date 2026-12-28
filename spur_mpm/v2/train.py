@@ -202,8 +202,23 @@ def _load_optional_frozen_seg_head(cfg: dict[str, Any], device: torch.device) ->
     return seg_head
 
 
-def _active_patch_func_metrics(mu: torch.Tensor, target: torch.Tensor, patch_size: int = 8) -> tuple[float, float]:
-    """Compute active-patch ΔF/F Pearson r and peak-amplitude fidelity for TYX validation (R1-11)."""
+def _active_patch_func_metrics(
+    mu: torch.Tensor,
+    target: torch.Tensor,
+    patch_size: int = 8,
+    *,
+    val_peak_align_gt: bool = False,
+) -> tuple[float, float]:
+    """Compute active-patch ΔF/F Pearson r and peak-amplitude fidelity for TYX validation (R1-11).
+
+    R6/Q3: when ``val_peak_align_gt=True`` the prediction peak amplitude is read
+    at the GROUND-TRUTH peak frame ``t_gt = argmax(gt)``:
+    ``p_amp = pt[t_gt] - P20(pt)`` and ``g_amp = gt[t_gt] - P20(gt)``.  This
+    prevents early under-trained high-frequency noise spikes from winning a
+    fake ``max(pt) - P20(pt)`` peak-fidelity score (R5 T1@u300 / T2@u600
+    selection-inversion bug).  Default ``False`` keeps the legacy behaviour
+    bit-identical for old tests and checkpoints.
+    """
     if mu.shape[2] < 4:
         return 0.0, 0.0
     p_tr, _, _ = extract_patch_traces(mu, patch_size=patch_size)
@@ -225,8 +240,13 @@ def _active_patch_func_metrics(mu: torch.Tensor, target: torch.Tensor, patch_siz
             corrs.append(r)
             g_base = float(np.percentile(gt, 20.0))
             p_base = float(np.percentile(pt, 20.0))
-            g_amp = float(np.max(gt) - g_base)
-            p_amp = float(np.max(pt) - p_base)
+            if val_peak_align_gt:
+                t_gt = int(np.argmax(gt))
+                g_amp = float(gt[t_gt] - g_base)
+                p_amp = float(pt[t_gt] - p_base)
+            else:
+                g_amp = float(np.max(gt) - g_base)
+                p_amp = float(np.max(pt) - p_base)
             if g_amp > 1e-5:
                 rel_err = abs(p_amp - g_amp) / g_amp
                 peak_fids.append(max(0.0, 1.0 - rel_err))
@@ -282,6 +302,7 @@ def validate_v2(
     max_batches: int | None = None,
     seg_head: torch.nn.Module | None = None,
     amp_dtype: str | torch.dtype | None = None,
+    val_peak_align_gt: bool = False,
 ) -> dict[str, float]:
     """Evaluate validation loss, full & missing-only PSNR, NLL, and TYX active-patch ΔF/F score.
 
@@ -289,6 +310,9 @@ def validate_v2(
     unclipped evaluation Gaussian NLL ``val_nll`` (computed on the raw model output
     variance, never clipped), together with bright/dark and observed/missing
     decomposition so a dark-region variance collapse cannot hide inside a mean.
+
+    R6/Q3: ``val_peak_align_gt=True`` reads the prediction peak amplitude at the
+    ground-truth peak frame (noise-spike-proof peak fidelity).
     """
     model.eval()
     losses, psnr_full, psnr_miss, nll_vals = [], [], [], []
@@ -312,15 +336,26 @@ def validate_v2(
             res = criterion(out, target, mask, gt_seg_mask=gt_mask, seg_head=seg_head)
         else:
             res = criterion(out, target, mask)
-            fc, fp = _active_patch_func_metrics(out["mu"], target)
+            fc, fp = _active_patch_func_metrics(
+                out["mu"], target, val_peak_align_gt=bool(val_peak_align_gt),
+            )
             func_corrs.append(fc)
             func_pfids.append(fp)
         losses.append(float(res["loss"].item()))
-        vf = batch.get("val_factor")
-        if torch.is_tensor(vf):
-            vf = vf.detach().cpu().numpy().tolist()
-        if not isinstance(vf, (list, tuple)):
-            vf = [vf] * int(out["mu"].shape[0])
+        vf_raw = batch.get("val_factor")
+        if torch.is_tensor(vf_raw):
+            vf_list = vf_raw.detach().cpu().numpy().tolist()
+        elif isinstance(vf_raw, (list, tuple)):
+            vf_list = list(vf_raw)
+        elif vf_raw is None:
+            vf_list = [None] * int(out["mu"].shape[0])
+        else:
+            vf_list = [vf_raw] * int(out["mu"].shape[0])
+        # R6/Q3 fix: the previous ``if axes == "TYX" and per_f:`` guard skipped
+        # the FIRST validation batch (bi=0), because ``per_f`` was still empty
+        # before the loop body populated it — silently dropping bi=0 from
+        # ``val_per_factor`` and ``val_joint_func_score``.
+        vf = vf_list
 
         mu_np = out["mu"].detach().cpu().numpy()
         tgt_np = target.detach().cpu().numpy()
@@ -329,9 +364,11 @@ def validate_v2(
         # Per-sample functional metrics so a mixed-factor batch attributes each
         # sample to its own factor bucket (identical to batch mean when B=1).
         per_sample_func: list[tuple[float, float]] | None = None
-        if axes == "TYX" and per_f:
+        if axes == "TYX" and any(v is not None for v in vf_list):
             per_sample_func = [
-                _active_patch_func_metrics(out["mu"][i:i + 1], target[i:i + 1])
+                _active_patch_func_metrics(
+                    out["mu"][i:i + 1], target[i:i + 1], val_peak_align_gt=bool(val_peak_align_gt),
+                )
                 for i in range(mu_np.shape[0])
             ]
 
@@ -348,7 +385,7 @@ def validate_v2(
             d = _nll_decomposition(mu_np[i, 0], var_np[i, 0], tgt_np[i, 0], msk_np[i, 0])
             for k, v in d.items():
                 decomp.setdefault(k, []).append(v)
-            if vf is not None and vf[i] is not None:
+            if vf is not None and i < len(vf) and vf[i] is not None:
                 fb = _vf_bucket(str(vf[i]))
                 fb["loss"].append(float(res["loss"].item()))
                 fb["psnr_full"].append(float(pf))
@@ -455,6 +492,10 @@ def train_v2_from_datasets(
     val_every = max(1, int(tcfg.get("val_every_updates", 100)))
     ckpt_every = max(1, int(tcfg.get("ckpt_every_updates", 250)))
     num_workers = int(tcfg.get("num_workers", 0))
+    # R6/Q3: do not write ``best.pt`` before this many optimizer updates (the
+    # early dense-validation window selects under-trained noise-spike models).
+    min_best_update = max(0, int(tcfg.get("min_best_update", 0)))
+    val_peak_align_gt = bool(tcfg.get("val_peak_align_gt", False))
 
     name = run_name or f"{cfg.get('experiment', 'v2')}__{cfg['model']['name']}__{spec.tag}__s{seed}"
     run_dir = assert_v2_writable_path(safe_root / name)
@@ -473,6 +514,8 @@ def train_v2_from_datasets(
                 "device": str(device),
                 "amp_active": amp,
                 "amp_dtype": amp_dtype_name,
+                "min_best_update": int(min_best_update),
+                "val_peak_align_gt": bool(val_peak_align_gt),
             }
         },
     )
@@ -664,7 +707,10 @@ def train_v2_from_datasets(
         # early divergence/NaN cascades that coarse 400-step logging misses.
         dense_val = update <= 800 and (update % 100 == 0)
         if update % val_every == 0 or dense_val or update == total_updates:
-            vm = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head, amp_dtype=amp_dtype)
+            vm = validate_v2(
+                model, val_loader, criterion, device, axes=axes, amp=amp,
+                seg_head=seg_head, amp_dtype=amp_dtype, val_peak_align_gt=val_peak_align_gt,
+            )
             vm["update"] = float(update)
             _append_jsonl(run_dir / "val_log.jsonl", vm)
             if axes == "TYX" and "val_joint_func_score" in vm and np.isfinite(vm["val_joint_func_score"]):
@@ -675,7 +721,11 @@ def train_v2_from_datasets(
                 score = float(vm["val_func_score"])
             else:
                 score = vm["val_psnr_missing"] if np.isfinite(vm["val_psnr_missing"]) else vm["val_psnr_full"]
-            if score > best_psnr_miss:
+            # R6/Q3: still log every validation point, but forbid writing
+            # ``best.pt`` while update < min_best_update (early noise-spike
+            # models must never win selection).  ``best_psnr_miss`` is only
+            # advanced once the guard is passed.
+            if (update >= min_best_update) and (score > best_psnr_miss):
                 best_psnr_miss = score
                 torch.save(
                     {
@@ -723,7 +773,10 @@ def train_v2_from_datasets(
     if nan_stop_update is not None and nan_stop_reason in ("non_finite_parameters", "amp_scale_zero"):
         final_val = {"val_loss": float("nan"), "val_nll": float("nan"), "nan_stop": True}
     else:
-        final_val = validate_v2(model, val_loader, criterion, device, axes=axes, amp=amp, seg_head=seg_head, amp_dtype=amp_dtype)
+        final_val = validate_v2(
+            model, val_loader, criterion, device, axes=axes, amp=amp,
+            seg_head=seg_head, amp_dtype=amp_dtype, val_peak_align_gt=val_peak_align_gt,
+        )
     summary: dict[str, Any] = {
         "run_dir": str(run_dir),
         "run_name": name,
@@ -740,6 +793,8 @@ def train_v2_from_datasets(
         "micro_steps_executed": micro_steps_executed,
         "grad_accum": grad_accum,
         "effective_batch_size": batch_size * grad_accum,
+        "min_best_update": int(min_best_update),
+        "val_peak_align_gt": bool(val_peak_align_gt),
         "lr_initial": lr_history[0] if lr_history else lr,
         "lr_final": float(opt.param_groups[0]["lr"]),
         "best_val_psnr_missing": best_psnr_miss,
@@ -843,6 +898,7 @@ def run_v2_training(
             raise ValueError("Set only one of data.low_photon_reduction / data.low_photon_reductions")
         # R4-05: per-sample blind obs-only noise estimation is default for functional training.
         data_noise_estimation = str(dcfg.get("noise_estimation", "blind_obs"))
+        data_dark_b0_mode = str(dcfg.get("dark_b0_mode", "border_p1"))
         train_items, norm_stats = load_func_records(
             train_recs,
             norm_stats=None,
@@ -850,6 +906,7 @@ def run_v2_training(
             per_movie_norm=per_movie,
             black_border=int(dcfg.get("black_border", 16)),
             noise_stats_by_movie=noise_stats_by_movie,
+            dark_b0_mode=data_dark_b0_mode,
         )
         val_items, _ = load_func_records(
             val_recs,
@@ -859,6 +916,7 @@ def run_v2_training(
             black_border=int(dcfg.get("black_border", 16)),
             frame_range=(0, 1600),
             noise_stats_by_movie=noise_stats_by_movie,
+            dark_b0_mode=data_dark_b0_mode,
         )
         if low_photon_reduction is not None and noise_stats_by_movie:
             vals = [noise_stats_by_movie[str(item["sample_id"])] for item in train_items if str(item["sample_id"]) in noise_stats_by_movie]
@@ -925,6 +983,7 @@ def run_v2_training(
             ky_choices=ky_choices,
             pattern_by_ky=pattern_by_ky,
             dist_map_mode=dist_map_mode,
+            dark_b0_mode=data_dark_b0_mode,
         )
         raw_val_factors = dcfg.get("val_photon_factors")
         val_factors = (
@@ -947,6 +1006,7 @@ def run_v2_training(
             noise_estimation=data_noise_estimation,
             black_border=int(dcfg.get("black_border", 16)),
             dist_map_mode=dist_map_mode,
+            dark_b0_mode=data_dark_b0_mode,
         )
 
     return train_v2_from_datasets(

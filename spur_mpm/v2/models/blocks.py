@@ -24,8 +24,15 @@ __all__ = [
     "unpad_xy",
     "AnisoFactorizedResBlock",
     "MaskNormalizedBaselineAnchor",
+    "ANCHOR_VERSIONS",
     "AnatomyGatedSpatialAttention",
 ]
+
+#: Supported ``anchor_version`` values for ``MaskNormalizedBaselineAnchor``.
+#: ``v1_r5`` is the historical R5 estimator (default, bit-exact legacy);
+#: ``v2_r6_temporal_loo`` is the deterministic R6 noise-adaptive temporal-LOO
+#: estimator with a single-photon step dead zone and spatial Y fallback.
+ANCHOR_VERSIONS = ("v1_r5", "v2_r6_temporal_loo")
 
 
 def pick_gn_groups(channels: int, max_groups: int = 8) -> int:
@@ -140,8 +147,26 @@ class MaskNormalizedBaselineAnchor(nn.Module):
         window_radius: int = 6,
         spike_scale_init: float = 0.25,
         exclude_center: bool = False,
+        anchor_version: str = "v1_r5",
+        k_sigma: float = 2.0,
+        k_quantum: float = 1.1,
+        tau_floor: float = 0.05,
+        anchor_passes: int = 1,
+        alpha_floor: float = 1e-3,
+        read_var_floor: float = 1e-6,
     ) -> None:
         super().__init__()
+        if anchor_version not in ANCHOR_VERSIONS:
+            raise ValueError(
+                f"Unsupported anchor_version {anchor_version!r}; expected one of {ANCHOR_VERSIONS}"
+            )
+        self.anchor_version = str(anchor_version)
+        self.k_sigma = float(k_sigma)
+        self.k_quantum = float(k_quantum)
+        self.tau_floor = float(tau_floor)
+        self.anchor_passes = int(max(1, anchor_passes))
+        self.alpha_floor = float(alpha_floor)
+        self.read_var_floor = float(read_var_floor)
         self.window_radius = max(1, int(window_radius))
         self.exclude_center = bool(exclude_center)
         k = 2 * self.window_radius + 1
@@ -195,16 +220,40 @@ class MaskNormalizedBaselineAnchor(nn.Module):
         self,
         y_obs: torch.Tensor,
         mask: torch.Tensor,
-        i0_fallback: torch.Tensor,
+        i0_fallback: torch.Tensor | None,
         eps: float = 1e-5,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        *,
+        alpha_map: torch.Tensor | float | None = None,
+        read_var_map: torch.Tensor | float | None = None,
+        dark_offset_map: torch.Tensor | float | None = None,
+        return_metrics: bool = False,
+    ):
         """Return ``(baseline B_t, coverage C_t, residual_obs ΔY_t)``.
 
         The returned ``delta_y = m * (y_obs - baseline)`` still uses the full
         observation at the centre frame (its residual is a target, not a
         baseline leak); only ``baseline`` is centre-excluded when
         ``exclude_center=True``.
+
+        When ``anchor_version="v2_r6_temporal_loo"`` the estimator is the
+        deterministic ``torch.no_grad`` R6 temporal-LOO estimator (see
+        ``_forward_v2_temporal_loo``).  If ``return_metrics=True`` a 4-tuple
+        ``(baseline, coverage, delta_y, metrics_dict)`` is returned; otherwise
+        the historical 3-tuple is returned so existing callers stay unchanged.
         """
+        if self.anchor_version == "v2_r6_temporal_loo":
+            return self._forward_v2_temporal_loo(
+                y_obs,
+                mask,
+                i0_fallback,
+                eps=eps,
+                alpha_map=alpha_map,
+                read_var_map=read_var_map,
+                dark_offset_map=dark_offset_map,
+                return_metrics=return_metrics,
+            )
+        if return_metrics:
+            raise ValueError("return_metrics is only supported for anchor_version='v2_r6_temporal_loo'")
         m = mask.to(dtype=y_obs.dtype)
         loo = self.exclude_center
         # Pass 1: mask-normalized temporal mean (centre excluded under LOO)
@@ -245,6 +294,322 @@ class MaskNormalizedBaselineAnchor(nn.Module):
         baseline = valid2 * b_robust + (1.0 - valid2) * b_init
         delta_y = m * (y_obs - baseline)
         return baseline, coverage, delta_y
+
+    # ------------------------------------------------------------------
+    # R6 v2_r6_temporal_loo: deterministic noise-adaptive temporal LOO
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _as_map(
+        val: torch.Tensor | float | None,
+        like: torch.Tensor,
+        default: float,
+        *,
+        min_val: float = 0.0,
+    ) -> torch.Tensor:
+        """Broadcast a scalar / (B,) / (B,1,T,H,W) override to ``like``'s shape."""
+        if val is None:
+            out = torch.full_like(like, float(default))
+        elif torch.is_tensor(val):
+            t = val.detach().to(device=like.device, dtype=like.dtype)
+            if t.ndim == 0:
+                out = t.expand_as(like).clone()
+            elif t.ndim == 1:
+                if t.shape[0] == like.shape[0]:
+                    out = t.view(-1, 1, 1, 1, 1).expand_as(like).clone()
+                else:
+                    out = t.mean().expand_as(like).clone()
+            elif t.shape == like.shape:
+                out = t.clone()
+            elif t.shape == (like.shape[0], 1, 1, 1, 1):
+                out = t.expand_as(like).clone()
+            elif t.shape == (like.shape[0], 1, 1, 1):
+                out = t.unsqueeze(2).expand_as(like).clone()
+            else:
+                out = torch.broadcast_to(t, like.shape).clone()
+        else:
+            out = torch.full_like(like, float(val))
+        return out.clamp_min(float(min_val))
+
+    @staticmethod
+    def _spatial_y_interp_fallback(
+        b: torch.Tensor, support: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """1-D spatial linear interpolation along Y over rows with temporal support.
+
+        ``b`` and ``support`` have shape ``(B, 1, T, H, W)``.  Rows where the
+        temporal support count is zero (target frame NOT observed at this row,
+        e.g. ``static`` skipped lines) are filled by linearly interpolating
+        ``b`` along Y from rows with ``support > 0`` of the SAME frame ``t``.
+        Boundary rows use nearest-neighbour extrapolation.  Columns with NO
+        supported row at all fall back to the constant ``0.0`` and are flagged
+        in ``fallback_mask`` (True where fallback happened).  The target frame
+        ``t`` never enters the interpolation: only other frames' observations
+        at spatially adjacent rows are read.
+        """
+        bsz, _, t_len, h, w = b.shape
+        supported = support > 0.5  # (B,1,T,H,W) bool
+        device = b.device
+        b_out = b.clone()
+        fallback_mask = torch.zeros_like(supported)
+
+        # Flatten (B, T) and operate in float64 for exact zero-leak invariance.
+        bb = b.permute(0, 2, 1, 3, 4).reshape(bsz * t_len, h, w).to(torch.float64)
+        ss = supported.permute(0, 2, 1, 3, 4).reshape(bsz * t_len, h, w)
+
+        y_idx = torch.arange(h, device=device, dtype=torch.float64).view(1, h, 1).expand(bsz * t_len, h, w)
+        big = float(h + 1)
+        neg = -1.0
+
+        # Previous supported row index per (n, y, x) via top-to-bottom cummax.
+        prev_idx = torch.where(ss, y_idx, torch.full_like(y_idx, neg)).cummax(dim=1).values
+        has_prev = prev_idx >= 0
+        pi = prev_idx.clamp_min(0).long()
+        # Gather the supported value at prev_idx from bb; where no prev row exists
+        # the gathered value is discarded by has_prev below.
+        prev_b = torch.gather(bb, 1, pi)
+        prev_b = torch.where(has_prev, prev_b, torch.zeros_like(prev_b))
+
+        # Next supported row index per (n, y, x) via bottom-to-top cummin.
+        next_idx = torch.where(ss, y_idx, torch.full_like(y_idx, big)).flip(1).cummin(dim=1).values.flip(1)
+        has_next = next_idx <= (h - 1)
+        ni = next_idx.clamp_max(h - 1).long()
+        next_b = torch.gather(bb, 1, ni)
+        next_b = torch.where(has_next, next_b, torch.zeros_like(next_b))
+
+        both = has_prev & has_next
+        denom = (next_idx - prev_idx).clamp_min(1.0)
+        frac = (y_idx - prev_idx) / denom
+        interp = prev_b * (1.0 - frac) + next_b * frac
+        filled = torch.where(
+            both,
+            interp,
+            torch.where(has_prev, prev_b, torch.where(has_next, next_b, torch.zeros_like(bb))),
+        )
+        no_support = (~has_prev) & (~has_next)
+        b_out_flat = torch.where(ss, bb, filled).to(b.dtype)
+        fb_flat = no_support & (~ss)
+
+        b_out = b_out_flat.reshape(bsz, 1, t_len, h, w)
+        fallback_mask = fb_flat.reshape(bsz, 1, t_len, h, w)
+        return b_out, fallback_mask
+
+    def _forward_v2_temporal_loo(
+        self,
+        y_obs: torch.Tensor,
+        mask: torch.Tensor,
+        i0_fallback: torch.Tensor | None = None,
+        *,
+        eps: float = 1e-5,
+        alpha_map: torch.Tensor | float | None = None,
+        read_var_map: torch.Tensor | float | None = None,
+        dark_offset_map: torch.Tensor | float | None = None,
+        return_metrics: bool = False,
+    ):
+        """Deterministic noise-adaptive temporal leave-one-out baseline (R6 Q2).
+
+        Properties
+        ----------
+        * **Strictly ``torch.no_grad()``**: no autograd graph over the 36
+          temporal offsets → zero gradient-tensor memory blow-up.
+        * **Strict temporal LOO**: offset 0 (``s == t``) is never visited, so
+          perturbing any observed value at target frame ``t`` leaves ``B(t)``
+          exactly unchanged on observed rows AND on spatially interpolated rows.
+        * **Offset accumulation**: loops over ``dt in [-r, +r] \\ {0}`` adding
+          directly into ``(B, 1, T, H, W)`` accumulators — never builds a
+          ``T x T x H x W`` tensor.
+        * **Noise + single-photon dead zone**: ``sigma_t = sqrt(alpha * relu(B0
+          + doff) + read_var)``; ``dead_zone = max(k_sigma*sigma_t, k_quantum*alpha)``;
+          target-specific positive excess ``relu(Y_s - B0(t) - dead_zone)``;
+          ``tau_t = max(tau_floor, sigma_t, alpha)``; weight
+          ``w_ts = K_dt * M_s / (1 + (pos/tau_t)^2)``; normalized to ``B(t)``.
+          This keeps sparse 1-photon-only movies (``02.01 6x``) unbiased while
+          robustly rejecting bright spikes / synchronous bursts / slow GCaMP
+          tails.
+        * **Zero-leak ``static`` fallback**: rows with ``support_count == 0``
+          are filled by 1-D spatial linear interpolation along Y of same-frame
+          ``B(t)`` from rows with support > 0 (nearest extrapolation at edges;
+          all-unsupported columns → ``0.0`` and ``fallback_mask=True``).  The
+          deprecated ``i0_fallback`` (which contains the centre frame) is NEVER
+          used in this version.
+
+        Returns
+        -------
+        baseline : ``(B,1,T,H,W)`` float32
+        coverage : ``(B,1,T,H,W)`` mask-normalized kernel coverage in ``[0,1]``
+        delta_y  : ``(B,1,T,H,W)`` ``M * (Y - baseline)``
+        metrics  : dict with ``support_count``, ``fallback_mask``,
+                   ``fallback_fraction``, ``coverage_raw``,
+                   ``dead_zone``, ``tau`` and ``weight_ratio`` (only when
+                   ``return_metrics=True``).
+        """
+        del i0_fallback  # explicitly forbidden in v2 (contains centre frame)
+        with torch.no_grad():
+            out_dtype = y_obs.dtype
+            m = mask.to(dtype=torch.float32)
+            y_raw = torch.nan_to_num(y_obs.to(dtype=torch.float32), nan=0.0, posinf=0.0, neginf=0.0)
+            y = y_raw * m
+            bsz, _, t_len, h, w = y.shape
+            r = self.window_radius
+            device = y.device
+            r_eff = min(r, max(t_len - 1, 0))
+
+            # Kernel (weights over offsets -r..r); centre tap zero for strict LOO.
+            k_full = self.temporal_kernel.view(-1).to(device=device, dtype=torch.float32)  # (2r+1,)
+            if r_eff == 0:
+                # Degenerate single-frame clip: no temporal support, all fallback.
+                b_zero = torch.zeros((bsz, 1, t_len, h, w), device=device, dtype=torch.float32)
+                cov = torch.zeros_like(b_zero)
+                sup = torch.zeros_like(b_zero)
+                fb = torch.ones((bsz, 1, t_len, h, w), device=device, dtype=torch.bool)
+                dy = m * (y - b_zero)
+                if return_metrics:
+                    return b_zero.to(out_dtype), cov.to(out_dtype), dy.to(out_dtype), {
+                        "support_count": sup, "fallback_mask": fb,
+                        "fallback_fraction": fb.to(torch.float32).mean(),
+                        "coverage_raw": cov, "dead_zone": torch.zeros_like(cov),
+                        "tau": torch.zeros_like(cov), "weight_ratio": torch.ones_like(cov),
+                    }
+                return b_zero.to(out_dtype), cov.to(out_dtype), dy.to(out_dtype)
+
+            # Available kernel mass per target frame t (after clipping at edges).
+            k_avail = torch.zeros(t_len, device=device, dtype=torch.float32)
+            offsets: list[tuple[int, float]] = []
+            for k_i in range(2 * r + 1):
+                dt = k_i - r
+                if dt == 0:
+                    continue
+                wk = float(k_full[k_i].item())
+                if wk == 0.0 or abs(dt) > t_len - 1:
+                    continue
+                if dt > 0:
+                    t_lo, t_hi, s_lo = 0, t_len - dt, dt
+                else:
+                    t_lo, t_hi, s_lo = -dt, t_len, 0
+                if t_lo >= t_hi:
+                    continue
+                offsets.append((dt, wk))
+                k_avail[t_lo:t_hi] += wk
+            # If truncation happened because r > t_len-1, renormalize the
+            # truncated kernel (exact LOO: centre tap already excluded).
+            if r_eff < r:
+                s = float(k_avail.max().item())
+                if s > 0:
+                    k_avail = k_avail / s
+                    offsets = [(dt, wk / s) for dt, wk in offsets]
+
+            # ---- Pass 1: centre-excluded mask-weighted temporal mean ----
+            den1 = torch.zeros((bsz, 1, t_len, h, w), device=device, dtype=torch.float32)
+            num1 = torch.zeros_like(den1)
+            sup_count = torch.zeros_like(den1)
+            for dt, wk in offsets:
+                if dt > 0:
+                    t_lo, t_hi, s_lo = 0, t_len - dt, dt
+                else:
+                    t_lo, t_hi, s_lo = -dt, t_len, 0
+                s_hi = s_lo + (t_hi - t_lo)
+                ms = m[:, :, s_lo:s_hi]
+                den1[:, :, t_lo:t_hi] += wk * ms
+                num1[:, :, t_lo:t_hi] += wk * (ms * y[:, :, s_lo:s_hi])
+                sup_count[:, :, t_lo:t_hi] += (ms > 0.5).to(torch.float32)
+
+            has1 = den1 > 1e-8
+            b0 = torch.where(has1, num1 / den1.clamp_min(1e-8), torch.zeros_like(num1))
+            k_a = k_avail.view(1, 1, t_len, 1, 1)
+            coverage_raw = torch.where(k_a > 1e-8, den1 / k_a.clamp_min(1e-8), torch.zeros_like(den1)).clamp(0.0, 1.0)
+
+            # ---- Noise maps (blind estimates, FP32, clamped to safe floors) ----
+            like = b0
+            alpha = self._as_map(alpha_map, like, max(self.alpha_floor, 1e-3), min_val=self.alpha_floor)
+            read_var = self._as_map(read_var_map, like, max(self.read_var_floor, 1e-6), min_val=self.read_var_floor)
+            doff = self._as_map(dark_offset_map, like, 0.0, min_val=-1e6)
+
+            # ---- Pass 2 (1..anchor_passes IRWLS): noise + quantum dead zone ----
+            cur = b0.clone()
+            dead_zone = torch.zeros_like(b0)
+            tau_t = torch.zeros_like(b0)
+            weight_ratio_stat = torch.ones_like(b0)
+            for _pass in range(self.anchor_passes):
+                sigma_t = torch.sqrt(
+                    torch.clamp(alpha * torch.relu(cur + doff) + read_var, min=1e-8)
+                )
+                dead_zone = torch.maximum(
+                    torch.full_like(sigma_t, self.k_sigma) * sigma_t,
+                    torch.full_like(sigma_t, self.k_quantum) * alpha,
+                )
+                tau_t = torch.maximum(
+                    torch.full_like(sigma_t, self.tau_floor),
+                    torch.maximum(sigma_t, alpha),
+                )
+                den2 = torch.zeros_like(den1)
+                num2 = torch.zeros_like(num1)
+                den_w = torch.zeros_like(den1)
+                den_raw = torch.zeros_like(den1)
+                for dt, wk in offsets:
+                    if dt > 0:
+                        t_lo, t_hi, s_lo = 0, t_len - dt, dt
+                    else:
+                        t_lo, t_hi, s_lo = -dt, t_len, 0
+                    s_hi = s_lo + (t_hi - t_lo)
+                    ms = m[:, :, s_lo:s_hi]
+                    ys = y[:, :, s_lo:s_hi]
+                    cur_t = cur[:, :, t_lo:t_hi]
+                    dz_t = dead_zone[:, :, t_lo:t_hi]
+                    tau_l = tau_t[:, :, t_lo:t_hi]
+                    pos = torch.relu(ys - cur_t - dz_t)
+                    ws = wk * ms / (1.0 + (pos / tau_l) ** 2)
+                    den2[:, :, t_lo:t_hi] += ws
+                    num2[:, :, t_lo:t_hi] += ws * ys
+                    den_w[:, :, t_lo:t_hi] += ws
+                    den_raw[:, :, t_lo:t_hi] += wk * ms
+                has2 = den2 > 1e-8
+                b_new = torch.where(has2, num2 / den2.clamp_min(1e-8), cur)
+                # Diagnostic: mean robust weight / raw weight over supported entries.
+                w_ratio = torch.where(den_raw > 1e-8, den_w / den_raw.clamp_min(1e-8), torch.ones_like(den_w))
+                weight_ratio_stat = torch.where(has2, w_ratio, torch.ones_like(w_ratio))
+                cur = b_new
+
+            # ---- Strict zero-leak static fallback ----
+            # Unsupported rows (support_count == 0, e.g. static skipped lines)
+            # are filled by 1-D spatial linear interpolation along Y of the
+            # same-frame B(t) from supported rows (nearest at edges; an
+            # entirely unsupported (t, x) column with no supported Y row falls
+            # back to 0.0 and fallback_mask=True).  The deprecated i0_fallback
+            # (which contains the centre frame) is NEVER used here.
+            observed_rows = sup_count > 0.5
+            b_obs = torch.where(observed_rows, cur, torch.zeros_like(cur))
+            b_interp, fallback_mask = self._spatial_y_interp_fallback(b_obs, sup_count)
+            baseline = torch.where(observed_rows, cur, b_interp)
+            baseline = torch.nan_to_num(baseline, nan=0.0, posinf=0.0, neginf=0.0)
+            # Effective support count: temporal support plus spatial-fallback support.
+            support_out = sup_count.clone()
+            spatial_sup = ((~fallback_mask) & (~observed_rows)).to(torch.float32)
+            support_out = support_out + spatial_sup
+            # Pixel/column-level coverage reflects spatial fallback too (coverage=1 for
+            # fully supported or spatially filled pixels); pure kernel coverage kept
+            # in metrics["coverage_raw"].
+            coverage = (support_out > 0.5).to(torch.float32)
+            coverage_raw = torch.where(k_a > 1e-8, den1 / k_a.clamp_min(1e-8), torch.zeros_like(den1)).clamp(0.0, 1.0)
+            delta_y = m * (y_raw - baseline)
+            base_out = baseline.to(dtype=out_dtype)
+            cov_out = coverage.to(dtype=out_dtype)
+            dy_out = delta_y.to(dtype=out_dtype)
+            if return_metrics:
+                metrics = {
+                    "support_count": support_out,
+                    "temporal_support_count": sup_count,
+                    "fallback_mask": fallback_mask,
+                    "fallback_fraction": fallback_mask.to(torch.float32).mean(),
+                    "coverage_raw": coverage_raw,
+                    "dead_zone": dead_zone,
+                    "tau": tau_t,
+                    "weight_ratio": weight_ratio_stat,
+                    "b0": b0,
+                    "alpha_used": alpha,
+                    "read_var_used": read_var,
+                    "dark_offset_used": doff,
+                }
+                return base_out, cov_out, dy_out, metrics
+            return base_out, cov_out, dy_out
 
 
 class AnatomyGatedSpatialAttention(nn.Module):
