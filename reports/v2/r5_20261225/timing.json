@@ -1,0 +1,925 @@
+{
+  "schema": "spur_mpm_v2_r4_stage_timing_v2_q0",
+  "device": "cuda",
+  "repeats": 5,
+  "functional_max_frames": 512,
+  "functional_input_factors": [
+    1.0,
+    6.0
+  ],
+  "functional_network_factors": [
+    1.0
+  ],
+  "dist_map_mode": "normalized",
+  "notes": "R5/Q0: no subtracted pseudo-DC stage.  Total compute is measured directly and additively: total_cold = input_construction + tiled forward (network + in-model PG-DC fusion); total_hot = tiled forward only with inputs already prepared/cached.  Each arm is timed with its OWN checkpoint SamplingSpecV2 geometry (no hard-coded staggered label).  repeats raw values, median/min/max/p95, peak CUDA allocated & reserved MB are recorded. IO, plotting, metrics and file reads are excluded.",
+  "arms": {
+    "I0_linear_psis@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "photon_factor": 1.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.499367770040408,
+            4.290285860886797,
+            4.382490582996979,
+            4.224666425026953,
+            4.2769979608710855
+          ],
+          "median": 4.290285860886797,
+          "min": 4.224666425026953,
+          "max": 4.499367770040408,
+          "range": 0.27470134501345456,
+          "p95": 4.475992332631722,
+          "n": 5
+        }
+      },
+      "post_step": {
+        "raw": [
+          0.8673073211684823,
+          0.8600665219128132,
+          0.9034712330903858,
+          0.8791317020077258,
+          0.9014334690291435
+        ],
+        "median": 0.8791317020077258,
+        "min": 0.8600665219128132,
+        "max": 0.9034712330903858,
+        "range": 0.04340471117757261,
+        "p95": 0.9030636802781373,
+        "n": 5
+      },
+      "total_cold_s": {
+        "raw": [
+          5.36667509120889,
+          5.1503523827996105,
+          5.285961816087365,
+          5.103798127034679,
+          5.178431429900229
+        ],
+        "median": 5.178431429900229,
+        "min": 5.103798127034679,
+        "max": 5.36667509120889,
+        "range": 0.262876964174211,
+        "p95": 5.350532436184585,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          5.36667509120889,
+          5.1503523827996105,
+          5.285961816087365,
+          5.103798127034679,
+          5.178431429900229
+        ],
+        "median": 5.178431429900229,
+        "min": 5.103798127034679,
+        "max": 5.36667509120889,
+        "range": 0.262876964174211,
+        "p95": 5.350532436184585,
+        "n": 5
+      },
+      "peak_vram_mb": 0.0,
+      "peak_allocated_mb": 0.0,
+      "peak_reserved_mb": 0.0,
+      "repeats": 5,
+      "device_executed": "cpu",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference: total = input_construction + post_step only. post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 98.87163843547592
+    },
+    "I0_psis_st@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "photon_factor": 1.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.499367770040408,
+            4.290285860886797,
+            4.382490582996979,
+            4.224666425026953,
+            4.2769979608710855
+          ],
+          "median": 4.290285860886797,
+          "min": 4.224666425026953,
+          "max": 4.499367770040408,
+          "range": 0.27470134501345456,
+          "p95": 4.475992332631722,
+          "n": 5
+        }
+      },
+      "post_step": {
+        "raw": [
+          3.349131412105635,
+          3.2779628690332174,
+          3.388125869911164,
+          3.353814975824207,
+          3.3655366871971637
+        ],
+        "median": 3.353814975824207,
+        "min": 3.2779628690332174,
+        "max": 3.388125869911164,
+        "range": 0.11016300087794662,
+        "p95": 3.383608033368364,
+        "n": 5
+      },
+      "total_cold_s": {
+        "raw": [
+          7.848499182146043,
+          7.568248729920015,
+          7.770616452908143,
+          7.57848140085116,
+          7.642534648068249
+        ],
+        "median": 7.642534648068249,
+        "min": 7.568248729920015,
+        "max": 7.848499182146043,
+        "range": 0.28025045222602785,
+        "p95": 7.832922636298463,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          7.848499182146043,
+          7.568248729920015,
+          7.770616452908143,
+          7.57848140085116,
+          7.642534648068249
+        ],
+        "median": 7.642534648068249,
+        "min": 7.568248729920015,
+        "max": 7.848499182146043,
+        "range": 0.28025045222602785,
+        "p95": 7.832922636298463,
+        "n": 5
+      },
+      "peak_vram_mb": 0.0,
+      "peak_allocated_mb": 0.0,
+      "peak_reserved_mb": 0.0,
+      "repeats": 5,
+      "device_executed": "cpu",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference: total = input_construction + post_step only. post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 66.99348103438625
+    },
+    "I0_gauss_psis@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "photon_factor": 1.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.499367770040408,
+            4.290285860886797,
+            4.382490582996979,
+            4.224666425026953,
+            4.2769979608710855
+          ],
+          "median": 4.290285860886797,
+          "min": 4.224666425026953,
+          "max": 4.499367770040408,
+          "range": 0.27470134501345456,
+          "p95": 4.475992332631722,
+          "n": 5
+        }
+      },
+      "post_step": {
+        "raw": [
+          3.713641795096919,
+          3.6314649160485715,
+          3.8736531871836632,
+          3.785229534143582,
+          3.723946147132665
+        ],
+        "median": 3.723946147132665,
+        "min": 3.6314649160485715,
+        "max": 3.8736531871836632,
+        "range": 0.24218827113509178,
+        "p95": 3.855968456575647,
+        "n": 5
+      },
+      "total_cold_s": {
+        "raw": [
+          8.213009565137327,
+          7.921750776935369,
+          8.256143770180643,
+          8.009895959170535,
+          8.00094410800375
+        ],
+        "median": 8.009895959170535,
+        "min": 7.921750776935369,
+        "max": 8.256143770180643,
+        "range": 0.33439299324527383,
+        "p95": 8.24751692917198,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          8.213009565137327,
+          7.921750776935369,
+          8.256143770180643,
+          8.009895959170535,
+          8.00094410800375
+        ],
+        "median": 8.009895959170535,
+        "min": 7.921750776935369,
+        "max": 8.256143770180643,
+        "range": 0.33439299324527383,
+        "p95": 8.24751692917198,
+        "n": 5
+      },
+      "peak_vram_mb": 0.0,
+      "peak_allocated_mb": 0.0,
+      "peak_reserved_mb": 0.0,
+      "repeats": 5,
+      "device_executed": "cpu",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference: total = input_construction + post_step only. post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 63.920930135654366
+    },
+    "I0_linear_psis@6x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "photon_factor": 6.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            3.782151360064745,
+            3.864851900143549,
+            3.7928696691524237,
+            3.7875040378421545,
+            3.7878746911883354
+          ],
+          "median": 3.7878746911883354,
+          "min": 3.782151360064745,
+          "max": 3.864851900143549,
+          "range": 0.0827005400788039,
+          "p95": 3.8504554539453237,
+          "n": 5
+        }
+      },
+      "post_step": {
+        "raw": [
+          0.9024216430261731,
+          0.8690576329827309,
+          0.8580450979061425,
+          0.8504550261422992,
+          0.8525559459812939
+        ],
+        "median": 0.8580450979061425,
+        "min": 0.8504550261422992,
+        "max": 0.9024216430261731,
+        "range": 0.05196661688387394,
+        "p95": 0.8957488410174846,
+        "n": 5
+      },
+      "total_cold_s": {
+        "raw": [
+          4.684573003090918,
+          4.73390953312628,
+          4.650914767058566,
+          4.637959063984454,
+          4.640430637169629
+        ],
+        "median": 4.650914767058566,
+        "min": 4.637959063984454,
+        "max": 4.73390953312628,
+        "range": 0.09595046914182603,
+        "p95": 4.724042227119208,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          4.684573003090918,
+          4.73390953312628,
+          4.650914767058566,
+          4.637959063984454,
+          4.640430637169629
+        ],
+        "median": 4.650914767058566,
+        "min": 4.637959063984454,
+        "max": 4.73390953312628,
+        "range": 0.09595046914182603,
+        "p95": 4.724042227119208,
+        "n": 5
+      },
+      "peak_vram_mb": 0.0,
+      "peak_allocated_mb": 0.0,
+      "peak_reserved_mb": 0.0,
+      "repeats": 5,
+      "device_executed": "cpu",
+      "alpha_override": 1.2141660962318854,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference: total = input_construction + post_step only. post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 110.08587033810777
+    },
+    "I0_psis_st@6x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "photon_factor": 6.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            3.782151360064745,
+            3.864851900143549,
+            3.7928696691524237,
+            3.7875040378421545,
+            3.7878746911883354
+          ],
+          "median": 3.7878746911883354,
+          "min": 3.782151360064745,
+          "max": 3.864851900143549,
+          "range": 0.0827005400788039,
+          "p95": 3.8504554539453237,
+          "n": 5
+        }
+      },
+      "post_step": {
+        "raw": [
+          3.299463876057416,
+          3.342387802898884,
+          3.361285817110911,
+          3.3619154170155525,
+          3.4030922441743314
+        ],
+        "median": 3.361285817110911,
+        "min": 3.299463876057416,
+        "max": 3.4030922441743314,
+        "range": 0.10362836811691523,
+        "p95": 3.3948568787425755,
+        "n": 5
+      },
+      "total_cold_s": {
+        "raw": [
+          7.081615236122161,
+          7.207239703042433,
+          7.154155486263335,
+          7.149419454857707,
+          7.190966935362667
+        ],
+        "median": 7.154155486263335,
+        "min": 7.081615236122161,
+        "max": 7.207239703042433,
+        "range": 0.12562446692027152,
+        "p95": 7.2039851495064795,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          7.081615236122161,
+          7.207239703042433,
+          7.154155486263335,
+          7.149419454857707,
+          7.190966935362667
+        ],
+        "median": 7.154155486263335,
+        "min": 7.081615236122161,
+        "max": 7.207239703042433,
+        "range": 0.12562446692027152,
+        "p95": 7.2039851495064795,
+        "n": 5
+      },
+      "peak_vram_mb": 0.0,
+      "peak_allocated_mb": 0.0,
+      "peak_reserved_mb": 0.0,
+      "repeats": 5,
+      "device_executed": "cpu",
+      "alpha_override": 1.2141660962318854,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference: total = input_construction + post_step only. post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 71.56679792368074
+    },
+    "I0_gauss_psis@6x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "photon_factor": 6.0,
+      "n_parameters": 0,
+      "ensemble_count": 0,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            3.782151360064745,
+            3.864851900143549,
+            3.7928696691524237,
+            3.7875040378421545,
+            3.7878746911883354
+          ],
+          "median": 3.7878746911883354,
+          "min": 3.782151360064745,
+          "max": 3.864851900143549,
+          "range": 0.0827005400788039,
+          "p95": 3.8504554539453237,
+          "n": 5
+        }
+      },
+      "post_step": {
+        "raw": [
+          3.8645738048944622,
+          3.635684792883694,
+          3.66694567585364,
+          3.642800349975005,
+          3.7040207379031926
+        ],
+        "median": 3.66694567585364,
+        "min": 3.635684792883694,
+        "max": 3.8645738048944622,
+        "range": 0.22888901201076806,
+        "p95": 3.8324631914962084,
+        "n": 5
+      },
+      "total_cold_s": {
+        "raw": [
+          7.646725164959207,
+          7.500536693027243,
+          7.459815345006064,
+          7.430304387817159,
+          7.491895429091528
+        ],
+        "median": 7.491895429091528,
+        "min": 7.430304387817159,
+        "max": 7.646725164959207,
+        "range": 0.21642077714204788,
+        "p95": 7.617487470572814,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          7.646725164959207,
+          7.500536693027243,
+          7.459815345006064,
+          7.430304387817159,
+          7.491895429091528
+        ],
+        "median": 7.491895429091528,
+        "min": 7.430304387817159,
+        "max": 7.646725164959207,
+        "range": 0.21642077714204788,
+        "p95": 7.617487470572814,
+        "n": 5
+      },
+      "peak_vram_mb": 0.0,
+      "peak_allocated_mb": 0.0,
+      "peak_reserved_mb": 0.0,
+      "repeats": 5,
+      "device_executed": "cpu",
+      "alpha_override": 1.2141660962318854,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "note": "Analytic CPU reference: total = input_construction + post_step only. post_step = per-frame linear (temporal_blend=0.0) for I0_linear_psis, temporal blend (temporal_blend=0.5) for I0_psis_st, or Gaussian smoothing sigma=0.8 on I0 for I0_gauss_psis.",
+      "throughput_fps_median": 68.3405160744596
+    },
+    "unet3d_l1_psis_ky4@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "dist_map_mode": "normalized",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "photon_factor": 1.0,
+      "n_parameters": 1027969,
+      "ensemble_count": 1,
+      "has_pg_dc": false,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.499367770040408,
+            4.290285860886797,
+            4.382490582996979,
+            4.224666425026953,
+            4.2769979608710855
+          ],
+          "median": 4.290285860886797,
+          "min": 4.224666425026953,
+          "max": 4.499367770040408,
+          "range": 0.27470134501345456,
+          "p95": 4.475992332631722,
+          "n": 5
+        }
+      },
+      "forward_hot": {
+        "forward_s": {
+          "raw": [
+            87.99323391215876,
+            88.16139020514674,
+            88.11397330788895,
+            86.76123846299015,
+            85.29665916902013
+          ],
+          "median": 87.99323391215876,
+          "min": 85.29665916902013,
+          "max": 88.16139020514674,
+          "range": 2.8647310361266136,
+          "p95": 88.15190682569519,
+          "n": 5
+        },
+        "peak_allocated_mb": 939.9462890625,
+        "peak_reserved_mb": 1246.0
+      },
+      "total_cold_s": {
+        "raw": [
+          92.49260168219917,
+          92.45167606603354,
+          92.49646389088593,
+          90.9859048880171,
+          89.57365712989122
+        ],
+        "median": 92.45167606603354,
+        "min": 89.57365712989122,
+        "max": 92.49646389088593,
+        "range": 2.9228067609947175,
+        "p95": 92.49569144914858,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          87.99323391215876,
+          88.16139020514674,
+          88.11397330788895,
+          86.76123846299015,
+          85.29665916902013
+        ],
+        "median": 87.99323391215876,
+        "min": 85.29665916902013,
+        "max": 88.16139020514674,
+        "range": 2.8647310361266136,
+        "p95": 88.15190682569519,
+        "n": 5
+      },
+      "peak_vram_mb": 939.9462890625,
+      "peak_allocated_mb": 939.9462890625,
+      "peak_reserved_mb": 1246.0,
+      "repeats": 5,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 5.538028316915579,
+      "note": "Direct additive timing (no subtracted DC stage): total_cold = obs-only input construction at this factor + tiled forward (network + in-model PG-DC/Hard-DC fusion); total_hot = tiled forward only.  Forward cost is factor-independent."
+    },
+    "r5_t0_corrected@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "dist_map_mode": "normalized",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "photon_factor": 1.0,
+      "n_parameters": 734025,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.499367770040408,
+            4.290285860886797,
+            4.382490582996979,
+            4.224666425026953,
+            4.2769979608710855
+          ],
+          "median": 4.290285860886797,
+          "min": 4.224666425026953,
+          "max": 4.499367770040408,
+          "range": 0.27470134501345456,
+          "p95": 4.475992332631722,
+          "n": 5
+        }
+      },
+      "forward_hot": {
+        "forward_s": {
+          "raw": [
+            185.4105003979057,
+            187.51430852990597,
+            187.48164182784967,
+            188.11889803409576,
+            187.39332875795662
+          ],
+          "median": 187.48164182784967,
+          "min": 185.4105003979057,
+          "max": 188.11889803409576,
+          "range": 2.708397636190057,
+          "p95": 187.9979801332578,
+          "n": 5
+        },
+        "peak_allocated_mb": 4338.26025390625,
+        "peak_reserved_mb": 4668.0
+      },
+      "total_cold_s": {
+        "raw": [
+          189.90986816794612,
+          191.80459439079277,
+          191.86413241084665,
+          192.34356445912272,
+          191.6703267188277
+        ],
+        "median": 191.80459439079277,
+        "min": 189.90986816794612,
+        "max": 192.34356445912272,
+        "range": 2.4336962911766022,
+        "p95": 192.2476780494675,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          185.4105003979057,
+          187.51430852990597,
+          187.48164182784967,
+          188.11889803409576,
+          187.39332875795662
+        ],
+        "median": 187.48164182784967,
+        "min": 185.4105003979057,
+        "max": 188.11889803409576,
+        "range": 2.708397636190057,
+        "p95": 187.9979801332578,
+        "n": 5
+      },
+      "peak_vram_mb": 4338.26025390625,
+      "peak_allocated_mb": 4338.26025390625,
+      "peak_reserved_mb": 4668.0,
+      "repeats": 5,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 2.669383398381085,
+      "note": "Direct additive timing (no subtracted DC stage): total_cold = obs-only input construction at this factor + tiled forward (network + in-model PG-DC/Hard-DC fusion); total_hot = tiled forward only.  Forward cost is factor-independent."
+    },
+    "r5_t1_control@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "dist_map_mode": "physical_um",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "photon_factor": 1.0,
+      "n_parameters": 23438067,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.333574584918097,
+            4.332218389958143,
+            4.35619745310396,
+            4.377304495079443,
+            4.30993155692704
+          ],
+          "median": 4.333574584918097,
+          "min": 4.30993155692704,
+          "max": 4.377304495079443,
+          "range": 0.06737293815240264,
+          "p95": 4.373083086684346,
+          "n": 5
+        }
+      },
+      "forward_hot": {
+        "forward_s": {
+          "raw": [
+            122.98312561307102,
+            130.44503348693252,
+            129.4045263179578,
+            130.44858217099681,
+            120.83789253700525
+          ],
+          "median": 129.4045263179578,
+          "min": 120.83789253700525,
+          "max": 130.44858217099681,
+          "range": 9.61068963399157,
+          "p95": 130.44787243418395,
+          "n": 5
+        },
+        "peak_allocated_mb": 948.384765625,
+        "peak_reserved_mb": 1100.0
+      },
+      "total_cold_s": {
+        "raw": [
+          127.31670019798912,
+          134.77725187689066,
+          133.76072377106175,
+          134.82588666607626,
+          125.14782409393229
+        ],
+        "median": 133.76072377106175,
+        "min": 125.14782409393229,
+        "max": 134.82588666607626,
+        "range": 9.678062572143972,
+        "p95": 134.81615970823913,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          122.98312561307102,
+          130.44503348693252,
+          129.4045263179578,
+          130.44858217099681,
+          120.83789253700525
+        ],
+        "median": 129.4045263179578,
+        "min": 120.83789253700525,
+        "max": 130.44858217099681,
+        "range": 9.61068963399157,
+        "p95": 130.44787243418395,
+        "n": 5
+      },
+      "peak_vram_mb": 948.384765625,
+      "peak_allocated_mb": 948.384765625,
+      "peak_reserved_mb": 1100.0,
+      "repeats": 5,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 3.827730484445598,
+      "note": "Direct additive timing (no subtracted DC stage): total_cold = obs-only input construction at this factor + tiled forward (network + in-model PG-DC/Hard-DC fusion); total_hot = tiled forward only.  Forward cost is factor-independent."
+    },
+    "r5_t2_full@1x": {
+      "task": "functional",
+      "dataset": "Neurofinder neurofinder.02.01 [0,512)",
+      "shape": [
+        512,
+        512,
+        512
+      ],
+      "sampling": "TYX tyx_psis_ky4",
+      "sampling_pattern": "psis",
+      "ky": 4,
+      "dist_map_mode": "physical_um",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "photon_factor": 1.0,
+      "n_parameters": 23440677,
+      "ensemble_count": 1,
+      "has_pg_dc": true,
+      "input_construction_cold": {
+        "input_s": {
+          "raw": [
+            4.333574584918097,
+            4.332218389958143,
+            4.35619745310396,
+            4.377304495079443,
+            4.30993155692704
+          ],
+          "median": 4.333574584918097,
+          "min": 4.30993155692704,
+          "max": 4.377304495079443,
+          "range": 0.06737293815240264,
+          "p95": 4.373083086684346,
+          "n": 5
+        }
+      },
+      "forward_hot": {
+        "forward_s": {
+          "raw": [
+            145.73533666087314,
+            146.0046400730498,
+            145.70136079681106,
+            145.5700828670524,
+            145.40803576889448
+          ],
+          "median": 145.70136079681106,
+          "min": 145.40803576889448,
+          "max": 146.0046400730498,
+          "range": 0.5966043041553348,
+          "p95": 145.95077939061449,
+          "n": 5
+        },
+        "peak_allocated_mb": 3937.13427734375,
+        "peak_reserved_mb": 4142.0
+      },
+      "total_cold_s": {
+        "raw": [
+          150.06891124579124,
+          150.33685846300796,
+          150.05755824991502,
+          149.94738736213185,
+          149.71796732582152
+        ],
+        "median": 150.05755824991502,
+        "min": 149.71796732582152,
+        "max": 150.33685846300796,
+        "range": 0.6188911371864378,
+        "p95": 150.2832690195646,
+        "n": 5
+      },
+      "total_hot_s": {
+        "raw": [
+          145.73533666087314,
+          146.0046400730498,
+          145.70136079681106,
+          145.5700828670524,
+          145.40803576889448
+        ],
+        "median": 145.70136079681106,
+        "min": 145.40803576889448,
+        "max": 146.0046400730498,
+        "range": 0.5966043041553348,
+        "p95": 145.95077939061449,
+        "n": 5
+      },
+      "peak_vram_mb": 3937.13427734375,
+      "peak_allocated_mb": 3937.13427734375,
+      "peak_reserved_mb": 4142.0,
+      "repeats": 5,
+      "device_executed": "cuda",
+      "alpha_override": 0.28539801655229274,
+      "read_var_override": 0.0,
+      "dark_offset_norm": 0.0,
+      "throughput_fps_median": 3.4120240657740406,
+      "note": "Direct additive timing (no subtracted DC stage): total_cold = obs-only input construction at this factor + tiled forward (network + in-model PG-DC/Hard-DC fusion); total_hot = tiled forward only.  Forward cost is factor-independent."
+    }
+  }
+}

@@ -1,0 +1,850 @@
+{
+  "schema": "spur_mpm_v2_r5_master_manifest_v1",
+  "generated_at_utc": "2026-12-28T03:38:34+00:00",
+  "git": {
+    "git_sha": "910f302f1e0d7b6b5a54392e33e84504d72c7be6",
+    "git_sha_short": "910f302",
+    "git_branch": "spur-mpm-v2",
+    "git_dirty": true
+  },
+  "git_sha": "910f302f1e0d7b6b5a54392e33e84504d72c7be6",
+  "reports_dir": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225",
+  "out_dir": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225",
+  "lab_mapping": {
+    "neurofinder.02.01": "Svoboda",
+    "neurofinder.01.00": "Hausser_UCL",
+    "neurofinder.01.01": "Hausser_UCL",
+    "neurofinder.03.00": "Losonczy",
+    "neurofinder.04.00": "Harvey"
+  },
+  "lab_equal_rule": "01.00 and 01.01 pooled as Hausser_UCL first, then equal-weighted with Svoboda (02.01), Losonczy (03.00), Harvey (04.00); 3-external-lab sensitivity also reported.",
+  "stage_status": {
+    "F4_eval": {
+      "status": "done (1600f planned window)",
+      "artifacts": "`/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_ky4.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_last_t0_t1_ky4.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_legacy_ky4.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t0_t1_ky4.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky4.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_last_ky4.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_static_ky4.json`",
+      "count": 140,
+      "sha256": "d25941f643a3c27ee20d157ba19d600a051108986609d3f26b33919a1fa8a2f9",
+      "per_file_sha256": {
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_ky4.json": "9dc5769f630e237889fb36c861ad82c92d295d63355162ac75bea9602b180b01",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_last_t0_t1_ky4.json": "8325ed6dc4d3e740ef4160b0e6c8e1152c295feb8670cd80bf98d5e3a4360fb6",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_legacy_ky4.json": "0f486192533718635e4b40965b7694fd62f43242d4e204797bf462abcf6563e7",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t0_t1_ky4.json": "1b6b12bbfb26c00d478724e1f9e3757097bd7fbd4369ef30f59df955d1ace6a2",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky4.json": "1ae47bd5e60ffdebd982a886742a4c09721600f02a686be1987918c57e96dad8",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_last_ky4.json": "17fbf3e494ee9cad869e01cf3a47760b36fade31751f3ecf5c971d6b65baef5e",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_static_ky4.json": "d25941f643a3c27ee20d157ba19d600a051108986609d3f26b33919a1fa8a2f9"
+      },
+      "is_preliminary_raw": true,
+      "n_invalid_rows": 0,
+      "covers_planned_5movies_x_arms": true,
+      "planned_arms_missing": []
+    },
+    "F2_eval": {
+      "status": "done (1600f planned window)",
+      "artifacts": "`/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky2.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky2.json`",
+      "count": 50,
+      "sha256": "c90c07e3a088b3e112f89b65df882ff66dd73b5ce94b6ac32752ec8b86ff8162",
+      "per_file_sha256": {
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky2.json": "b47fad3a1d2bfc2d33b4e0ac1e8b70255f00bf575719610eb9fafa374d9c0056",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky2.json": "c90c07e3a088b3e112f89b65df882ff66dd73b5ce94b6ac32752ec8b86ff8162"
+      },
+      "is_preliminary_raw": true,
+      "n_invalid_rows": 0,
+      "covers_planned_5movies_x_arms": true,
+      "planned_arms_missing": []
+    },
+    "F8_eval": {
+      "status": "done (1600f planned window)",
+      "artifacts": "`/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky8.json`, `/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky8.json`",
+      "count": 50,
+      "sha256": "e522ef74ccbb254d67ca5c7abe89da40da35e74cf786ab501a779f7654df188e",
+      "per_file_sha256": {
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky8.json": "7575527f36a5753974f532cd7519ce4dae663b20d76399a18153b9ff072e733b",
+        "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky8.json": "e522ef74ccbb254d67ca5c7abe89da40da35e74cf786ab501a779f7654df188e"
+      },
+      "is_preliminary_raw": true,
+      "n_invalid_rows": 0,
+      "covers_planned_5movies_x_arms": true,
+      "planned_arms_missing": []
+    },
+    "P0_phase_choice": {
+      "status": "done",
+      "artifacts": "`phase_choice.csv`",
+      "count": 240,
+      "sha256": "1c98837220021c0e5267d2df3043eec659120f20ebe874d59872005c889bae97"
+    },
+    "P1_sampling_pairs": {
+      "status": "done",
+      "artifacts": "`sampling_pairs.csv`",
+      "count": 40,
+      "sha256": "8f0f9824cb14f68a5cb6914867c4a161264d9aec0831a8ec981cefb65bdc9e42"
+    },
+    "P2_temporal_budget": {
+      "status": "done",
+      "artifacts": "`temporal_budget.csv`",
+      "count": 84,
+      "sha256": "cc4b5a0e101750ebba9eb2c05c91c322c051f49a38b15a05a6da36db487f859e"
+    },
+    "M1_fusion_diag": {
+      "status": "done",
+      "artifacts": "`fusion_diagnostic.csv`",
+      "count": 100,
+      "sha256": "9aca7c56c1c4967cc05d648603ee44ce91e22c87e28a7352cf1646816b687495"
+    },
+    "U1_event_confidence": {
+      "status": "done",
+      "artifacts": "`u1_event_confidence.json`",
+      "count": 10,
+      "sha256": "a02914f8b07b7b6394aaccbb82e905a13db07b02f59d5a0f617b50bfb7235854"
+    },
+    "S2_soma_detection": {
+      "status": "done",
+      "artifacts": "`soma_detection_1x.json`, `soma_detection_6x.json`",
+      "count": 72,
+      "sha256": "a4c1e6ce8a37ae7e06842fd3f389ffd5f513c209ad4d2b1775d7e4178f2826b3"
+    },
+    "timing": {
+      "status": "done",
+      "artifacts": "`timing.json`",
+      "count": 10,
+      "sha256": "71cb719540f7ff7948219d2189c88c76bb45ab98a887d73b62b6b3595b4e0430"
+    }
+  },
+  "inputs": [
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 70415246,
+      "sha256": "9dc5769f630e237889fb36c861ad82c92d295d63355162ac75bea9602b180b01",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 50,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "I0_static",
+        "I0_linear_psis",
+        "I0_psis_st",
+        "I0_gauss_static",
+        "I0_gauss_psis"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 192,
+          "overlap_xy": 32
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky2.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky2.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 57357661,
+      "sha256": "b47fad3a1d2bfc2d33b4e0ac1e8b70255f00bf575719610eb9fafa374d9c0056",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 2,
+      "kys_present": [
+        2
+      ],
+      "n_rows": 40,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "I0_linear_psis",
+        "I0_psis_st",
+        "I0_gauss_psis",
+        "r5_t1_control"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 192,
+          "overlap_xy": 32
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky8.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky8.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 56337012,
+      "sha256": "7575527f36a5753974f532cd7519ce4dae663b20d76399a18153b9ff072e733b",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 8,
+      "kys_present": [
+        8
+      ],
+      "n_rows": 40,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "I0_linear_psis",
+        "I0_psis_st",
+        "I0_gauss_psis",
+        "r5_t1_control"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 192,
+          "overlap_xy": 32
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_last_t0_t1_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_last_t0_t1_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 27464046,
+      "sha256": "8325ed6dc4d3e740ef4160b0e6c8e1152c295feb8670cd80bf98d5e3a4360fb6",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 20,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t0_corrected_last",
+        "r5_t1_control_last"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_legacy_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_legacy_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 30287872,
+      "sha256": "0f486192533718635e4b40965b7694fd62f43242d4e204797bf462abcf6563e7",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 20,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "unet3d_l1_psis_ky4",
+        "r4_05_mixed_ad_recon_pg_dc"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t0_t1_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t0_t1_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 27924349,
+      "sha256": "1b6b12bbfb26c00d478724e1f9e3757097bd7fbd4369ef30f59df955d1ace6a2",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 20,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t0_corrected",
+        "r5_t1_control"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky2.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky2.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 15025569,
+      "sha256": "c90c07e3a088b3e112f89b65df882ff66dd73b5ce94b6ac32752ec8b86ff8162",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 2,
+      "kys_present": [
+        2
+      ],
+      "n_rows": 10,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t2_full"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 14509841,
+      "sha256": "1ae47bd5e60ffdebd982a886742a4c09721600f02a686be1987918c57e96dad8",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 10,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t2_full"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky8.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky8.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 14001172,
+      "sha256": "e522ef74ccbb254d67ca5c7abe89da40da35e74cf786ab501a779f7654df188e",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 8,
+      "kys_present": [
+        8
+      ],
+      "n_rows": 10,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t2_full"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_last_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_last_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 14074919,
+      "sha256": "17fbf3e494ee9cad869e01cf3a47760b36fade31751f3ecf5c971d6b65baef5e",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 10,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t2_full_last"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "eval_json",
+      "path": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_static_ky4.json",
+      "relpath": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_static_ky4.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 14817533,
+      "sha256": "d25941f643a3c27ee20d157ba19d600a051108986609d3f26b33919a1fa8a2f9",
+      "origin": "archive",
+      "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+      "ky": 4,
+      "kys_present": [
+        4
+      ],
+      "n_rows": 10,
+      "n_invalid": 0,
+      "arms_evaluated": [
+        "r5_t2_full_static"
+      ],
+      "is_preliminary": true,
+      "max_frames": 1600,
+      "photon_factors": [
+        1.0,
+        6.0
+      ],
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "category": "p0_phase_choice",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/phase_choice.csv",
+      "relpath": "phase_choice.csv",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 98476,
+      "sha256": "1c98837220021c0e5267d2df3043eec659120f20ebe874d59872005c889bae97",
+      "n_rows": 240
+    },
+    {
+      "category": "p2_temporal_budget",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/temporal_budget.csv",
+      "relpath": "temporal_budget.csv",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 38280,
+      "sha256": "cc4b5a0e101750ebba9eb2c05c91c322c051f49a38b15a05a6da36db487f859e",
+      "n_rows": 84
+    },
+    {
+      "category": "m1_fusion_diag",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/fusion_diagnostic.csv",
+      "relpath": "fusion_diagnostic.csv",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 29673,
+      "sha256": "9aca7c56c1c4967cc05d648603ee44ce91e22c87e28a7352cf1646816b687495",
+      "n_rows": 100
+    },
+    {
+      "category": "u1_event_confidence",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/u1_event_confidence.json",
+      "relpath": "u1_event_confidence.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 143395,
+      "sha256": "a02914f8b07b7b6394aaccbb82e905a13db07b02f59d5a0f617b50bfb7235854",
+      "n_per_movie": 10
+    },
+    {
+      "category": "s2_soma_detection",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/soma_detection_1x.json",
+      "relpath": "soma_detection_1x.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 51339,
+      "sha256": "4549458318b959479285ccef005e973d0f374521a0ca3e45d85cd9a5e53ffcb6",
+      "n_rows": 36
+    },
+    {
+      "category": "s2_soma_detection",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/soma_detection_6x.json",
+      "relpath": "soma_detection_6x.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 51832,
+      "sha256": "a4c1e6ce8a37ae7e06842fd3f389ffd5f513c209ad4d2b1775d7e4178f2826b3",
+      "n_rows": 36
+    },
+    {
+      "category": "timing",
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/timing.json",
+      "relpath": "timing.json",
+      "exists": true,
+      "status": "present",
+      "size_bytes": 27730,
+      "sha256": "71cb719540f7ff7948219d2189c88c76bb45ab98a887d73b62b6b3595b4e0430",
+      "n_items": 10
+    }
+  ],
+  "frozen_reference_catalog": {
+    "primary_event_metrics_source": "equal_precision_recall.test_at_z3 (fallback metrics only if absent)",
+    "expected_n_ref_total": 27400,
+    "validation": {
+      "expected_total": 27400,
+      "observed_total": 27400,
+      "all_match": true,
+      "per_movie": {
+        "neurofinder.02.01": {
+          "expected": 3424,
+          "observed": [
+            3424
+          ],
+          "match": true
+        },
+        "neurofinder.01.00": {
+          "expected": 4563,
+          "observed": [
+            4563
+          ],
+          "match": true
+        },
+        "neurofinder.01.01": {
+          "expected": 7639,
+          "observed": [
+            7639
+          ],
+          "match": true
+        },
+        "neurofinder.03.00": {
+          "expected": 8340,
+          "observed": [
+            8340
+          ],
+          "match": true
+        },
+        "neurofinder.04.00": {
+          "expected": 3434,
+          "observed": [
+            3434
+          ],
+          "match": true
+        }
+      },
+      "note": "n_ref is the frozen raw-ADU reference event count on [0,1600); fixed per movie."
+    },
+    "fp_per_min_per_cell_formula": "fp / (duration_min * n_rois) with duration_min = frame_end / fps / 60 and true per-movie fps",
+    "peak_amplitude_onset_lag_pearson_domain": "matched_peak_err / all_ref_peak_err / onset_lag_ms / pearson_r come from eval JSON metrics (each arm's own f0 floor); disclosed anomaly: 02.01 6x I0_linear_psis old floor=0.0001 gives matched_peak_err ~2.3e6; unified-floor sensitivity ~62.06"
+  },
+  "inference_protocol_audit": [
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_ky4.json",
+      "sha256": "9dc5769f630e237889fb36c861ad82c92d295d63355162ac75bea9602b180b01",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "55888e0bdd36cc2f",
+      "amp_dtype": "fp16",
+      "tile_xy": 192,
+      "overlap_xy": 32,
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 192,
+          "overlap_xy": 32
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky2.json",
+      "sha256": "b47fad3a1d2bfc2d33b4e0ac1e8b70255f00bf575719610eb9fafa374d9c0056",
+      "origin": "archive",
+      "ky": 2,
+      "code_sha": "55888e0bdd36cc2f",
+      "amp_dtype": "fp16",
+      "tile_xy": 192,
+      "overlap_xy": 32,
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 192,
+          "overlap_xy": 32
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_analytic_t1_ky8.json",
+      "sha256": "7575527f36a5753974f532cd7519ce4dae663b20d76399a18153b9ff072e733b",
+      "origin": "archive",
+      "ky": 8,
+      "code_sha": "55888e0bdd36cc2f",
+      "amp_dtype": "fp16",
+      "tile_xy": 192,
+      "overlap_xy": 32,
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 192,
+          "overlap_xy": 32
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_last_t0_t1_ky4.json",
+      "sha256": "8325ed6dc4d3e740ef4160b0e6c8e1152c295feb8670cd80bf98d5e3a4360fb6",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "d29825de63f466ee",
+      "amp_dtype": "bf16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_legacy_ky4.json",
+      "sha256": "0f486192533718635e4b40965b7694fd62f43242d4e204797bf462abcf6563e7",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "d29825de63f466ee",
+      "amp_dtype": "bf16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t0_t1_ky4.json",
+      "sha256": "1b6b12bbfb26c00d478724e1f9e3757097bd7fbd4369ef30f59df955d1ace6a2",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "55888e0bdd36cc2f",
+      "amp_dtype": "fp16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky2.json",
+      "sha256": "c90c07e3a088b3e112f89b65df882ff66dd73b5ce94b6ac32752ec8b86ff8162",
+      "origin": "archive",
+      "ky": 2,
+      "code_sha": "d29825de63f466ee",
+      "amp_dtype": "bf16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky4.json",
+      "sha256": "1ae47bd5e60ffdebd982a886742a4c09721600f02a686be1987918c57e96dad8",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "55888e0bdd36cc2f",
+      "amp_dtype": "fp16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "55888e0bdd36cc2f",
+          "amp_dtype": "fp16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_ky8.json",
+      "sha256": "e522ef74ccbb254d67ca5c7abe89da40da35e74cf786ab501a779f7654df188e",
+      "origin": "archive",
+      "ky": 8,
+      "code_sha": "d29825de63f466ee",
+      "amp_dtype": "bf16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_last_ky4.json",
+      "sha256": "17fbf3e494ee9cad869e01cf3a47760b36fade31751f3ecf5c971d6b65baef5e",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "d29825de63f466ee",
+      "amp_dtype": "bf16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    },
+    {
+      "file": "/ssd2/wjb/SPUR_MPM_v2_ssd2/r5_archives_20261225/eval_t2_static_ky4.json",
+      "sha256": "d25941f643a3c27ee20d157ba19d600a051108986609d3f26b33919a1fa8a2f9",
+      "origin": "archive",
+      "ky": 4,
+      "code_sha": "d29825de63f466ee",
+      "amp_dtype": "bf16",
+      "tile_xy": 128,
+      "overlap_xy": 16,
+      "protocol_rows": [
+        {
+          "code_sha": "d29825de63f466ee",
+          "amp_dtype": "bf16",
+          "tile_xy": 128,
+          "overlap_xy": 16
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "n_eval_files": 11,
+    "n_metric_rows": 240,
+    "n_event_count_rows": 240,
+    "n_sampling_pair_rows": 40,
+    "n_pending_stages": 0,
+    "n_done_stages": 7
+  },
+  "outputs": {
+    "metrics_per_movie.csv": {
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/metrics_per_movie.csv",
+      "size_bytes": 91472,
+      "sha256": "bb51d8573e4ec9fdfd51692b9368e3ae47dc029d4c02a60d4c0b3ab3cb9afb56"
+    },
+    "event_counts.csv": {
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/event_counts.csv",
+      "size_bytes": 66253,
+      "sha256": "9b1cee728162f5cf508e034b74ffeb18acfe077d7ebde924c7ae531638cc2846"
+    },
+    "sampling_pairs.csv": {
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/sampling_pairs.csv",
+      "size_bytes": 13347,
+      "sha256": "8f0f9824cb14f68a5cb6914867c4a161264d9aec0831a8ec981cefb65bdc9e42"
+    },
+    "summary.md": {
+      "path": "/ssd1/wjb/SPUR-MPM/reports/v2/r5_20261225/summary.md",
+      "size_bytes": 25678,
+      "sha256": "3a09bb526f3027a0120d65d34e9bb476244ca4e7bf3851bb95d461709e23a0e5"
+    }
+  }
+}
