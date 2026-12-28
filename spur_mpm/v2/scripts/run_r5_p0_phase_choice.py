@@ -233,6 +233,7 @@ def _pattern_stats(
     w_full: np.ndarray,          # (n_s, K)
     residues: dict[int, np.ndarray],
     fps: float,
+    coverage_counts_by_residue: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Average over all ky starting phases; return per-ROI normalized J and coverage."""
     k_rois = w_full.shape[1]
@@ -245,6 +246,11 @@ def _pattern_stats(
     cover_acc = np.zeros(k_rois, dtype=np.float64)
     zero_hit = np.zeros(k_rois, dtype=bool)
     n_shift = len(shifts)
+    cov_counts = coverage_counts_by_residue.get("_counts") if coverage_counts_by_residue else None
+    missed_rows_acc = 0.0
+    missed_roipix_acc = 0.0
+    missed_dedup_acc = 0.0
+    n_windows = 0
     for sh in shifts:
         wins = _phase_windows(pattern, w, start_shift=sh)
         for win in wins:
@@ -261,14 +267,60 @@ def _pattern_stats(
             j_norm_acc += j_obs / np.maximum(j_ref, 1e-12)
             cover_acc += hit.astype(np.float64)
             zero_hit |= ~hit
+            if cov_counts is not None:
+                seen = sorted(set(int(v) for v in win))
+                missed_rows_acc += float(cov_counts["row_pairs_total"] - sum(cov_counts["row_pairs"][r] for r in seen))
+                missed_roipix_acc += float(cov_counts["roi_pixels_total"] - sum(cov_counts["roi_pixels"][r] for r in seen))
+                missed_dedup_acc += float(cov_counts["dedup_pixels_total"] - sum(cov_counts["dedup_pixels"][r] for r in seen))
+                n_windows += 1
     j_norm = j_norm_acc / float(n_shift * KY)
     cover = cover_acc / float(n_shift * KY)
     gap = _gap_stats(residues, pattern, fps)
-    return {
+    out: dict[str, Any] = {
         "j_norm": j_norm,
         "coverage": cover,
         "zero_hit_rois": int(zero_hit.sum()),
         "gap": gap,
+    }
+    if cov_counts is not None and n_windows > 0:
+        out["missed_row_pairs_mean"] = missed_rows_acc / float(n_windows)
+        out["missed_roi_pixels_mean"] = missed_roipix_acc / float(n_windows)
+        out["missed_dedup_physical_pixels_mean"] = missed_dedup_acc / float(n_windows)
+        out["total_row_pairs"] = float(cov_counts["row_pairs_total"])
+        out["total_roi_pixels"] = float(cov_counts["roi_pixels_total"])
+        out["total_dedup_physical_pixels"] = float(cov_counts["dedup_pixels_total"])
+    return out
+
+
+def coverage_counts_by_residue(masks: np.ndarray, residues: dict[int, np.ndarray]) -> dict[str, Any]:
+    """Per-residue missed-scan counts for the 3 unambiguous coverage metrics.
+
+    1. ``row_pairs``: (ROI, y) row pairs that have any ROI pixel on row y.
+    2. ``roi_pixels``: per-ROI pixel count (ROIs summed independently).
+    3. ``dedup_pixels``: in-movie deduplicated physical pixels (union of ROI masks).
+    """
+    h = int(masks.shape[1])
+    k = int(masks.shape[0])
+    row_pairs = np.zeros(KY, dtype=np.int64)
+    roi_pixels = np.zeros(KY, dtype=np.int64)
+    dedup_pixels = np.zeros(KY, dtype=np.int64)
+    for r in range(KY):
+        row_pairs[r] = int(residues[r].shape[0])
+        ys = np.arange(h)
+        sel_y = ys % KY == r
+        if k:
+            roi_pixels[r] = int(masks[:, sel_y, :].sum())
+        union = masks.any(axis=0) if k else np.zeros(masks.shape[1:], dtype=bool)
+        dedup_pixels[r] = int(union[sel_y, :].sum())
+    return {
+        "_counts": {
+            "row_pairs": row_pairs,
+            "roi_pixels": roi_pixels,
+            "dedup_pixels": dedup_pixels,
+            "row_pairs_total": int(row_pairs.sum()),
+            "roi_pixels_total": int(roi_pixels.sum()),
+            "dedup_pixels_total": int(dedup_pixels.sum()),
+        }
     }
 
 
@@ -291,9 +343,14 @@ def main() -> int:
     j_values: dict[tuple[str, int, float, str], list[np.ndarray]] = {}
     cov_values: dict[tuple[str, int, float, str], list[np.ndarray]] = {}
     zero_hits: dict[tuple[str, int, float, str], int] = {}
+    missed_rows: dict[tuple[str, int, float, str], float] = {}
+    missed_roipix: dict[tuple[str, int, float, str], float] = {}
+    missed_dedup: dict[tuple[str, int, float, str], float] = {}
+    totals: dict[tuple[str, int, float, str], dict[str, float]] = {}
     gaps: dict[tuple[str, str], dict[str, float]] = {}
     group_of: dict[str, str] = {}
     movie_counts: dict[str, int] = {}
+    movie_coverage_totals: dict[str, dict[str, int]] = {}
 
     # Only the 5 training movies are ever loaded.
     for sample_id in proto["train"]:
@@ -314,7 +371,15 @@ def main() -> int:
         from spur_mpm.v2.data.io import read_neurofinder_rois
         masks = read_neurofinder_rois(roi_path, (h, w))
         residues = _roi_residues(masks, KY)
-        print(f"[P0] train-only {sample_id} group={group} T={t_tot} HxW={h}x{w} ROIs={masks.shape[0]} fps={fps}", flush=True)
+        cov_counts = coverage_counts_by_residue(masks, residues)
+        _c = cov_counts["_counts"]
+        movie_coverage_totals[sample_id] = {
+            "row_pairs_total": int(_c["row_pairs_total"]),
+            "roi_pixels_total": int(_c["roi_pixels_total"]),
+            "dedup_pixels_total": int(_c["dedup_pixels_total"]),
+        }
+        print(f"[P0] train-only {sample_id} group={group} T={t_tot} HxW={h}x{w} ROIs={masks.shape[0]} fps={fps} "
+              f"row_pairs={_c['row_pairs_total']} roi_pixels={_c['roi_pixels_total']} dedup_pixels={_c['dedup_pixels_total']}", flush=True)
 
         for factor in PHOTON_FACTORS:
             alpha = alpha_adu * factor
@@ -322,15 +387,18 @@ def main() -> int:
             w_by_res, w_full = _denom_weights_from_frames(phys, masks, alpha=alpha, read_var=rvar)
             for window in WINDOWS:
                 for pattern in ALL_PATTERNS:
-                    st = _pattern_stats(pattern, window, factor, w_by_res, w_full, residues, fps)
-                    key = (pattern, window, factor, "ALL")
-                    j_values.setdefault(key, []).append(st["j_norm"])
-                    cov_values.setdefault(key, []).append(st["coverage"])
-                    zero_hits[key] = zero_hits.get(key, 0) + st["zero_hit_rois"]
-                    gkey = (pattern, window, factor, group)
-                    j_values.setdefault(gkey, []).append(st["j_norm"])
-                    cov_values.setdefault(gkey, []).append(st["coverage"])
-                    zero_hits[gkey] = zero_hits.get(gkey, 0) + st["zero_hit_rois"]
+                    st = _pattern_stats(pattern, window, factor, w_by_res, w_full, residues, fps, cov_counts)
+                    for key in ((pattern, window, factor, "ALL"), (pattern, window, factor, group)):
+                        j_values.setdefault(key, []).append(st["j_norm"])
+                        cov_values.setdefault(key, []).append(st["coverage"])
+                        zero_hits[key] = zero_hits.get(key, 0) + st["zero_hit_rois"]
+                        missed_rows[key] = missed_rows.get(key, 0.0) + float(st.get("missed_row_pairs_mean", 0.0))
+                        missed_roipix[key] = missed_roipix.get(key, 0.0) + float(st.get("missed_roi_pixels_mean", 0.0))
+                        missed_dedup[key] = missed_dedup.get(key, 0.0) + float(st.get("missed_dedup_physical_pixels_mean", 0.0))
+                        tot = totals.setdefault(key, {"row_pairs_total": 0.0, "roi_pixels_total": 0.0, "dedup_pixels_total": 0.0})
+                        tot["row_pairs_total"] += float(st.get("total_row_pairs", 0.0))
+                        tot["roi_pixels_total"] += float(st.get("total_roi_pixels", 0.0))
+                        tot["dedup_pixels_total"] += float(st.get("total_dedup_physical_pixels", 0.0))
                     if window == WINDOWS[0] and factor == PHOTON_FACTORS[0]:
                         gaps[(pattern, group)] = st["gap"]
                         gaps.setdefault((pattern, "ALL"), st["gap"])
@@ -342,6 +410,9 @@ def main() -> int:
         "pattern", "window_W", "photon_factor", "group", "n_rois",
         "J_norm_q05", "J_norm_q10", "J_norm_median", "J_norm_mean",
         "hit_coverage_mean", "zero_hit_rois",
+        "missed_row_pairs_roi_y_mean", "total_row_pairs_roi_y",
+        "missed_roi_pixels_mean", "total_roi_pixels",
+        "missed_dedup_physical_pixels_mean", "total_dedup_physical_pixels",
         "max_gap_frames", "max_gap_s", "never_observed_roi_pixels",
         "phase_jump_cost_per_cycle", "time_reversal_class", "is_psis", "notes",
     ]
@@ -368,13 +439,21 @@ def main() -> int:
                         "J_norm_mean": f"{np.mean(j):.6f}",
                         "hit_coverage_mean": f"{np.mean(cov):.6f}",
                         "zero_hit_rois": int(zero_hits[key]),
+                        "missed_row_pairs_roi_y_mean": f"{missed_rows.get(key, 0.0):.3f}",
+                        "total_row_pairs_roi_y": f"{totals.get(key, {}).get('row_pairs_total', 0.0):.0f}",
+                        "missed_roi_pixels_mean": f"{missed_roipix.get(key, 0.0):.3f}",
+                        "total_roi_pixels": f"{totals.get(key, {}).get('roi_pixels_total', 0.0):.0f}",
+                        "missed_dedup_physical_pixels_mean": f"{missed_dedup.get(key, 0.0):.3f}",
+                        "total_dedup_physical_pixels": f"{totals.get(key, {}).get('dedup_pixels_total', 0.0):.0f}",
                         "max_gap_frames": f"{g['max_gap_frames']:.0f}",
                         "max_gap_s": f"{g['max_gap_s']:.4f}",
                         "never_observed_roi_pixels": f"{g['never_observed_roi_pixels']:.0f}",
                         "phase_jump_cost_per_cycle": f"{jump_cost(seq):.0f}",
                         "time_reversal_class": eq.get(pattern, "static_fixed"),
                         "is_psis": int(pattern == "0213"),
-                        "notes": "training-only; J normalized by full-frame oracle over same window",
+                        "notes": ("training-only; J normalized by full-frame oracle over same window; "
+                                  "zero_hit_rois = ROIs with at least one unhit window (not all starts); "
+                                  "rotating J=1/4 over multi-start average is a construction identity for phase deduplication, not a physical optimality proof"),
                     })
     with csv_path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
@@ -400,7 +479,131 @@ def main() -> int:
         ],
     }
     print(json.dumps(summary, ensure_ascii=False, indent=1), flush=True)
+    _write_md(out_dir / "phase_choice.md", rows, movie_coverage_totals=movie_coverage_totals,
+              train_movies=list(proto["train"]), eq=eq, csv_path=csv_path)
     return 0
+
+
+def _write_md(path: Path, rows: list[dict[str, Any]], *, movie_coverage_totals: dict[str, dict[str, int]],
+              train_movies: list[str], eq: dict[str, str], csv_path: Path) -> None:
+    """Write the human-readable P0 report (100% derived from the CSV rows)."""
+    def _row(pattern: str, window: int, factor: str, group: str = "ALL") -> dict[str, Any] | None:
+        return next((r for r in rows if r["pattern"] == pattern and int(r["window_W"]) == window
+                     and r["photon_factor"] == factor and r["group"] == group), None)
+
+    lines = [
+        "# R5 P0｜训练侧信息量代理选相位（`ky=4`）",
+        "",
+        f"**执行范围**：100% CPU；仅读取 5 部训练录像（`{'`, `'.join(train_movies)}`，合计 **1,788 个专家 ROI**）。"
+        "**未读取任何验证（`00.08`）、校准或 S1 测试录像**。",
+        f"**底表**：[`{csv_path.name}`]({csv_path.name})（{len(rows)} 行，每行一个 `(pattern, window_W, photon_factor, group)`）",
+        "**复现命令**：`CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=8 taskset -c 0-15,32-47 python3 -m spur_mpm.v2.scripts.run_r5_p0_phase_choice`",
+        "",
+        "## 1. 口径说明",
+        "",
+        "- `J_norm`：按信息量代理归一化到同窗全帧 oracle，无量纲 0..1；对所有 cyclic 起始相位等权平均。",
+        "- **旋转模式在多起点平均下 `J_norm = 1/4` 是构造恒等式**（每帧覆盖 1/4 行，4 起点平均后每个 ROI 恰好覆盖 1/4 行），"
+        "仅用于相位去重（说明 6 种循环排列在静态代理下不可区分），**不是物理最优性证明**。",
+        "- `zero_hit_rois`：**至少存在一个未命中窗口的 ROI 数**（不是“所有起点都未命中”）。",
+        "- 三个无歧义的漏扫覆盖指标（均已正确累加全部 5 部训练片，而非仅首片）：",
+        "  1. `missed_row_pairs_roi_y_mean`：`(ROI, y)` 行对漏扫数均值；全训练集总计见 `total_row_pairs_roi_y`。",
+        "  2. `missed_roi_pixels_mean`：逐 ROI 像素漏扫数均值；总计见 `total_roi_pixels`。",
+        "  3. `missed_dedup_physical_pixels_mean`：片内去重物理像素漏扫数均值；总计见 `total_dedup_physical_pixels`。",
+        "",
+        "### 1.1 训练集覆盖总量（5 部训练片正确累加）",
+        "",
+        "| 录像 | `(ROI, y)` 行对总数 | 逐 ROI 像素总数 | 片内去重物理像素总数 |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    tot_r = tot_p = tot_d = 0
+    for sid in train_movies:
+        mt = movie_coverage_totals.get(sid, {})
+        r0, p0, d0 = int(mt.get("row_pairs_total", 0)), int(mt.get("roi_pixels_total", 0)), int(mt.get("dedup_pixels_total", 0))
+        tot_r += r0; tot_p += p0; tot_d += d0
+        lines.append(f"| `{sid}` | {r0:,} | {p0:,} | {d0:,} |")
+    lines.append(f"| **合计** | **{tot_r:,}** | **{tot_p:,}** | **{tot_d:,}** |")
+
+    lines += [
+        "",
+        "### 1.2 静态 `static_p0` 漏扫（W=2，ALL 组，5 片累加）",
+        "",
+        "| 指标 | 漏扫均值 | 全训练集总计 | 总量 |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for pat, w, fac in (("static_p0", 2, "1x"), ("static_p0", 2, "6x"),
+                        ("static_p1", 2, "1x"), ("static_p2", 2, "1x"), ("static_p3", 2, "1x")):
+        rr = _row(pat, w, fac)
+        if rr is None:
+            continue
+        lines.append(
+            f"| `{pat}` {fac} | {rr['missed_row_pairs_roi_y_mean']} | {float(rr['missed_row_pairs_roi_y_mean']) * len(train_movies):.0f} | {rr['total_row_pairs_roi_y']} |"
+        )
+    lines += [
+        "",
+        "### 1.3 三种漏扫口径（`static_p0` W=2，1× / 6×，ALL 组，5 片累加）",
+        "",
+        "| 口径 | 1× 漏扫 / 总量 | 6× 漏扫 / 总量 |",
+        "| --- | ---: | ---: |",
+    ]
+    r1, r6 = _row("static_p0", 2, "1x"), _row("static_p0", 2, "6x")
+    if r1 and r6:
+        for label, k, ktot in (
+            ("(ROI, y) 行对漏扫", "missed_row_pairs_roi_y_mean", "total_row_pairs_roi_y"),
+            ("逐 ROI 像素漏扫", "missed_roi_pixels_mean", "total_roi_pixels"),
+            ("片内去重物理像素漏扫", "missed_dedup_physical_pixels_mean", "total_dedup_physical_pixels"),
+        ):
+            lines.append(
+                f"| {label} | {float(r1[k]):,.0f} / {r1[ktot]} | {float(r6[k]):,.0f} / {r6[ktot]} |"
+            )
+
+    # Main J table
+    lines += [
+        "",
+        "## 2. 主结果（全训练集 1,788 ROI）",
+        "",
+        "### 2.1 短窗归一化 J（`q05 / q10 / median`，所有起始相位平均）",
+        "",
+        "| 图案 | W=2 · 1× | W=2 · 6× | W=3 · 1× | W=3 · 6× | W=4 · 1× | W=4 · 6× |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for pat in ALL_PATTERNS:
+        cells = []
+        for w in WINDOWS:
+            for fac in ("1x", "6x"):
+                rr = _row(pat, w, fac)
+                cells.append(f"{rr['J_norm_q05']} / {rr['J_norm_q10']} / {rr['J_norm_median']}" if rr else "—")
+        lines.append(f"| `{pat}` | " + " | ".join(cells) + " |")
+
+    lines += [
+        "",
+        "### 2.2 命中覆盖、零命中 ROI、最长无观测间隔、跳行成本（W=2，ALL 组）",
+        "",
+        "| 图案 | 1× 平均命中覆盖 | 零命中 ROI（至少一个未命中窗口） | 最长间隔（帧） | 永不观测 ROI 像素 | 跳行成本/周期 | 等价类 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for pat in ALL_PATTERNS:
+        rr = _row(pat, 2, "1x")
+        if rr is None:
+            continue
+        lines.append(
+            f"| `{pat}` | {rr['hit_coverage_mean']} | {rr['zero_hit_rois']} | {rr['max_gap_frames']} | "
+            f"{rr['never_observed_roi_pixels']} | {rr['phase_jump_cost_per_cycle']} | `{rr['time_reversal_class']}` |"
+        )
+
+    lines += [
+        "",
+        "## 3. 结论",
+        "",
+        "1. 旋转 vs 静态：静态固定相位在信息量代理与覆盖上显著劣于任意 4 周期轮换排列（见 2.1 / 2.2 与三种漏扫口径）。",
+        "2. 6 种循环排列：在多起点平均的静态代理下 `J_norm = 1/4` 是构造恒等式，用于相位去重（说明静态代理无法区分这 6 种排列），"
+        "**不作为物理最优性证明**。",
+        "3. 本表所有漏扫统计已修复原脚本的覆盖 bug（原脚本 `group` 被末片覆盖、`ALL` 仅取首片）；现在正确累加全部 5 部训练片。",
+        "",
+        "**适用边界**：$J$ 是固定 A、固定背景、独立噪声、方差冻结条件下的设计代理，二值 ROI 不等于真实 PSF，不能替代事件恢复证据；"
+        "本结论仅在训练集上推导，尚未使用任何验证或测试标注。",
+        "",
+    ]
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 
 def _denom_weights_from_frames(

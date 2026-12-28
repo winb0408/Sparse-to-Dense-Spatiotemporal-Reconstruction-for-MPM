@@ -1231,6 +1231,78 @@ def _compute_code_sha() -> str:
 _CODE_SHA = _compute_code_sha()
 
 
+def _resolve_inference_amp_dtype(device: Any) -> str:
+    """Record the REAL CUDA autocast dtype used by ``infer_tiled_axis0(amp=True)``.
+
+    Mirrors ``spur_mpm.v2.evaluate.infer_tiled_axis0``: bf16 when supported by
+    the selected CUDA device, otherwise fp16; CPU inference runs in fp32.
+    """
+    try:
+        dev_type = getattr(device, "type", "cpu")
+        if dev_type != "cuda":
+            return "fp32"
+        if torch.cuda.is_bf16_supported():
+            return "bf16"
+        return "fp16"
+    except Exception:
+        return "fp16"
+
+
+def _checkpoint_sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _cache_key_matches(entry: dict[str, Any], expected_key: dict[str, Any]) -> bool:
+    """Strict resume-cache validation: an old cached row may only be reused when
+    its recorded cache key equals the current one on EVERY field (code SHA,
+    inference amp dtype, spatial tiles, checkpoint SHAs, mask, spec, ...)."""
+    if not isinstance(entry, dict) or entry.get("cache_key_ok") is not True:
+        return False
+    old = entry.get("cache_key")
+    if not isinstance(old, dict):
+        return False
+    return old == expected_key
+
+
+def _build_cache_key(
+    *,
+    sample_id: str,
+    frame_end: int,
+    arm: str,
+    spec_tag: str,
+    mask_sha: str,
+    factor: float,
+    noise_estimation: str,
+    dist_map_mode: str,
+    code_sha: str,
+    inference_protocol: dict[str, Any],
+    checkpoint_sha256: dict[str, str],
+    norm_ver: str = "r5_q0_obs_only_v2",
+) -> dict[str, Any]:
+    """Per-row resume cache key; includes precision, spatial tiling, code SHA
+    and the exact checkpoint SHAs so stale tiles/precisions can never be reused."""
+    return {
+        "sample_id": str(sample_id),
+        "frame_start": 0,
+        "frame_end": int(frame_end),
+        "spec_tag": str(spec_tag),
+        "mask_sha": str(mask_sha),
+        "photon_factor": float(factor),
+        "noise_seed": 20261209,
+        "noise_estimation": str(noise_estimation),
+        "dist_map_mode": str(dist_map_mode),
+        "model_ver": str(arm),
+        "norm_ver": str(norm_ver),
+        "code_sha": str(code_sha),
+        "amp_dtype": str(inference_protocol.get("amp_dtype", "")),
+        "tile_xy": inference_protocol.get("tile_xy"),
+        "overlap_xy": inference_protocol.get("overlap_xy"),
+        "window_d": inference_protocol.get("window_d"),
+        "overlap_d": inference_protocol.get("overlap_d"),
+        "checkpoint_sha256": dict(checkpoint_sha256),
+    }
+
+
 def run_shared_inference(
     models: list[torch.nn.Module],
     movie: np.ndarray,
@@ -1382,7 +1454,21 @@ def main(argv: list[str] | None = None) -> int:
 
     completed_only = not bool(args.allow_incomplete)
     tile_xy = int(args.tile_xy) if int(args.tile_xy) > 0 else None
+    overlap_xy = int(args.overlap_xy)
     device = resolve_v2_device({"run": {"device": args.device}}, purpose="phase2_neurofinder_eval")
+    # Final-review fix: record the REAL inference precision (bf16 after 0f3614b
+    # on bf16-capable GPUs, fp16 before) so cached rows / manifests can never be
+    # silently mixed across precisions or spatial tile settings.
+    amp_dtype = _resolve_inference_amp_dtype(device)
+    inference_protocol = {
+        "amp_dtype": str(amp_dtype),
+        "tile_xy": tile_xy,
+        "overlap_xy": overlap_xy,
+        "window_d": int(args.window_d),
+        "overlap_d": int(args.overlap_d),
+        "code_sha": _CODE_SHA,
+        "device_type": str(getattr(device, "type", "cpu")),
+    }
     preview_dir = assert_v2_writable_path(args.preview_dir)
     preview_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1448,10 +1534,16 @@ def main(argv: list[str] | None = None) -> int:
                 "val_nll": ck_val.get("val_nll"),
             })
     resume_dir = assert_v2_writable_path(args.resume_dir) if args.resume_dir else None
+    checkpoint_sha_by_arm: dict[str, dict[str, str]] = {
+        str(arm): {str(p): _checkpoint_sha256(p) for p in paths}
+        for arm, paths in checkpoints_by_arm.items() if paths
+    }
     if resume_dir is not None:
         resume_dir.mkdir(parents=True, exist_ok=True)
         identity = {
             "options": {k: str(v) for k, v in vars(args).items() if k not in {"out_json", "out_md", "resume_dir"}},
+            "inference_protocol": dict(inference_protocol),
+            "checkpoint_sha256": checkpoint_sha_by_arm,
             "inputs_sha256": {
                 str(path): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in [args.records, args.split, args.curated, args.noise_stats, *(p for paths in checkpoints_by_arm.values() for p in paths)]
@@ -1758,12 +1850,25 @@ def main(argv: list[str] | None = None) -> int:
                         if (args.eval_native_at_all_factors or factor == 1.0 or arm not in TRACK_A_ARMS)
                         and (arm in ANALYTIC_ARMS or checkpoints_by_arm[arm])]
             if all(arm in cached for arm in expected):
+                _valid = {}
                 for arm in expected:
                     entry = cached[arm]
-                    if entry.get("cache_key_ok") is False:
-                        continue
-                    (invalid_predictions if entry.get("invalid") else rows).append(entry)
-                if all(arm in cached for arm in expected):
+                    _old_ck = entry.get("cache_key") if isinstance(entry.get("cache_key"), dict) else {}
+                    _expected_ck = _build_cache_key(
+                        sample_id=sample_id, frame_end=int(ref.shape[0]), arm=arm,
+                        spec_tag=str(entry.get("spec_tag") or _old_ck.get("spec_tag") or ""),
+                        mask_sha=str(entry.get("mask_sha256") or _old_ck.get("mask_sha") or ""),
+                        factor=float(factor), noise_estimation=str(args.noise_estimation),
+                        dist_map_mode=str(entry.get("arm_dist_map_mode") or _old_ck.get("dist_map_mode") or dist_map_mode),
+                        code_sha=_CODE_SHA, inference_protocol=inference_protocol,
+                        checkpoint_sha256=checkpoint_sha_by_arm.get(arm, {}),
+                    )
+                    if _cache_key_matches(entry, _expected_ck):
+                        _valid[arm] = entry
+                if all(arm in _valid for arm in expected):
+                    for arm in expected:
+                        entry = _valid[arm]
+                        (invalid_predictions if entry.get("invalid") else rows).append(entry)
                     print(f"  {sample_id} f={factor:g}x: resumed all {len(expected)} outcomes", flush=True)
                     continue
 
@@ -1807,9 +1912,23 @@ def main(argv: list[str] | None = None) -> int:
                 if entry.get("cache_key_ok") is False:
                     pass  # old-format cache without a matching cache key -> re-evaluate
                 else:
-                    (invalid_predictions if entry.get("invalid") else rows).append(entry)
-                    print(f"  {sample_id} f={factor:g}x {arm}: resumed", flush=True)
-                    continue
+                    _old_ck = entry.get("cache_key") if isinstance(entry.get("cache_key"), dict) else {}
+                    _expected_ck = _build_cache_key(
+                        sample_id=sample_id, frame_end=int(ref.shape[0]), arm=arm,
+                        spec_tag=str(entry.get("spec_tag") or ""),
+                        mask_sha=str(entry.get("mask_sha256") or ""),
+                        factor=float(factor), noise_estimation=str(args.noise_estimation),
+                        dist_map_mode=str(entry.get("arm_dist_map_mode") or dist_map_mode),
+                        code_sha=_CODE_SHA, inference_protocol=inference_protocol,
+                        checkpoint_sha256=checkpoint_sha_by_arm.get(arm, {}),
+                    )
+                    if not _cache_key_matches(entry, _expected_ck):
+                        print(f"  {sample_id} f={factor:g}x {arm}: stale resume cache "
+                              f"(code_sha/amp_dtype/tiles/checkpoint changed) -> re-evaluate", flush=True)
+                    else:
+                        (invalid_predictions if entry.get("invalid") else rows).append(entry)
+                        print(f"  {sample_id} f={factor:g}x {arm}: resumed", flush=True)
+                        continue
             row_path = resume_dir / f"{sample_id}__{factor:g}__ky{ky_cli}__{arm}.json" if resume_dir else None
             t_arm = time.perf_counter()
             print(f"  {sample_id} f={factor:g}x {arm}: started", flush=True)
@@ -1859,21 +1978,18 @@ def main(argv: list[str] | None = None) -> int:
             opt_norm = arm_inputs["norm_stats"]
             opt_cnr_geom = precompute_neurofinder_cnr_geometry(opt_ref, masks, pixel_um=pixel_um)
             opt_peak_ref = reference_peak_frames(opt_ref, masks)
-            # Cache key per sample/arm/factor/spec/mask/photon/noise (Fix 8 extended key).
-            cache_key = {
-                "sample_id": sample_id,
-                "frame_start": 0,
-                "frame_end": int(ref.shape[0]),
-                "spec_tag": arm_spec.tag,
-                "mask_sha": hashlib.sha256(np.ascontiguousarray(arm_inputs["mask"]).tobytes()).hexdigest(),
-                "photon_factor": float(factor),
-                "noise_seed": 20261209,
-                "noise_estimation": str(args.noise_estimation),
-                "dist_map_mode": str(arm_dist_mode),
-                "model_ver": arm,
-                "norm_ver": "r5_q0_obs_only_v2",
-                "code_sha": _CODE_SHA,
-            }
+            # Cache key per sample/arm/factor/spec/mask/photon/noise (Fix 8 extended key)
+            # + final-review fields: amp_dtype / tile_xy / overlap_xy / code_sha /
+            # exact checkpoint SHA256 (so stale precision/tile caches are never reused).
+            cache_key = _build_cache_key(
+                sample_id=sample_id, frame_end=int(ref.shape[0]), arm=arm,
+                spec_tag=arm_spec.tag,
+                mask_sha=hashlib.sha256(np.ascontiguousarray(arm_inputs["mask"]).tobytes()).hexdigest(),
+                factor=float(factor), noise_estimation=str(args.noise_estimation),
+                dist_map_mode=str(arm_dist_mode), code_sha=_CODE_SHA,
+                inference_protocol=inference_protocol,
+                checkpoint_sha256=checkpoint_sha_by_arm.get(arm, {}),
+            )
             out: dict[str, np.ndarray] = {}
             if arm == "Dense_self_check":
                 pred = opt_ref
@@ -1925,7 +2041,7 @@ def main(argv: list[str] | None = None) -> int:
                         window_d=args.window_d,
                         overlap_d=args.overlap_d,
                         tile_xy=tile_xy,
-                        overlap_xy=args.overlap_xy,
+                        overlap_xy=overlap_xy,
                         voxel_um=(1.0, val_cal["pixel_um"], val_cal["pixel_um"]),
                         alpha_override=float(val_cal["alpha_override"]),
                         read_var_override=float(val_cal["read_var_override"]),
@@ -1972,7 +2088,7 @@ def main(argv: list[str] | None = None) -> int:
                             window_d=args.window_d,
                             overlap_d=args.overlap_d,
                             tile_xy=tile_xy,
-                            overlap_xy=args.overlap_xy,
+                            overlap_xy=overlap_xy,
                             voxel_um=(1.0, dev_v["pixel_um"], dev_v["pixel_um"]),
                             alpha_override=float(dev_v["alpha_override"]),
                             read_var_override=float(dev_v["read_var_override"]),
@@ -2018,7 +2134,7 @@ def main(argv: list[str] | None = None) -> int:
                     window_d=args.window_d,
                     overlap_d=args.overlap_d,
                     tile_xy=tile_xy,
-                    overlap_xy=args.overlap_xy,
+                    overlap_xy=overlap_xy,
                     voxel_um=(1.0, pixel_um, pixel_um),
                     alpha_override=alpha_override,
                     read_var_override=read_var_override,
@@ -2051,6 +2167,12 @@ def main(argv: list[str] | None = None) -> int:
                 fps_hz=fps_hz,
                 norm_stats=opt_norm,
                 match_tol_ms=250.0,
+                # R5 final-review fix: always score against the FROZEN raw-ADU
+                # reference catalog (fixed reference events + shared f0_floor);
+                # never let evaluate_functional_movie re-detect reference peaks
+                # from opt_ref or derive an arm-specific floor.
+                f0_floor=f0_floor_shared,
+                ref_catalog=ref_cat,
             )
             roi_diag = _roi_trace_diagnostics(
                 pred, var, opt_ref, masks, opt_norm, pixel_um=pixel_um, fps_hz=fps_hz,
@@ -2216,7 +2338,7 @@ def main(argv: list[str] | None = None) -> int:
                         out_v = _infer_models(
                             models, prep_v["ref_norm"], device,
                             window_d=args.window_d, overlap_d=args.overlap_d,
-                            tile_xy=tile_xy, overlap_xy=args.overlap_xy,
+                            tile_xy=tile_xy, overlap_xy=overlap_xy,
                             voxel_um=(1.0, prep_v["pixel_um"], prep_v["pixel_um"]),
                             alpha_override=float(prep_v["alpha_override"]),
                             read_var_override=float(prep_v["read_var_override"]),
@@ -2350,7 +2472,10 @@ def main(argv: list[str] | None = None) -> int:
         "invalid_predictions": invalid_predictions,
         "package_frames": package_frames,
         "best_checkpoints": checkpoint_audit,
-        "inference_tiles": {"window_d": args.window_d, "overlap_d": args.overlap_d, "tile_xy": tile_xy, "overlap_xy": args.overlap_xy},
+        "inference_tiles": {"window_d": args.window_d, "overlap_d": args.overlap_d, "tile_xy": tile_xy, "overlap_xy": overlap_xy},
+        "inference_protocol": dict(inference_protocol),
+        "checkpoint_sha256": checkpoint_sha_by_arm,
+        "f0_floor_scoring_contract": "frozen_raw_adu_catalog_shared_floor_and_frozen_reference_events",
         "reference_upper_bound": {"arm_id": "Dense_self_check", "label": "Dense self-check", "implemented_sparc": False},
         "n_rows": len(rows),
         "photon_factors": factors,

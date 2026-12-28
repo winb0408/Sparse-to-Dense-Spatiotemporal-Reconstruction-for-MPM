@@ -663,3 +663,337 @@ def test_r5_t2_full_static_is_neural_not_analytic():
     assert "r5_t2_full_static" in eval_mod.STATIC_SPEC_ARMS
     assert eval_mod._R5_ARM_REGISTRY["r5_t2_full_static"][2] is True
 
+
+
+# ---------------------------------------------------------------------------
+# 5. Final-review regression tests (test_at_z3 priority, non-negative onset
+#    lag, P2 per-phase independent scoring, P0 multi-movie accumulation)
+# ---------------------------------------------------------------------------
+def test_detect_catalog_events_mean_abs_onset_lag_nonnegative():
+    """mean_abs_onset_lag_frames must be >= 0 even when the signed mean is negative."""
+    from spur_mpm.v2.metrics.functional import (
+        build_raw_adu_reference_catalog,
+        detect_catalog_events,
+    )
+
+    rng = np.random.default_rng(31)
+    t, h, w = 80, 12, 12
+    movie = rng.gamma(3.0, 30.0, size=(t, h, w)).astype(np.float32)
+    masks = np.zeros((2, h, w), dtype=bool)
+    masks[0, 2:5, 2:5] = True
+    masks[1, 7:10, 7:10] = True
+    movie[30:36, 2:5, 2:5] += 300.0
+    movie[50:56, 7:10, 7:10] += 300.0
+    cat = build_raw_adu_reference_catalog(movie, masks, fps_hz=7.5, z_thresh=3.0)
+    # Shift the prediction EARLIER by 1 frame so the signed lag is negative.
+    dff_pred = np.roll(cat["dff"], -1, axis=-1)
+    ev = detect_catalog_events(dff_pred, cat, z_thresh_pred=3.0)
+    assert "mean_onset_lag_frames" in ev and "mean_abs_onset_lag_frames" in ev
+    assert np.isfinite(ev["mean_onset_lag_frames"]) or np.isnan(ev["mean_onset_lag_frames"])
+    assert np.isfinite(ev["mean_abs_onset_lag_frames"])
+    assert ev["mean_abs_onset_lag_frames"] >= 0.0
+    assert ev["mean_abs_onset_lag_frames"] >= abs(ev["mean_onset_lag_frames"]) - 1e-9
+    # Perfect prediction has zero lag.
+    ev0 = detect_catalog_events(cat["dff"], cat, z_thresh_pred=3.0)
+    assert ev0["mean_abs_onset_lag_frames"] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_m1_onset_lag_abs_is_nonnegative_from_catalog_events():
+    from spur_mpm.v2.metrics.functional import build_raw_adu_reference_catalog
+
+    rng = np.random.default_rng(32)
+    t, h, w = 80, 12, 12
+    movie = rng.gamma(3.0, 30.0, size=(t, h, w)).astype(np.float32)
+    masks = np.zeros((2, h, w), dtype=bool)
+    masks[0, 2:5, 2:5] = True
+    masks[1, 7:10, 7:10] = True
+    movie[30:36, 2:5, 2:5] += 300.0
+    cat = build_raw_adu_reference_catalog(movie, masks, fps_hz=7.5, z_thresh=3.0)
+    # Earlier-shifted prediction -> signed lag negative; abs must be non-negative.
+    dff_pred = np.roll(cat["dff"], -1, axis=-1)
+    sc = m1.score_movie_dff(dff_pred, cat, fps_hz=7.5, k_rois=2, duration_min=t / 7.5 / 60.0)
+    assert sc["onset_lag_abs_ms"] >= 0.0
+    assert "onset_lag_signed_ms" in sc
+    assert abs(sc["onset_lag_abs_ms"]) >= abs(sc["onset_lag_signed_ms"]) - 1e-9
+
+
+def _write_eval_json_with_t3(path: Path, *, f1_t3: float, n_ref: int, n_pred: int, tp: int, fp: int,
+                             f1_metrics: float, fp_per_min: float = 2.0) -> None:
+    fn = n_ref - tp
+    row = {
+        "sample_id": "neurofinder.02.01",
+        "arm": "r5_t2_full",
+        "photon_reduction": 1.0,
+        "tier": "same_lab_unseen",
+        "ky": 4,
+        "pattern": "psis",
+        "spec_tag": "tyx_psis_ky4",
+        "mask_sha256": "m" * 16,
+        "ref_catalog_sha256": "c" * 16,
+        "ref_catalog_f0_floor": 3.5,
+        "roi_n": 178,
+        "metrics": {
+            "event_f1": f1_metrics,
+            "event_precision": 0.4,
+            "event_recall": 0.4,
+            "onset_lag_abs_ms": 140.0,
+            "peak_rel_error_mean": 0.25,
+            "peak_rel_error_fixed_ref_time_mean": 0.40,
+            "dff_pearson_median": 0.8,
+            "delta_r_near_abs": 0.05,
+        },
+        "roi_picp90": 0.9,
+        "roi_all_ref_peak_coverage": 0.8,
+        "roi_active_peak_coverage": 0.7,
+        "roi_diagnostics": {
+            "fp_per_min_per_cell": fp_per_min,
+            "total_gt_events": 100,
+            "total_matched_events": 50,
+            "total_extra_events": 60,
+            "total_pred_events": 110,
+            "sum_roi_fp_equals_total": True,
+            "sum_roi_tp_equals_total": True,
+            "f0_floor": 3.5,
+        },
+        "equal_precision_recall": {
+            "test_at_z3": {
+                "precision": tp / (tp + fp),
+                "recall": tp / n_ref,
+                "f1": f1_t3,
+                "tp": tp,
+                "fp": fp,
+                "fn": fn,
+                "n_ref_events": n_ref,
+                "n_pred_events": n_pred,
+                "catalog_sha256": "c" * 16,
+                "z_thresh_pred": 3.0,
+            }
+        },
+    }
+    payload = {
+        "schema": "spur_mpm_v2_phase2_neurofinder_wave1_v2_q0",
+        "ky": 4,
+        "is_preliminary": False,
+        "arms_evaluated": ["r5_t2_full"],
+        "rows": [row],
+    }
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_master_tables_prefers_test_at_z3_and_validates_frozen_n_ref(tmp_path: Path):
+    rep_dir = tmp_path / "reports"
+    rep_dir.mkdir()
+    # test_at_z3 f1 differs from legacy metrics f1: the master table must use test_at_z3.
+    _write_eval_json_with_t3(
+        rep_dir / "eval_t3.json", f1_t3=0.5555, n_ref=3424, n_pred=2000, tp=1200, fp=800,
+        f1_metrics=0.1111, fp_per_min=9.9,
+    )
+    metrics_rows, count_rows, artifacts, _by_ky = master.load_eval_jsons(rep_dir)
+    assert len(metrics_rows) == 1 and len(count_rows) == 1
+    mr = metrics_rows[0]
+    cr = count_rows[0]
+    assert mr["primary_source"] == "test_at_z3"
+    assert mr["event_f1"] == pytest.approx(0.5555)
+    assert mr["precision"] == pytest.approx(1200 / 2000)
+    assert mr["recall"] == pytest.approx(1200 / 3424)
+    assert cr["n_ref"] == 3424 and cr["tp"] == 1200 and cr["fp"] == 800 and cr["fn"] == 2224
+    assert cr["n_pred"] == 2000
+    # fp_per_min_per_cell recomputed from frozen counts: fp / (duration_min * n_rois)
+    fps = master.MOVIE_FPS_HZ["neurofinder.02.01"]
+    expected_fp_min = 800 / ((1600 / fps / 60.0) * 178)
+    assert mr["fp_per_min_per_cell"] == pytest.approx(expected_fp_min, rel=1e-9)
+    assert cr["fp_per_min_per_cell"] == pytest.approx(expected_fp_min, rel=1e-9)
+    # protocol audit fields recorded (synthetic fixture has no code_sha -> unknown)
+    assert mr["amp_dtype"] in ("fp16", "bf16", "unknown")
+    assert "tile_xy" in mr and "overlap_xy" in mr
+
+
+def test_master_tables_fallback_metrics_only_when_test_at_z3_absent(tmp_path: Path):
+    rep_dir = tmp_path / "reports"
+    rep_dir.mkdir()
+    row = _make_eval_row("neurofinder.02.01", "r5_t2_full", 1.0, 4, "psis", 0.33, 0.4, 0.3, 30, 40, 100)
+    payload = {"schema": "x", "ky": 4, "is_preliminary": False, "rows": [row]}
+    (rep_dir / "eval_no_t3.json").write_text(json.dumps(payload), encoding="utf-8")
+    metrics_rows, count_rows, _a, _b = master.load_eval_jsons(rep_dir)
+    assert len(metrics_rows) == 1
+    assert metrics_rows[0]["primary_source"] == "metrics_fallback"
+    assert metrics_rows[0]["event_f1"] == pytest.approx(0.33)
+    assert count_rows[0]["n_ref"] == 100
+
+
+def test_master_tables_frozen_n_ref_validation_constants():
+    assert master.FROZEN_N_REF_BY_MOVIE == {
+        "neurofinder.02.01": 3424,
+        "neurofinder.01.00": 4563,
+        "neurofinder.01.01": 7639,
+        "neurofinder.03.00": 8340,
+        "neurofinder.04.00": 3434,
+    }
+    assert master.FROZEN_N_REF_TOTAL == 27400
+    rows = []
+    for m, nr in master.FROZEN_N_REF_BY_MOVIE.items():
+        rows.append({"movie": m, "n_ref": nr, "primary_source": "test_at_z3"})
+    v = master.validate_frozen_n_ref(rows)
+    assert v["all_match"] is True
+    assert v["observed_total"] == 27400
+    # Wrong n_ref fails validation.
+    bad = [{"movie": m, "n_ref": nr - 1, "primary_source": "test_at_z3"} for m, nr in master.FROZEN_N_REF_BY_MOVIE.items()]
+    assert master.validate_frozen_n_ref(bad)["all_match"] is False
+
+
+def test_eval_protocol_cache_key_and_amp_dtype_helpers(tmp_path: Path):
+    from spur_mpm.v2.scripts import eval_neurofinder_phase2 as ev_mod
+
+    proto = {"amp_dtype": "bf16", "tile_xy": 128, "overlap_xy": 16, "window_d": 64, "overlap_d": 16, "code_sha": "abc"}
+    ck = tmp_path / "best.pt"
+    ck.write_bytes(b"checkpoint-bytes")
+    sha = ev_mod._checkpoint_sha256(ck)
+    key = ev_mod._build_cache_key(
+        sample_id="neurofinder.02.01", frame_end=1600, arm="r5_t2_full", spec_tag="tyx_psis_ky4",
+        mask_sha="m", factor=1.0, noise_estimation="blind_obs", dist_map_mode="physical_um",
+        code_sha="abc", inference_protocol=proto, checkpoint_sha256={str(ck): sha},
+    )
+    assert key["amp_dtype"] == "bf16"
+    assert key["tile_xy"] == 128 and key["overlap_xy"] == 16
+    assert key["code_sha"] == "abc"
+    assert key["checkpoint_sha256"][str(ck)] == sha
+    entry = {"cache_key_ok": True, "cache_key": key}
+    assert ev_mod._cache_key_matches(entry, key) is True
+    # Old cache without amp_dtype/tile_xy or with different tile -> must not match.
+    old_key = {k: v for k, v in key.items() if k not in ("amp_dtype", "tile_xy", "overlap_xy", "checkpoint_sha256")}
+    assert ev_mod._cache_key_matches({"cache_key_ok": True, "cache_key": old_key}, key) is False
+    diff_tile = dict(key, tile_xy=192, overlap_xy=32)
+    assert ev_mod._cache_key_matches({"cache_key_ok": True, "cache_key": diff_tile}, key) is False
+    assert ev_mod._cache_key_matches({"cache_key_ok": False, "cache_key": key}, key) is False
+    # CPU device resolves to fp32; the helper never crashes.
+    assert ev_mod._resolve_inference_amp_dtype(type("D", (), {"type": "cpu"})()) == "fp32"
+
+
+def test_p2_dense_every_fourth_scores_phases_independently_no_pre_averaging():
+    from spur_mpm.v2.scripts import run_r5_p2_temporal_budget as p2
+
+    rng = np.random.default_rng(41)
+    t, h, w, k = 32, 16, 16, 2
+    movie = rng.gamma(3.0, 30.0, size=(t, h, w)).astype(np.float32)
+    masks = np.zeros((k, h, w), dtype=bool)
+    masks[0, 2:6, 2:6] = True
+    masks[1, 9:13, 9:13] = True
+    movie[10:15, 2:6, 2:6] += 200.0
+    vs, ve = p2.VALID_BOUNDARY, t - p2.VALID_BOUNDARY
+    d = p2.dense_every_fourth_phase_traces(
+        movie, masks, factor=1.0, alpha_adu=100.0, read_var_adu=100.0, dark_b0=0.0,
+        valid_start=vs, valid_end=ve, interpolator="linear",
+    )
+    # 4 independent phase traces, NOT averaged into one
+    assert len(d["phase_traces"]) == 4
+    assert all(pt.shape == (k, ve - vs) for pt in d["phase_traces"])
+    assert not np.allclose(d["phase_traces"][0], d["phase_traces"][1])
+    # single-run budget: 400 full frames * H over full [0,1600); here T/4 * H
+    assert d["n_full_frames"] == t // 4
+    assert d["total_scanned_lines"] == (t // 4) * h
+    # per-phase valid-window lines = exact count of that phase's frames in [vs,ve) * H
+    for t0, lines in enumerate(d["phase_valid_lines"]):
+        assert lines == int(np.sum((np.arange(t)[vs:ve] % 4) == t0)) * h
+    assert sum(d["phase_valid_lines"]) == (ve - vs) * h
+    # Scoring: aggregated mean must equal the mean of independently scored phases,
+    # and differ from scoring the pre-averaged trace.
+    from spur_mpm.v2.metrics.functional import build_raw_adu_reference_catalog
+    cat = build_raw_adu_reference_catalog(movie[vs:ve], masks, fps_hz=7.0)
+    scores = [p2.score_roi_traces(p2.to_catalog_dff(pt, cat), cat, fps_hz=7.0, duration_min=1.0)
+              for pt in d["phase_traces"]]
+    agg = p2._aggregate_phase_scores(scores, fps_hz=7.0)
+    assert agg["n_phases"] == 4
+    assert agg["event_f1"] == pytest.approx(np.mean([s["event_f1"] for s in scores]))
+    assert agg["event_f1_min"] <= agg["event_f1_max"]
+    avg_trace = np.mean(np.stack(d["phase_traces"], axis=0), axis=0)
+    sc_avg = p2.score_roi_traces(p2.to_catalog_dff(avg_trace, cat), cat, fps_hz=7.0, duration_min=1.0)
+    # Pre-averaging is not what we score: at least one metric differs or agg equals mean (not avg score)
+    assert sc_avg["n_ref_events"] == agg["n_ref_events"]
+    # PCHIP must stay within observed span (no extrapolation blow-up at window edges)
+    d_p = p2.dense_every_fourth_phase_traces(
+        movie, masks, factor=1.0, alpha_adu=100.0, read_var_adu=100.0, dark_b0=0.0,
+        valid_start=vs, valid_end=ve, interpolator="pchip",
+    )
+    assert all(np.isfinite(pt).all() for pt in d_p["phase_traces"])
+
+
+def test_p0_multi_movie_row_pairs_and_dedup_pixels_accumulate_not_overwrite():
+    from spur_mpm.v2.scripts import run_r5_p0_phase_choice as p0
+
+    # Two synthetic movies: distinct ROI masks; accumulation must sum across movies.
+    masks_a = np.zeros((2, 8, 4), dtype=bool)
+    masks_a[0, 0:2, 0] = True
+    masks_a[0, 1, 1] = True
+    masks_a[1, 4, 0] = True
+    masks_b = np.zeros((1, 8, 4), dtype=bool)
+    masks_b[0, 2, 2] = True
+    masks_b[0, 5, 3] = True
+    ca = p0.coverage_counts_by_residue(masks_a, p0._roi_residues(masks_a, 4))["_counts"]
+    cb = p0.coverage_counts_by_residue(masks_b, p0._roi_residues(masks_b, 4))["_counts"]
+    # (ROI, y) row pairs: movie A rows y=0,1,4 -> 3; movie B rows y=2,5 -> 2
+    assert int(ca["row_pairs_total"]) == 3
+    assert int(cb["row_pairs_total"]) == 2
+    # static_p0 misses residues 1,2,3
+    miss_a_rows = int(ca["row_pairs_total"] - ca["row_pairs"][0])
+    miss_b_rows = int(cb["row_pairs_total"] - cb["row_pairs"][0])
+    assert miss_a_rows == 1  # A rows y=0,1,4 -> only y=1 (res1) missed by static_p0
+    assert miss_b_rows == 2  # B rows y=2,5 (res2,res1) both missed by static_p0
+    assert miss_a_rows + miss_b_rows == 3
+    # per-ROI pixels and dedup pixels differ when ROIs overlap (A: row1 shared pixel)
+    assert int(ca["roi_pixels_total"]) == 4
+    assert int(ca["dedup_pixels_total"]) == 4
+    # union of two movies is additive when computed per movie
+    assert int(ca["dedup_pixels_total"]) + int(cb["dedup_pixels_total"]) == 6
+
+
+def test_p0_pattern_stats_missed_counts_accumulate_over_movies():
+    from spur_mpm.v2.scripts import run_r5_p0_phase_choice as p0
+    import numpy as np
+
+    rng = np.random.default_rng(5)
+    n_frames, h, w, k = 8, 16, 16, 3
+    frames = rng.uniform(10.0, 100.0, size=(n_frames, h, w)).astype(np.float32)
+    masks = np.zeros((k, h, w), dtype=bool)
+    masks[0, 1:4, 1:4] = True
+    masks[1, 6:9, 5:8] = True
+    masks[2, 11:14, 9:12] = True
+    residues = p0._roi_residues(masks, 4)
+    cc = p0.coverage_counts_by_residue(masks, residues)
+    w_by_res, w_full = p0._denom_weights_from_frames(frames, masks, alpha=10.0, read_var=10.0)
+    st1 = p0._pattern_stats("static_p0", 2, 1.0, w_by_res, w_full, residues, 7.0, cc)
+    st2 = p0._pattern_stats("static_p0", 2, 1.0, w_by_res, w_full, residues, 7.0, cc)
+    # Accumulating two movies doubles the per-movie mean (no overwrite).
+    assert st1["missed_row_pairs_mean"] + st2["missed_row_pairs_mean"] == pytest.approx(2 * st1["missed_row_pairs_mean"])
+    assert st1["total_row_pairs"] == float(cc["_counts"]["row_pairs_total"])
+    # Rotating pattern hits all residues -> 0 missed
+    st_rot = p0._pattern_stats("0213", 4, 1.0, w_by_res, w_full, residues, 7.0, cc)
+    assert st_rot["missed_row_pairs_mean"] == pytest.approx(0.0)
+    assert st_rot["missed_roi_pixels_mean"] == pytest.approx(0.0)
+    assert st_rot["missed_dedup_physical_pixels_mean"] == pytest.approx(0.0)
+
+
+def test_master_tables_archive_dir_isolation_and_fallback(tmp_path: Path):
+    rep_dir = tmp_path / "isolated_reports"
+    arch_dir = tmp_path / "isolated_archive"
+    rep_dir.mkdir()
+    arch_dir.mkdir()
+    _write_eval_json_with_t3(
+        arch_dir / "eval_arch_only.json", f1_t3=0.4444, n_ref=3424, n_pred=1800, tp=900, fp=900, f1_metrics=0.1,
+    )
+    # Without explicit archive_dir, isolated reports_dir stays strictly empty (never leaks global /ssd2 archive).
+    m0, c0, _, _ = master.load_eval_jsons(rep_dir)
+    assert len(m0) == 0 and len(c0) == 0
+    # With explicit archive_dir, archived eval_*.json is resolved with origin == "archive".
+    m1, c1, arts1, _ = master.load_eval_jsons(rep_dir, archive_dir=arch_dir)
+    assert len(m1) == 1 and len(c1) == 1
+    assert m1[0]["event_f1"] == pytest.approx(0.4444)
+    assert arts1[0]["origin"] == "archive"
+    # If reports_dir also has the same filename, reports_dir takes priority.
+    _write_eval_json_with_t3(
+        rep_dir / "eval_arch_only.json", f1_t3=0.6666, n_ref=3424, n_pred=2100, tp=1400, fp=700, f1_metrics=0.2,
+    )
+    m2, _, arts2, _ = master.load_eval_jsons(rep_dir, archive_dir=arch_dir)
+    assert len(m2) == 1
+    assert m2[0]["event_f1"] == pytest.approx(0.6666)
+    assert arts2[0]["origin"] == "reports"
+

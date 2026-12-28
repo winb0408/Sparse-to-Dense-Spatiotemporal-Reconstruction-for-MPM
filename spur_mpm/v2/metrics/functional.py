@@ -472,6 +472,7 @@ def detect_catalog_events(
         "extra_pred_ids": extra_pred,
         "per_roi": per_roi,
         "mean_onset_lag_frames": float(np.mean(lag_frames)) if lag_frames else float("nan"),
+        "mean_abs_onset_lag_frames": float(np.mean(np.abs(lag_frames))) if lag_frames else float("nan"),
         "z_thresh_pred": float(z_thresh_pred),
         "min_distance_frames": int(min_dist),
         "tol_frames": int(tol),
