@@ -5,13 +5,17 @@
 从稀疏采集的 3P 血管体数据重建稠密体数据，并把「采样几何」「物理可恢复性」「不确定性」
 三件事分清楚：哪些是测量、哪些是插值、哪些只是先验。
 
-> **当前状态（2026-12-25）**：v2 位于 `spur_mpm/v2/`（分支 `spur-mpm-v2`），旧版 v1 `PUR-MPM` 冻结在 `3d82545` 只读零改动。
+> **当前状态（2026-12-28）**：v2 位于 `spur_mpm/v2/`（分支 `spur-mpm-v2`），旧版 v1 `PUR-MPM` 冻结在 `3d82545` 只读零改动。
 > Phase 0/1/3 与 Phase 2 Wave 1 已完结；**R4 可靠性整改与分层升级（R4-01…R4-07）全部完成并归档**于
-> [`reports/v2/r4_20261223/`](reports/v2/r4_20261223/)：
-> - 最终归档报告：[r4_final_report.md](reports/v2/r4_20261223/r4_final_report.md)（三面板主表 1：血管 / 胞体 / 钙功能 + 因果主表 2 + 推理计时表）
-> - 逐单位数据：[r4_main_table1_per_unit.csv](reports/v2/r4_20261223/r4_main_table1_per_unit.csv)；SHA-256 清单：[r4_final_manifest.json](reports/v2/r4_20261223/r4_final_manifest.json)
-> - 跨光子专题：[r4_05_cross_photon.md](reports/v2/r4_20261223/r4_05_cross_photon.md)；全景审阅手册：[reports/v2/review_dossier/index.html](reports/v2/review_dossier/index.html)（含 R4 专章）
-> - 状态总览：[docs/STATUS.zh-CN.md](docs/STATUS.zh-CN.md) ｜ 全量单测 `pytest spur_mpm/v2/tests` **149 passed**，`python3 -m spur_mpm.v2.scripts.run_phase0_check` 通过
+> [`reports/v2/r4_20261223/`](reports/v2/r4_20261223/)（最终报告 [r4_final_report.md](reports/v2/r4_20261223/r4_final_report.md)、逐单位表 [r4_main_table1_per_unit.csv](reports/v2/r4_20261223/r4_main_table1_per_unit.csv)、SHA-256 清单 [r4_final_manifest.json](reports/v2/r4_20261223/r4_final_manifest.json)、跨光子专题 [r4_05_cross_photon.md](reports/v2/r4_20261223/r4_05_cross_photon.md)）。
+>
+> **R5 神经元功能保真与预训练配对验证（2026-12-25 立项，全部完成，双独立终审必改项已回填）**：Q0 16 项修复、P0 相位门控、T0/T1/T2 配对训练、六条件主格 + P1/Legacy/全部 last 断点（11 份 eval 零 pending）、M1、U1、S2 1×/6×、P2、`timing.json`（10 项全完结）、主表汇总与 5 张论文主图全部落盘；主终点统一冻结 `test_at_z3`（`n_ref=27,400`）。核心入口：
+> - **R5 主表与 5 张主图**：[summary.md](reports/v2/r5_20261225/summary.md)（6 条件 Event F1、逐片配对差、5 片/4 外片/4 室等权/3 外室等权/最差片；§0 主终点口径、§1.1 逐文件 SHA256、§1.2 FP16/BF16 + tile 协议披露）｜ [figures/](reports/v2/r5_20261225/figures/)
+> - **状态总览（R1–R5 完整历史）**：[docs/STATUS.zh-CN.md](docs/STATUS.zh-CN.md)
+> - **全景审阅手册（含 R5 专章与 5 张主图）**：[reports/v2/review_dossier/index.html](reports/v2/review_dossier/index.html) ｜ [GitHub 阅读版](reports/v2/review_dossier/README.zh-CN.md)
+> - **完整复现命令**：[reports/v2/r5_20261225/commands.sh](reports/v2/r5_20261225/commands.sh) ｜ 设计：[docs/v2_plan/R5_20261225/README.md](docs/v2_plan/R5_20261225/README.md)、[EXECUTION.md](docs/v2_plan/R5_20261225/EXECUTION.md)
+>
+> **R5 核心结论与诚实边界**：`ky=2 · 6×` 事件 F1 最高臂为配对 `T2` **0.4234**（超最佳解析 `I0_gauss_psis 0.3915` **`+0.0319`**、超 `T1 +0.0226`，但 `T2` 误报 `3.533 > T1 2.997`，不写“全面第一”），并把 `T1` 6× 欠覆盖的 `PICP@90%`（`0.723–0.756`）救回 `0.918–0.936`（`ky=4` 同为 `0.9357`，但靠区间展宽换得，`03.00 1×` 参考峰覆盖仅 `0.0584`，不宣称跨域已校准）；`ky=4 · 6×` 下修补后的轻量专用 3D 模型 `T0`（`0.3676`）仍领先 `T2`（`0.3511`）；原生 1× 下 `ky=2` 最高为 `I0_gauss_psis 0.6606 > I0_psis_st 0.6586`，`ky=4` PSIS 最高 `I0_psis_st 0.5367`（含静态 `T2_static 0.5452` 更高），`ky=8` 为 `I0_psis_st 0.4595`；`ky=8 · 1×` 是 `T2` 失效边界（`0.3878 < T1 0.4148 < I0_psis_st 0.4595`）。`P1` 显示 1× 大胞体下 `T2` Static（`0.5452`）5/5 胜 PSIS（`0.5113`）但 PSIS 波形 `r` 更高且 4/5 片误报更低；6× 两者 F1 描述性接近（`0.3511 vs 0.3503`）而 PSIS `r` 更高（`+0.0294`），不宣称等效或已证实抖动假说。离线 `timing.json`（512 帧 × 512²，`repeats=5`，`tile_xy=128`）神经模型仅 `2.67–5.54 fps`（`T0 4.56 / T2 4.04 / UNet3D 1.22 / T1 1.07 GiB`），**未达 Neurofinder 6.75–8 Hz 实时**。结论严格限定为既往已查看的 Neurofinder S1 5 片 4 室、已知专家 ROI、回顾性删行与模拟低光条件下的工况分界与可信度审计；`T1/T2` 归因整套方法差异，不支持单独预训练增益、普适 PSIS 最优、无人值守胞体恢复、逐事件概率校准、真实动作电位恢复或实机三光子实时加速。
 >
 > **R4 最终要点（正结果与诚实边界并列）**：
 > 1. **结构采样因果（R4-03，MiniVess fold-0，n=14）**：同 25% 预算下行/层分配（`static ky=4,kz=1` − `static ky=2,kz=2`）带来 clDice **+0.0361**（11/14）、Missing PSNR **+0.638 dB**；逐层覆盖后相位轮换（`staggered_yz` − `static ky=4,kz=1`）仅 +0.0021（7/14），**不主张显著**。
@@ -19,7 +23,9 @@
 > 3. **跨倍率单权重钙重建（R4-05，`r4_05_mixed_ad_recon_pg_dc`，best.pt u=800，blind_obs）**：6× Event F1 **0.3640**（高于 `lp6x PG-DC` 0.3556、`I0_psis_st` 0.3310、`I0_gauss_psis` 0.3400，配对 4/5 与 4/5 胜），nRMSE 0.9229 / Peak err 0.5292 远优于插值（1.77–2.20 / 2.10–3.39）；1× Event F1 **0.5113** 仍略低于 `I0_psis_st` 0.5366（−0.0253，0/5 胜），**不宣称击败插值**；`last.pt` 1× 0.5215 / 6× 0.3596，`calibrated_metadata` 1× 0.4939 / 6× 0.3609。
 > 4. **零训练自动胞体检测（R4-06a）**：`04.00` 上 AD s0 匹配 **53/235** 专家胞体（检出 501），三种插值 0 检出/0 匹配（`I0_static` 5 检出 0 匹配）；但 5 片均值端到端 Auto-ROI Event F1 最高仅 0.022（Dense 上限 0.095），`01.00`/`03.00` 全方法域漂移严重。
 > 5. **R4-06b DIADEM 未完成（下载限速阻塞 + 无配准协议，声明显式收窄）；R4-07 DeepR-SXYZ 第 4 档阻塞（仅相关工作与适用表，不填数值）**。
-> 6. **Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）仍待复审批准，尚未启动**。
+> 6. **Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）仍待复审批准，尚未启动**（R5 已承接 $k_y\in\{2,8\}$ 扩展与功能保真配对验证；R4 归档保留为历史基线）。
+>
+> 全量单测：R4 阶段 **149 passed**；R5 Q0 后 `pytest spur_mpm/v2/tests` 最新实测 **239 passed, 0 failed, 0 xfailed**，`python3 -m spur_mpm.v2.scripts.run_phase0_check` 全绿。
 >
 > 以下为 v1 代码底座（`spur_mpm/`）的原始说明，保留作历史参考；v2 用法见 `spur_mpm/v2/` 与 `docs/STATUS.zh-CN.md`。
 
