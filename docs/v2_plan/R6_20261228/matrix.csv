@@ -1,0 +1,16 @@
+id,priority,layer,scope,geometry,photon,arms,new_runs_default,new_runs_optional,deliverable
+Q1,first,shared,units_catalog_and_replay,ky4,1x|6x,R5_same_predictions,0,0,domain_audit.csv|catalog_manifest.json|r5_to_r6_rescore.csv
+Q2,first,shared,actual_anchor_and_mask_regression,ky2|4|8_static|psis,synthetic|native,T1R|T2R|T0_compatibility,0,0,anchor_regression.csv
+P,core,2,matched_line_budget_and_strong_temporal_control,ky1kt4|ky2kt2|ky4kt1,1x|6x,shared_linear|PCHIP|denoised|C_models,0,0,budget_per_phase.csv|budget_paired.csv
+T0,core,2,reuse_corrected_specialist,ky4_psis,1x|6x,T0_R5_best,0,0,manifest.json
+T1R,core,2,pretrained_control,mixed_R5,1x|4x|6x|10x,T1R,1,0,manifest.json
+T2R,core,2,paired_mechanism_package,mixed_R5,1x|4x|6x|10x,T2R,1,0,manifest.json
+T3,conditional,2,choose_at_most_one_on_dev,mixed_for_A_or_ky4_psis_for_S,1x|4x|6x|10x,T2R-A_OR_T2R-S,0,1,decision.md|manifest.json
+F4,core,2,paired_main_and_working_point,ky4_psis,1x|6x,linear|ST|Gaussian|available_UNet|T0|T1R|T2R,0,0,metrics_per_movie.csv|event_counts.csv|matched_operating_points.csv
+F28,range,2,shared_checkpoints_only,ky2|8_psis,1x|6x,linear|ST|Gaussian|T1R|T2R,0,0,metrics_per_movie.csv
+P1,core,2,paired_phase_effect,ky4_static|psis,1x|6x,ST|T2R,0,0,sampling_pairs.csv
+M,diagnostic,2,pre_stitch_fusion,ky4_psis,1x|6x,T2R_none|hard|fixed|soft,0,0,fusion.csv
+S,core,1,legacy_vessels_and_current_soma,archived_zyx|ky4_tyx,archived|1x|6x,legacy_vessels|F4_predictions|dense,0,0,structure.csv|fig2
+U,diagnostic,2,uncertainty_and_efficiency,ky4_psis,1x|6x,paired_models|brightness|height|random,0,0,uncertainty.csv|timing.json
+A,interface,3,three_photon_reader_and_replay,ky2|4,measured_when_available,locked_candidate,0,0,three_photon_readiness.md
+D,core,shared,figures_sources_and_handoff,all,all,all,0,0,summary.md|commands.sh|SHA256SUMS
