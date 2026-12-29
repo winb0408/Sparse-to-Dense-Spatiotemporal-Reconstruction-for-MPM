@@ -44,6 +44,7 @@ reports/v2/phase2_neurofinder_1x_results.md
 # --- R5/R6 archived raw evaluation JSONs (>10 MB each; archived on /ssd2/wjb/SPUR_MPM_v2_ssd2/) ---
 reports/v2/r5_20261225/eval_*.json
 reports/v2/r6_20261228/eval_*.json
+reports/v2/r6_20261228/eval_jsons_ssd2
 
 # --- credentials: never commit, whatever a future `git add -A` thinks ---
 github token.txt

@@ -1142,6 +1142,11 @@ def _r6_froc_interp(rows: list[dict], anchor: float) -> float:
             ys.append(y)
     xa = np.asarray(xs, dtype=np.float64)
     ya = np.asarray(ys, dtype=np.float64)
+    # An anchor below the observed operating range has no supported recall.
+    # Never clamp the left endpoint: doing so fabricates performance at an
+    # unattained false-positive budget.
+    if float(anchor) < float(xa[0]):
+        return float("nan")
     return float(np.interp(float(anchor), xa, ya, left=float(ya[0]), right=float(ya[-1])))
 
 

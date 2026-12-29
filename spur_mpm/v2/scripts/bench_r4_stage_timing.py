@@ -21,6 +21,10 @@ Fixes the R4-07 defects:
     **reserved** MB, parameter count, ensemble count.  IO, plotting, metrics and
     file reads are excluded from the measured forward.
 
+R6: also times the R6 paired arms ``r6_t1r_control`` / ``r6_t2r_full``
+(``runs_v2/r6_20261228/*/best.pt``) and supports ``--dark-b0-mode
+border_p1_nonneg`` for the R6 obs-only input protocol.
+
 Usage:
   python3 -m spur_mpm.v2.scripts.bench_r4_stage_timing --device cuda --repeats 5
 """
@@ -133,13 +137,14 @@ def _time_tiled_forward(model: torch.nn.Module, pre: dict[str, np.ndarray], spec
 
 
 def _time_input_construction_functional(raw: np.ndarray, spec: SamplingSpecV2, pixel_um: float,
-                                        *, repeats: int, dist_map_mode: str = "normalized") -> dict[str, Any]:
+                                        *, repeats: int, dist_map_mode: str = "normalized",
+                                        dark_b0_mode: str = "border_p1") -> dict[str, Any]:
     """Time obs-only functional input construction from in-memory raw ADU."""
     ts_total: list[float] = []
     for _ in range(int(repeats)):
         t0 = time.perf_counter()
         mask = generate_mask(raw.shape, spec, axis0_offset=0)
-        st = fit_movie_obs_norm(raw, obs_mask=mask, black_border=16)
+        st = fit_movie_obs_norm(raw, obs_mask=mask, black_border=16, dark_b0_mode=dark_b0_mode)
         y_obs_raw = np.where(mask, raw, np.float32(0.0))
         _ = estimate_obs_noise_blind(y_obs_raw, mask, st)
         norm_f = np.clip((y_obs_raw - float(st["offset"])) / max(float(st["scale"]), 1e-6), -0.2, 4.0).astype(np.float32, copy=False)
@@ -195,6 +200,10 @@ def main(argv=None):
     ap.add_argument("--runs-dir", type=Path, default=paths["runs"] / "phase2_neurofinder")
     ap.add_argument("--r4-runs-dir", type=Path, default=paths["runs"] / "r4_20261223")
     ap.add_argument("--r5-runs-dir", type=Path, default=paths["runs"] / "r5_20261225")
+    ap.add_argument("--r6-runs-dir", type=Path, default=paths["runs"] / "r6_20261228")
+    ap.add_argument("--dark-b0-mode", default="border_p1",
+                    help="Dark B0 normalization mode passed to obs-only input construction "
+                         "(R6 protocol uses border_p1_nonneg; default border_p1 keeps legacy runs unchanged)")
     ap.add_argument("--skip-functional", action="store_true")
     ap.add_argument("--skip-structural", action="store_true")
     args = ap.parse_args(argv)
@@ -210,6 +219,7 @@ def main(argv=None):
         "functional_input_factors": [float(x) for x in str(args.functional_input_factors).split(",") if x.strip()],
         "functional_network_factors": [float(x) for x in str(args.functional_network_factors).split(",") if x.strip()],
         "dist_map_mode": str(args.dist_map_mode),
+        "dark_b0_mode": str(args.dark_b0_mode),
         "notes": (
             "R5/Q0: no subtracted pseudo-DC stage.  Total compute is measured directly and additively: "
             "total_cold = input_construction + tiled forward (network + in-model PG-DC fusion); "
@@ -316,6 +326,8 @@ def main(argv=None):
             "r5_t0_corrected": args.r5_runs_dir / "r5_t0_corrected_ad_recon_pg_dc__s0/best.pt",
             "r5_t1_control": args.r5_runs_dir / "r5_t1_control__s0/best.pt",
             "r5_t2_full": args.r5_runs_dir / "r5_t2_full__s0/best.pt",
+            "r6_t1r_control": args.r6_runs_dir / "r6_t1r_control__s0/best.pt",
+            "r6_t2r_full": args.r6_runs_dir / "r6_t2r_full__s0/best.pt",
         }
         interp_arms = ("I0_linear_psis", "I0_psis_st", "I0_gauss_psis")
         if arm_filter:
@@ -339,13 +351,14 @@ def main(argv=None):
                 if deg is None:
                     deg = _degrade_raw(raw_movie, params, float(factor), seed=20261209)
                     deg_by_factor[float(factor)] = deg
-                inp_ = _time_input_construction_functional(deg, spec, pixel_um, repeats=repeats, dist_map_mode=dmode)
+                inp_ = _time_input_construction_functional(deg, spec, pixel_um, repeats=repeats, dist_map_mode=dmode,
+                                                           dark_b0_mode=str(args.dark_b0_mode))
                 rec_n = dict(rec)
                 rec_n["noise_params"] = dict(params)
                 pre_ = _prepare_obs_only_degraded_inputs(
                     rec=rec_n, degraded_raw=deg, spec=spec, pixel_um=pixel_um, factor=float(factor),
                     noise_estimation="blind_obs", black_border=16, noise_seed=20261209,
-                    dist_map_mode=dmode,
+                    dist_map_mode=dmode, dark_b0_mode=str(args.dark_b0_mode),
                 )
                 pre_t_ = {"mask": pre_["mask"], "y_obs": pre_["y_obs"], "i0": pre_["i0"], "dist": pre_["dist"]}
                 inp_by_factor[key_fd] = inp_

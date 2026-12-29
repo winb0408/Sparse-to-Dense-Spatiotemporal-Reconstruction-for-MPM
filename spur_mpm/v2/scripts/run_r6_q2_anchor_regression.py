@@ -15,7 +15,9 @@ Hard acceptance gates (all must pass):
    - ``03.00 6x`` strong read-noise 2000 ADU fixed truth: ``|bias| < 5%``
    - Gaussian ``sigma=0.40`` fixed truth 0.30: ``|bias| < 5%``
    (Root-causes the documented -90% / -36% / -45% collapse of the naive
-   fixed-tau single-sided downweighting.)
+   fixed-tau single-sided downweighting; the diagnostic rows
+   ``OLD_draft_no_deadzone_*`` in ``G1_constant_lowlight_diagnostic`` now
+   run that actual old formula on all three same-condition inputs.)
 2. **Strict LOO**: perturbing the target frame ``t`` by ``+10.0`` at observed
    rows leaves ``max|ΔB(t)| == 0.0`` on observed rows AND on ``static``
    spatially-interpolated rows.
@@ -47,6 +49,7 @@ from typing import Any
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 # Keep HF offline (frozen DINOv3 loads from local cache).
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -144,6 +147,75 @@ def _crow(**kw: Any) -> dict[str, Any]:
     return kw
 
 
+def old_draft_no_deadzone_baseline(
+    y_obs: torch.Tensor,
+    mask: torch.Tensor,
+    *,
+    tau: float = 0.25,
+    window_radius: int = 18,
+    eps: float = 1e-8,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """R6 draft Q2 formula (fixed single-sided tau, NO dead zone, strict LOO).
+
+    Reproduces the rejected pre-review equation
+    ``w_ts = K_dt M_s / (1 + [max(Y_s - B0(t), 0) / tau]^2)`` (``tau = 0.25``,
+    centre-excluded kernel, target-specific ``B0(t)``) for the diagnostic rows
+    ``G1_constant_lowlight_diagnostic == OLD_draft_no_deadzone_*`` so that the
+    real collapse on 02.01 80 ADU / 03.00 2000 ADU / Gaussian sigma=0.40 is
+    measured from the actual draft formula rather than approximated by the
+    v2 IRWLS path or borrowed from another case.
+
+    Returns ``(B, B0)`` with shape ``(B, 1, T, H, W)``.
+    """
+    with torch.no_grad():
+        out_dtype = y_obs.dtype
+        m = mask.to(dtype=torch.float32)
+        y = torch.nan_to_num(y_obs.to(dtype=torch.float32), nan=0.0) * m
+        if y.ndim == 5:
+            y2, m2 = y[0, 0], m[0, 0]
+        else:
+            y2, m2 = y[0], m[0]
+        t_len = y2.shape[0]
+        r = int(window_radius)
+        dt = torch.arange(-r, r + 1, dtype=torch.float32)
+        kern = torch.exp(-0.5 * (dt / max(1.0, r / 2.0)) ** 2)
+        kern[r] = 0.0  # strict LOO: centre frame excluded
+        kern = kern / kern.sum()
+        k4 = kern.view(1, 1, -1, 1, 1)
+
+        def _tconv(x: torch.Tensor) -> torch.Tensor:
+            xp = F.pad(x[None, None], (0, 0, 0, 0, r, r), mode="constant")
+            return F.conv3d(xp, k4)[0, 0]
+
+        den1 = _tconv(m2)
+        b0 = _tconv(m2 * y2) / den1.clamp_min(eps)
+        has1 = den1 > 1e-8
+        b0 = torch.where(has1, b0, torch.zeros_like(b0))
+
+        num2 = torch.zeros_like(y2)
+        den2 = torch.zeros_like(y2)
+        for off in range(-r, r + 1):
+            if off == 0:
+                continue
+            wk = float(kern[off + r].item())
+            if wk == 0.0 or abs(off) > t_len - 1:
+                continue
+            if off > 0:
+                t_lo, t_hi, s_lo = 0, t_len - off, off
+            else:
+                t_lo, t_hi, s_lo = -off, t_len, 0
+            s_hi = s_lo + (t_hi - t_lo)
+            ms = m2[s_lo:s_hi]
+            ys = y2[s_lo:s_hi]
+            pos = torch.relu(ys - b0[t_lo:t_hi])
+            ws = wk * ms / (1.0 + (pos / float(tau)) ** 2)
+            num2[t_lo:t_hi] += ws * ys
+            den2[t_lo:t_hi] += ws
+        has2 = den2 > 1e-8
+        b = torch.where(has2, num2 / den2.clamp_min(eps), b0)
+        return b.to(out_dtype)[None, None], b0.to(out_dtype)[None, None]
+
+
 # ---------------------------------------------------------------------------
 # Gate 1: constant low-light bias (cold-start and steady-state truth)
 # ---------------------------------------------------------------------------
@@ -163,7 +235,8 @@ def gate_constant_low_light(rows: list[dict[str, Any]]) -> None:
     s0201 = R5_NOISE_6X["02.01"]
     lam = 80.0 / (SIM_0201["gain_adu"] * 6.0)
     y_phot = rng.poisson(lam, size=(T, H, W)).astype(np.float32)
-    yt = torch.from_numpy((y_phot * m[0, 0].numpy())[None, None] * 1.0)
+    yt_0201 = torch.from_numpy((y_phot * m[0, 0].numpy())[None, None] * 1.0)
+    yt = yt_0201
     for passes in (1, 2):
         b, cov, dy, met = run_anchor(
             yt, m, alpha=s0201["alpha"], read_var=max(s0201["read_var"], 1e-8),
@@ -179,6 +252,18 @@ def gate_constant_low_light(rows: list[dict[str, Any]]) -> None:
             threshold=5.0, passed=abs(bias_pct) < 5.0,
             detail=f"B={mean_b_ad:.2f}ADU B0={mean_b0_ad:.2f}ADU truth=80ADU alpha={s0201['alpha']:.4f} rv={s0201['read_var']:.3g} passes={passes} (64x128x128, t16..48 mean)",
         ))
+
+    # --- 02.01 6x old-draft fixed-tau no-deadzone diagnostic (same input) ---
+    b_old, b0_old = old_draft_no_deadzone_baseline(yt_0201, m, tau=0.25)
+    mb_old_ad = float(b_old[0, 0, T_SLICE].mean()) * 3296.02075
+    mb0_old_ad = float(b0_old[0, 0, T_SLICE].mean()) * 3296.02075
+    bias_pct = (mb_old_ad - 80.0) / 80.0 * 100.0
+    rows.append(_crow(
+        gate="G1_constant_lowlight_diagnostic", case="OLD_draft_no_deadzone_02.01_80ADU_pass1",
+        ky=4, pattern="psis", stat="mean_bias_pct", value=bias_pct,
+        threshold=None, passed=bool(abs(bias_pct) < 5.0),
+        detail=f"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, same 02.01 6x sparse-Poisson input (seed={SEED}) B={mb_old_ad:.2f}ADU B0={mb0_old_ad:.2f}ADU truth=80ADU alpha={s0201['alpha']:.4f} rv={s0201['read_var']:.3g} (64x128x128, t16..48 mean)",
+    ))
 
     # --- 03.00 6x: 2000 ADU truth with TRUE simulator parameters + dark_b0=0 ---
     # True simulator scale/offset after dark_b0 fix are not needed: we synthesize in
@@ -223,37 +308,33 @@ def gate_constant_low_light(rows: list[dict[str, Any]]) -> None:
             detail=f"B={mb:.4f} B0={mb0:.4f} truth=0.30 passes={passes} (64x128x128, t16..48 mean)",
         ))
 
-    # --- regression check: naive fixed tau=0.25 single-sided (old R6 draft) ---
-    # Demonstrates why the dead zone is necessary: run v1-like non-dead-zone by
-    # k_sigma=0, k_quantum=0 (pure single-sided tau) on the 02.01 case.
-    for passes in (1,):
-        b, cov, dy, met = run_anchor(
-            yt, m, alpha=0.0, read_var=0.16, dark_offset=0.0, passes=passes,
-            k_sigma=0.0, k_quantum=0.0, tau_floor=0.25,
-        )
-        mb = float(b[0, 0, T_SLICE].mean())
-        bias_pct = (mb - 0.30) / 0.30 * 100.0
-        rows.append(_crow(
-            gate="G1_constant_lowlight_diagnostic", case=f"OLD_draft_no_deadzone_gauss_0.40_pass{passes}",
-            ky=4, pattern="psis", stat="mean_bias_pct", value=bias_pct,
-            threshold=None, passed=bool(abs(bias_pct) < 5.0),
-            detail=f"diagnostic only: without dead zone (k_sigma=0,k_quantum=0,tau=.25) B={mb:.4f} truth=0.30",
-        ))
-    # Same diagnostic on the 03.00 2000 ADU case (naive fixed tau=0.25).
-    for passes in (1,):
-        b, _, _, _ = run_anchor(
-            torch.from_numpy((y_norm * m[0, 0].numpy())[None, None]),
-            m, alpha=alpha6, read_var=rv6, dark_offset=doff, passes=passes,
-            k_sigma=0.0, k_quantum=0.0, tau_floor=0.25,
-        )  # note y_norm reused from the 03.00 block below; defined before this loop
-        mb = float(b[0, 0, T_SLICE].mean()) * scale + offset
-        bias_pct = (mb - 2000.0) / 2000.0 * 100.0
-        rows.append(_crow(
-            gate="G1_constant_lowlight_diagnostic", case=f"OLD_draft_no_deadzone_03.00_2000ADU_pass{passes}",
-            ky=4, pattern="psis", stat="mean_bias_pct", value=bias_pct,
-            threshold=None, passed=bool(abs(bias_pct) < 5.0),
-            detail=f"diagnostic only: without dead zone B={mb:.1f}ADU truth=2000ADU",
-        ))
+    # --- regression check: old R6 draft formula, fixed single-sided tau=0.25,
+    # no dead zone (strict LOO kernel + target-specific B0(t)).  All three
+    # diagnostic rows use the SAME old-draft formula on the SAME inputs as the
+    # corresponding v2_r6 gate rows; they are expected to FAIL the 5% bar. ---
+    yt_g = torch.from_numpy((y_g * m[0, 0].numpy())[None, None])
+    b_old, b0_old = old_draft_no_deadzone_baseline(yt_g, m, tau=0.25)
+    mb = float(b_old[0, 0, T_SLICE].mean())
+    mb0 = float(b0_old[0, 0, T_SLICE].mean())
+    bias_pct = (mb - 0.30) / 0.30 * 100.0
+    rows.append(_crow(
+        gate="G1_constant_lowlight_diagnostic", case="OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1",
+        ky=4, pattern="psis", stat="mean_bias_pct", value=bias_pct,
+        threshold=None, passed=bool(abs(bias_pct) < 5.0),
+        detail=f"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=0.30 sigma=0.40 alpha=0 rv=0.16 (seed={SEED}) B={mb:.4f} B0={mb0:.4f}",
+    ))
+    # Same diagnostic on the 03.00 2000 ADU case (old draft fixed tau=0.25).
+    yt_0300 = torch.from_numpy((y_norm * m[0, 0].numpy())[None, None])
+    b_old, b0_old = old_draft_no_deadzone_baseline(yt_0300, m, tau=0.25)
+    mb = float(b_old[0, 0, T_SLICE].mean()) * scale + offset
+    mb0 = float(b0_old[0, 0, T_SLICE].mean()) * scale + offset
+    bias_pct = (mb - 2000.0) / 2000.0 * 100.0
+    rows.append(_crow(
+        gate="G1_constant_lowlight_diagnostic", case="OLD_draft_no_deadzone_03.00_2000ADU_pass1",
+        ky=4, pattern="psis", stat="mean_bias_pct", value=bias_pct,
+        threshold=None, passed=bool(abs(bias_pct) < 5.0),
+        detail=f"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=2000ADU (seed={SEED}) B={mb:.1f}ADU B0={mb0:.1f}ADU",
+    ))
 
 
 # ---------------------------------------------------------------------------
@@ -741,15 +822,34 @@ def main() -> int:
         return f"| {r['gate']} | {r['case']} | {r['stat']} | {vs} | {ths} | **{ok}** | {r['detail']} |"
 
     g1 = [r for r in rows if r["gate"] == "G1_constant_lowlight"]
+    g1d = [r for r in rows if r["gate"] == "G1_constant_lowlight_diagnostic"]
     g2 = [r for r in rows if r["gate"] == "G2_strict_loo"]
     g3 = [r for r in rows if r["gate"] == "G3_peak_suppression"]
+
+    # Pair each old-draft diagnostic row with its same-condition v2_r6 gate row.
+    diag_map = {
+        "OLD_draft_no_deadzone_02.01_80ADU_pass1": "02.01_6x_80ADU_sparse_poisson_pass1",
+        "OLD_draft_no_deadzone_03.00_2000ADU_pass1": "03.00_6x_2000ADU_readnoise_pass1",
+        "OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1": "gauss_0.40_truth0.30_pass1",
+    }
+    g1_by_case = {r["case"]: r for r in g1}
+    diag_pairs = []
+    for r in g1d:
+        v2 = g1_by_case.get(diag_map.get(r["case"], ""))
+        diag_pairs.append((
+            r["case"],
+            f"{float(r['value']):+.2f}%",
+            (f"{float(v2['value']):+.2f}%" if v2 is not None else "n/a"),
+            ("PASS" if abs(float(r["value"])) < 5.0 else "expected FAIL (old formula)"),
+        ))
 
     md = []
     md.append("# R6 Q2 稳健时间留一基线 `v2_r6_temporal_loo` 双门控回归报告\n")
     md.append(f"- 生成时间: {time.strftime('%Y-%m-%d %H:%M:%S')} | 耗时: {elapsed:.1f}s | CPU-only (`CUDA_VISIBLE_DEVICES=\"\"`)\n")
     md.append(f"- 文件: `anchor_regression.csv` ({len(rows)} 行)\n")
     md.append(f"- 硬门控结果: **{len(hard_rows)-len(hard_failed)}/{len(hard_rows)} PASS**; "
-              f"额外稳健性检查: **{len(extra_rows)-len(extra_failed)}/{len(extra_rows)} PASS**\n")
+              f"额外稳健性检查: **{len(extra_rows)-len(extra_failed)}/{len(extra_rows)} PASS**; "
+              f"旧公式诊断 `G1_constant_lowlight_diagnostic`: **{len(g1d)} 行**（预期 FAIL，不计入硬门控）\n")
     md.append("- 实现: `spur_mpm/v2/models/blocks.py::MaskNormalizedBaselineAnchor(anchor_version='v2_r6_temporal_loo')` "
               "复用为 `spur_mpm/v2/models/r5_func_pretrained.py::StrictLOOAnchor`；"
               "`R6PretrainedControlNet` / `R6PretrainedFullNet` 自动绑定该版本。\n")
@@ -761,9 +861,21 @@ def main() -> int:
     md.append("|---|---|---|---|---|---|---|")
     for r in g1:
         md.append(fmt_row(r))
-    md.append("\n说明: 上一版 R6 草案固定单侧 τ=0.25 在同样 3 个恒定信号上实测偏差 "
-              "-90% / -36% / -45%；本版通过噪声尺度 `sigma_t` 与单光子步长 `1.1*alpha` 死区根治。"
-              "诊断行 `OLD_draft_no_deadzone_*` 仅在 CSV 记录。\n")
+    md.append("\n说明: 上一版 R6 草案固定单侧 `tau=0.25`、无死区公式 "
+              "`w_ts = K_dt M_s / (1 + [max(Y_s - B0(t), 0)/tau]^2)` 在同样 3 个恒定信号输入上实测偏差见下表；"
+              "本版通过噪声尺度 `sigma_t` 与单光子步长 `1.1*alpha` 死区根治。\n")
+    if diag_pairs:
+        md.append("\n### Gate 1 诊断 — 旧公式 `OLD_draft_no_deadzone_*`（同输入、预期 FAIL）\n")
+        md.append("| diagnostic case | old draft bias | v2_r6 same-condition bias | diagnostic result |")
+        md.append("|---|---|---|---|")
+        for case, old_s, v2_s, res in diag_pairs:
+            md.append(f"| {case} | {old_s} | {v2_s} | {res} |")
+        md.append("\n旧公式行已写入 `anchor_regression.csv` 的 `G1_constant_lowlight_diagnostic` 组（`passed=False`，仅作对照，不参与硬门控判定）。\n")
+    md.append("\n### Gate 1 诊断行明细\n")
+    md.append("| gate | case | stat | value | threshold | result | detail |")
+    md.append("|---|---|---|---|---|---|---|")
+    for r in g1d:
+        md.append(fmt_row(r))
 
     md.append("\n## Gate 2 — 严格留一不变性 (中心帧 +10.0 → max|ΔB(t)| == 0.0)\n")
     md.append("| gate | case | stat | value | threshold | result | detail |")
@@ -796,6 +908,7 @@ def main() -> int:
         "n_hard_failed": len(hard_failed),
         "n_extra": len(extra_rows),
         "n_extra_failed": len(extra_failed),
+        "n_diagnostic": len(g1d),
         "all_passed": len(hard_failed) == 0 and len(extra_failed) == 0,
         "elapsed_s": elapsed,
         "csv": str(csv_path),

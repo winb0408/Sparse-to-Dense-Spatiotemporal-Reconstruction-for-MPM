@@ -50,6 +50,7 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 from spur_mpm.v2.data.io import apply_robust_norm, read_volume  # noqa: E402
+from spur_mpm.v2.data.func_dataset import fit_movie_obs_norm, estimate_obs_noise_blind  # noqa: E402
 from spur_mpm.v2.sampling import (  # noqa: E402
     SamplingSpecV2,
     apply_mask,
@@ -227,27 +228,19 @@ def replay_frozen_checkpoint(
     spec = SamplingSpecV2(axes="TYX", pattern=pattern, ky=int(ky), kz=1, phase_y=0)
     mask = generate_mask(vol.shape, spec, axis0_offset=0)
     y_obs = apply_mask(vol, mask)
-    i0 = interpolate_sparse(y_obs, mask, axes="TYX")
-    dist = distance_to_observed(mask, axes="TYX", sampling_dy_dz=(1.0, 1.0), normalize_by=float(ky))
-
+    # Fit normalization and blind noise strictly on observed raw pixels, then
+    # construct every model input (including sparse interpolation) in the same
+    # normalized domain. This keeps channel scale and noise overrides aligned.
     if norm_stats is None:
-        # obs-only robust normalization (borders excluded)
-        border = max(0, min(8, (h - 1) // 2, (w - 1) // 2))
-        interior = np.ones((h, w), dtype=bool)
-        if border:
-            interior[:border] = False
-            interior[-border:] = False
-            interior[:, :border] = False
-            interior[:, -border:] = False
-        sub = y_obs[:: max(1, t_tot // 32)]
-        sm = mask[:: max(1, t_tot // 32)]
-        samples = np.concatenate([sub[i][sm[i] & interior] for i in range(sub.shape[0]) if np.any(sm[i] & interior)])
-        if samples.size == 0:
-            samples = sub[sm].ravel()
-        lo = float(np.percentile(samples, 1.0))
-        hi = float(np.percentile(samples, 99.8))
-        norm_stats = {"offset": lo, "scale": max(hi - lo, 1e-6), "dark_b0": 0.0}
-    n_clip = np.where(mask, apply_robust_norm(y_obs, norm_stats, clip_min=-0.2, clip_max=4.0), np.float32(0.0)).astype(np.float32)
+        norm_stats = fit_movie_obs_norm(
+            vol, obs_mask=mask, black_border=8, dark_b0_mode="border_p1_nonneg"
+        )
+    blind_obs = estimate_obs_noise_blind(y_obs, mask, norm_stats)
+    n_clip = np.where(
+        mask, apply_robust_norm(y_obs, norm_stats, clip_min=-0.2, clip_max=4.0), np.float32(0.0)
+    ).astype(np.float32)
+    i0 = interpolate_sparse(n_clip, mask, axes="TYX")
+    dist = distance_to_observed(mask, axes="TYX", sampling_dy_dz=(1.0, 1.0), normalize_by=float(ky))
     precomputed = {"mask": mask, "y_obs": n_clip, "i0": i0, "dist": dist}
 
     model = _load_model(Path(checkpoint))
@@ -255,7 +248,9 @@ def replay_frozen_checkpoint(
     with torch.no_grad():
         res = _infer_models([model], n_clip, torch.device("cpu"), window_d=min(32, t_tot),
                             overlap_d=min(8, max(1, t_tot // 8)), tile_xy=min(64, h, w),
-                            overlap_xy=8, precomputed_inputs=precomputed)
+                            overlap_xy=8, precomputed_inputs=precomputed,
+                            alpha_override=float(blind_obs["alpha"]),
+                            read_var_override=float(blind_obs["read_var"]))
     infer_s = time.perf_counter() - t0
     mu_norm = np.asarray(res["mu"], dtype=np.float32)
     var_norm = np.maximum(np.asarray(res["var"], dtype=np.float32), 0.0)
@@ -275,7 +270,8 @@ def replay_frozen_checkpoint(
         "checkpoint": str(checkpoint),
         "checkpoint_sha256": hashlib.sha256(Path(checkpoint).read_bytes()).hexdigest(),
         "ky": int(ky), "pattern": pattern, "input_shape": [int(t_tot), int(h), int(w)],
-        "observed_lines": int(mask.sum()), "total_lines": int(t_tot * h),
+        "observed_lines": int(mask[:, :, 0].sum()), "total_lines": int(t_tot * h),
+        "observed_pixels": int(mask.sum()),
         "observed_fraction": float(mask[:, :, 0].sum() / max(t_tot * h, 1)),
         "norm_stats": norm_stats, "amp_scale_adu": scale,
         "mu_adu_min": float(np.min(mu_adu)), "mu_adu_max": float(np.max(mu_adu)),

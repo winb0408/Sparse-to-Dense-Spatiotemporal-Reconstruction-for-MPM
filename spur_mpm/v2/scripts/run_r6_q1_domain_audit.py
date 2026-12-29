@@ -8,8 +8,10 @@
                                -> F0 -> dF/F) for a synthetic closed-loop suite
                                and real slices (03.00 ROI 165 [340,415),
                                02.01 6x near-zero baseline, 00.08 normal case)
-                               comparing legacy ``border_p1`` vs R6
-                               ``border_median_nonneg``.
+                               comparing legacy ``border_p1`` vs R6 locked
+                               ``border_p1_nonneg`` vs diagnostic
+                               ``border_median_nonneg``, plus an 11-movie
+                               real-video dark_b0 comparison table.
 * ``catalog_manifest.json``  — frozen raw-ADU reference catalog manifest for
                                all 5 test movies + 00.08 dev [0,1600) (paths,
                                SHA256, n_events, f0_floor, min_dist, tol,
@@ -67,6 +69,29 @@ R5_RESCORE_ARMS: tuple[str, ...] = (
     "I0_gauss_psis",
 )
 CA_FPS_FALLBACK = 7.5
+# R6 locked dark_b0 mode is ``border_p1_nonneg`` (max(0, P1(border)));
+# ``border_p1`` is the legacy R1-R5 convention and ``border_median_nonneg`` is
+# kept as a diagnostic comparator only.
+DARK_B0_MODES: tuple[str, ...] = ("border_p1", "border_p1_nonneg", "border_median_nonneg")
+R6_LOCKED_DARK_B0_MODE = "border_p1_nonneg"
+DARK_B0_MODE_DOCS: dict[str, str] = {
+    "border_p1": "legacy R1-R5: P1 percentile of observed border pixels (may be negative)",
+    "border_p1_nonneg": "R6 locked: max(0, P1(observed border pixels)); exact 0.0 on dark/clean borders and fixes the 03.00 6x -8098 ADU collapse",
+    "border_median_nonneg": "diagnostic comparator: max(0, median(observed border pixels)); over-subtracts bright tissue-filled borders (e.g. 03.00 1x ~2375 ADU, 01.00 1x ~341 ADU)",
+}
+ALL_MOVIES: tuple[str, ...] = (
+    "neurofinder.00.00",
+    "neurofinder.00.01",
+    "neurofinder.00.04",
+    "neurofinder.00.05",
+    "neurofinder.00.08",
+    "neurofinder.01.00",
+    "neurofinder.01.01",
+    "neurofinder.02.00",
+    "neurofinder.02.01",
+    "neurofinder.03.00",
+    "neurofinder.04.00",
+)
 
 DOMAIN_AUDIT_FIELDS: list[str] = [
     "case_id", "category", "stage", "dark_b0_mode",
@@ -331,7 +356,7 @@ def run_synthetic_closed_loop() -> list[dict[str, Any]]:
                 deg = None
             else:
                 deg, _ = _simulate(movie, alpha_adu=100.0, read_var_adu=100.0, b0=0.0, factor=factor, seed=1234)
-            for mode in ("border_p1", "border_median_nonneg"):
+            for mode in DARK_B0_MODES:
                 rows.extend(_ledger_rows(
                     f"{case['case_id']}__f{factor:g}", str(case["category"]),
                     movie, deg, rois, fps_hz=7.5, factor=factor,
@@ -386,13 +411,114 @@ def run_real_slices(records: dict[str, dict[str, Any]], noise_stats: dict[str, A
                 b0=float(params.get("dark_pedestal_b0", 0.0)),
                 factor=factor, seed=20261209,
             )
-        for mode in ("border_p1", "border_median_nonneg"):
+        for mode in DARK_B0_MODES:
             rows.extend(_ledger_rows(
                 f"{sample_id}__{f0}_{f1}__f{factor:g}", category,
                 raw_slice, deg, rois, fps_hz=float(rec.get("fps_hz", 7.5)),
                 factor=factor, norm_kwargs={"dark_b0_mode": mode, "black_border": 16},
                 note=f"real slice {sample_id}[{f0}:{f1}) rois={rois.shape[0]} params={params}",
             ))
+    return rows
+
+
+def _movie_border_one_arg(arg: tuple[str, str, float, dict[str, Any], int]) -> list[dict[str, Any]]:
+    """Worker: 1x and 6x border dark-pedestal estimators for ONE real Neurofinder movie.
+
+    Mirrors the R6 evaluation protocol exactly: window ``[0, min(1600, T))``,
+    deterministic PSIS ky=4 observation mask, ``black_border=16`` and the
+    simulator ``seed=20261209`` with that movie's own noise parameters.
+    """
+    sample_id, noisy_path, fps_hz, params, window_frames = arg
+    from spur_mpm.v2.data.func_dataset import fit_movie_obs_norm, simulate_low_photon_movie
+    from spur_mpm.v2.sampling import SamplingSpecV2, generate_mask
+
+    spec = SamplingSpecV2(axes="TYX", pattern="psis", ky=4, kz=1)
+    raw_full = np.load(noisy_path, mmap_mode="r")
+    t_end = min(int(window_frames), int(raw_full.shape[0]))
+    raw = np.asarray(raw_full[:t_end], dtype=np.float32)
+    rows: list[dict[str, Any]] = []
+    for factor in (1.0, 6.0):
+        if factor == 1.0:
+            deg = raw
+        else:
+            deg, _ = simulate_low_photon_movie(
+                raw, photon_reduction=float(factor),
+                alpha_adu=float(params.get("alpha_adu", 1.0)),
+                read_var_adu=float(params.get("read_var_adu", 1.0)),
+                dark_pedestal_b0=float(params.get("dark_pedestal_b0", 0.0)),
+                seed=20261209,
+            )
+            deg = np.asarray(deg, dtype=np.float32)
+        mask = generate_mask(deg.shape, spec, axis0_offset=0)
+        fits: dict[str, dict[str, float]] = {}
+        for mode in DARK_B0_MODES:
+            fits[mode] = fit_movie_obs_norm(
+                deg, obs_mask=mask, black_border=16, dark_b0_mode=mode,
+            )
+        # Raw border P1 / median estimators (before the non-negative clamp):
+        # border_p1 returns P1 verbatim; border_median_nonneg returns
+        # max(0, median) so its reported p50 is the clamped median.
+        border_p1_raw = float(fits["border_p1"]["dark_b0"])
+        border_median_raw = float(fits["border_median_nonneg"]["dark_b0"])
+        for mode in DARK_B0_MODES:
+            st = fits[mode]
+            scale = max(float(st["scale"]), 1e-6)
+            rows.append({
+                "case_id": f"{sample_id}__f{factor:g}",
+                "category": "real_movie_border_summary",
+                "stage": "border_dark_b0_summary",
+                "dark_b0_mode": mode,
+                "dark_b0": float(st["dark_b0"]),
+                "p1": border_p1_raw,
+                "p50": border_median_raw,
+                "offset": float(st["offset"]),
+                "scale": float(st["scale"]),
+                "dark_offset_norm": float((float(st["offset"]) - float(st["dark_b0"])) / scale),
+                "note": (
+                    f"movie={sample_id} factor={factor:g} window=[0,{t_end}) fps={fps_hz:g} "
+                    f"border_p1_raw={border_p1_raw:.4f} border_median_clamped={border_median_raw:.4f} "
+                    f"mode={mode}"
+                ),
+            })
+    return rows
+
+
+def run_movie_border_dark_b0(
+    records: dict[str, dict[str, Any]],
+    noise_stats: dict[str, Any],
+    *,
+    window_frames: int = WINDOW_FRAMES,
+    workers: int = 4,
+) -> list[dict[str, Any]]:
+    """All 11 real Neurofinder movies x {1x, 6x}: border P1 / median / 3 dark_b0 modes."""
+    tasks: list[tuple[str, str, float, dict[str, Any], int]] = []
+    for sample_id in ALL_MOVIES:
+        rec = records.get(sample_id)
+        if rec is None:
+            continue
+        params = dict(noise_stats.get(sample_id, {}))
+        tasks.append((
+            sample_id, str(rec["noisy_path"]), float(rec.get("fps_hz", CA_FPS_FALLBACK)),
+            params, int(window_frames),
+        ))
+    if not tasks:
+        return []
+    rows: list[dict[str, Any]] = []
+    if workers > 1 and len(tasks) > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=int(workers)) as ex:
+            for part in ex.map(_movie_border_one_arg, tasks, chunksize=1):
+                rows.extend(part)
+                if part:
+                    print(f"  movie border dark_b0: {part[0]['case_id']} done", flush=True)
+    else:
+        for t in tasks:
+            part = _movie_border_one_arg(t)
+            rows.extend(part)
+            if part:
+                print(f"  movie border dark_b0: {part[0]['case_id']} done", flush=True)
+    order = {m: i for i, m in enumerate(ALL_MOVIES)}
+    rows.sort(key=lambda r: (order.get(str(r["case_id"]).rsplit("__f", 1)[0], 99), str(r["case_id"]), str(r["dark_b0_mode"])))
     return rows
 
 
@@ -505,10 +631,8 @@ def build_catalog_manifest(
             "froc_fp_anchors": [1.5, 2.0, 3.0],
             "time_shift_null": 31,
         },
-        "dark_b0_modes": {
-            "border_p1": "legacy R1-R5: P1 percentile of observed border pixels",
-            "border_median_nonneg": "R6 default: max(0, median(observed border pixels)); falls back to max(0, P1(observed)) when no observed border pixels",
-        },
+        "dark_b0_modes": DARK_B0_MODE_DOCS,
+        "dark_b0_mode_locked": R6_LOCKED_DARK_B0_MODE,
         "catalogs": catalogs,
         "n_catalogs": len(catalogs),
         "n_test_events_total": int(sum(c["n_events"] for c in catalogs if c["role"] == "test")),
@@ -698,6 +822,7 @@ def _render_q1_audit_md(
     *,
     synth_rows: list[dict[str, Any]],
     real_rows: list[dict[str, Any]],
+    movie_border_rows: list[dict[str, Any]],
     catalog_manifest: dict[str, Any],
     rescore_rows: list[dict[str, Any]],
 ) -> str:
@@ -718,10 +843,15 @@ def _render_q1_audit_md(
         "  On `neurofinder.03.00` 6x (read SD ~3695 ADU) this yielded `dark_b0 ≈ -8098 ADU`; the legacy R5 transform",
         "  `max(scale*mu + offset - dark_b0, 0)` then added `+8098 ADU` to every pixel, and the corrupted",
         "  `dark_offset_norm` collapsed blind `read_var` estimation to `0.0`.",
-        "- **Fix**: added `dark_b0_mode='border_median_nonneg'` (default remains `'border_p1'` for 100% backward compatibility)",
-        "  using `max(0.0, median(observed border pixels))`; threaded through `load_func_records`, `FuncClipDataset`,",
-        "  `FuncWindowDataset`, `_prepare_tyx_clip_obs_only`, `train.py` (`data.dark_b0_mode`), and",
-        "  `eval_neurofinder_phase2.py` (`--dark-b0-mode`).",
+        "- **Fix (R6 locked)**: `dark_b0_mode='border_p1_nonneg'` (default remains `'border_p1'` for 100% backward compatibility)",
+        "  using `max(0.0, P1(observed border pixels))`.  It keeps an exact `0.0` dark floor on dark/clean borders",
+        "  (e.g. `03.00` 1x, `02.01`, `00.08`) and eliminates the negative read-noise collapse",
+        "  (`03.00` 6x `-8098 ADU` -> `0.0`), while **not** mistaking bright tissue-filled borders for a dark pedestal.",
+        "  The earlier `border_median_nonneg` estimator (`max(0.0, median(observed border pixels))`) is retained only as a",
+        "  diagnostic comparator: it over-subtracts on bright tissue borders (`03.00` 1x ~2375 ADU, `01.00` 1x ~341 ADU)",
+        "  and on strong-noise frames (border median of zero-mean read noise is positive).",
+        "  Threaded through `load_func_records`, `FuncClipDataset`, `FuncWindowDataset`, `_prepare_tyx_clip_obs_only`,",
+        "  `train.py` (`data.dark_b0_mode`), and `eval_neurofinder_phase2.py` (`--dark-b0-mode`).",
         "- **Unified physical domain (`spur_mpm/v2/metrics/functional.py::evaluate_traces_against_frozen_catalog`)**",
         "  - primary `raw_roi0`: `F_pix = scale*mu + offset` (no dark_b0 subtraction), unbiased signed ROI mean first,",
         "    non-negative clamp on the ROI trace, per-ROI P20 as `F0`, shared frozen-catalog floor",
@@ -731,7 +861,7 @@ def _render_q1_audit_md(
         "    amplitudes use the same pre-onset local baseline window `[onset-5, onset-1]`; full validation suite",
         "    (silent-ROI FP, unilateral near-neighbor crosstalk, 19-point fixed-z FROC, 31 circular time shifts).",
         "",
-        "## 2. Synthetic closed-loop ledger (border_p1 vs border_median_nonneg)",
+        "## 2. Synthetic closed-loop ledger (border_p1 vs border_p1_nonneg [R6 locked] vs border_median_nonneg [diagnostic])",
         "",
         "| case | factor | stage | mode | dark_b0 | offset | scale | dark_offset_norm | alpha | read_var | neg_frac | F0 |",
         "| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -769,7 +899,7 @@ def _render_q1_audit_md(
             "roi_summary_raw_roi0", "roi_summary_signed", "roi_summary_raw_pix0",
         ]
         for stage in stages:
-            for mode in ("border_p1", "border_median_nonneg"):
+            for mode in DARK_B0_MODES:
                 r = _pick(real_rows, cid, stage, mode)
                 if not r:
                     continue
@@ -780,6 +910,51 @@ def _render_q1_audit_md(
                     f"{_fmt(r.get('neg_frac'))} |"
                 )
         md.append("")
+
+    # ---- 3b. 11 real Neurofinder movies: border dark-pedestal estimators ----
+    md += [
+        "## 3b. 11 real Neurofinder movies: border dark-pedestal estimators (1x / 6x)",
+        "",
+        "Protocol: window `[0, min(1600, T))`, deterministic PSIS ky=4 observation mask, `black_border=16`,",
+        "6x simulated with each movie's own noise parameters and `seed=20261209`.",
+        "`border_P1` is the raw (possibly negative) P1 of observed border pixels; `border_median` is",
+        "`max(0, median)` (the value used by the diagnostic mode).",
+        "",
+        "| movie | factor | border_P1 | border_median | dark_b0 (border_p1, legacy) | dark_b0 (border_p1_nonneg, R6) | dark_b0 (border_median_nonneg, diag) | dark_offset_norm (R6) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    by_case_mode: dict[tuple[str, str], dict[str, Any]] = {}
+    for r in movie_border_rows:
+        by_case_mode[(str(r["case_id"]), str(r["dark_b0_mode"]))] = r
+    case_ids: list[str] = []
+    for r in movie_border_rows:
+        cid = str(r["case_id"])
+        if cid not in case_ids:
+            case_ids.append(cid)
+    for cid in case_ids:
+        r_p1 = by_case_mode.get((cid, "border_p1"), {})
+        r_pn = by_case_mode.get((cid, "border_p1_nonneg"), {})
+        r_md = by_case_mode.get((cid, "border_median_nonneg"), {})
+        if not r_pn:
+            continue
+        movie, factor_tag = cid.rsplit("__f", 1)
+        md.append(
+            f"| {movie} | {factor_tag}× | {_fmt(r_p1.get('p1'))} | {_fmt(r_p1.get('p50'))} | "
+            f"{_fmt(r_p1.get('dark_b0'))} | {_fmt(r_pn.get('dark_b0'))} | {_fmt(r_md.get('dark_b0'))} | "
+            f"{_fmt(r_pn.get('dark_offset_norm'))} |"
+        )
+    md += [
+        "",
+        "**Reading of the 11-movie table**",
+        "- `border_p1_nonneg` (R6 locked) returns an exact `0.0` dark floor on the dark/clean borders and on the",
+        "  strong-read-noise 6x frames, while keeping the legacy `border_p1` value wherever the border P1 is positive.",
+        "- `border_median_nonneg` over-subtracts on movies whose outer border contains bright tissue",
+        "  (e.g. `03.00` 1x ~2375 ADU, `01.00` 1x ~341 ADU) and on strong-noise frames where the median of a",
+        "  zero-mean read-noise border is positive (e.g. `03.00` 6x ~1730 ADU).",
+        "- Legacy `border_p1` collapses negative under strong read noise (`03.00` 6x `-8098 ADU`), which was the root",
+        "  cause of the corrupted `dark_offset_norm` / blind `read_var=0` in the R5 6x cache; `border_p1_nonneg` fixes it.",
+        "",
+    ]
 
     md += [
         "## 4. Frozen raw-ADU reference catalog manifest",
@@ -809,7 +984,7 @@ def _render_q1_audit_md(
         "  cache is not contaminated (`norm_dark_b0` is 0 or small), so re-scoring recovers the R6 domain without re-inference;",
         "- `03.00_6x_contaminated_b0_minus8098_reinfer_required`: `03.00` 6x cache was produced with",
         "  `dark_b0 = -8098.03 ADU` corrupting `dark_offset_norm` and blind `read_var=0`, so R6 must RE-INFER after the",
-        "  `dark_b0_mode='border_median_nonneg'` fix.",
+        "  `dark_b0_mode='border_p1_nonneg'` (R6 locked) fix.",
         "",
     ]
     if rescore_rows:
@@ -847,8 +1022,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--records", type=Path, default=DEFAULT_RECORDS)
     ap.add_argument("--noise-stats", type=Path, default=DEFAULT_NOISE_STATS)
     ap.add_argument("--skip-rescore", action="store_true")
+    ap.add_argument("--skip-movie-border", action="store_true")
+    ap.add_argument("--rebuild-manifest", action="store_true")
     ap.add_argument("--window-frames", type=int, default=WINDOW_FRAMES)
     ap.add_argument("--rescore-workers", type=int, default=8)
+    ap.add_argument("--movie-border-workers", type=int, default=4)
     args = ap.parse_args(argv)
     t0 = time.time()
     reports_dir = Path(args.reports_dir)
@@ -856,35 +1034,53 @@ def main(argv: list[str] | None = None) -> int:
     records = {r["sample_id"]: r for r in json.loads(Path(args.records).read_text(encoding="utf-8"))["records"]}
     noise_stats = json.loads(Path(args.noise_stats).read_text(encoding="utf-8")) if Path(args.noise_stats).is_file() else {}
 
-    print("[1/4] synthetic closed-loop ledger ...", flush=True)
+    print("[1/5] synthetic closed-loop ledger ...", flush=True)
     synth_rows = run_synthetic_closed_loop()
-    print("[2/4] real slices (03.00 ROI 165, 02.01, 00.08) ...", flush=True)
+    print("[2/5] real slices (03.00 ROI 165, 02.01, 00.08) ...", flush=True)
     real_rows = run_real_slices(records, noise_stats, reports_dir)
-    all_ledger = synth_rows + real_rows
+    print("[3/5] 11-movie border dark_b0 summary ...", flush=True)
+    movie_border_rows: list[dict[str, Any]] = []
+    if not args.skip_movie_border:
+        movie_border_rows = run_movie_border_dark_b0(
+            records, noise_stats, window_frames=int(args.window_frames),
+            workers=int(args.movie_border_workers),
+        )
+    all_ledger = synth_rows + real_rows + movie_border_rows
     # build field list including extra metadata keys
     fields = list(DOMAIN_AUDIT_FIELDS) + ["n_ref_events", "n_events"]
     _write_csv(reports_dir / "domain_audit.csv", fields, all_ledger)
     print(f"  wrote domain_audit.csv ({len(all_ledger)} rows)", flush=True)
 
-    print("[3/4] frozen catalog manifest ...", flush=True)
-    manifest = build_catalog_manifest(records, reports_dir, movie_window=int(args.window_frames))
-    print(f"  wrote catalog_manifest.json ({manifest['n_catalogs']} catalogs, test events={manifest['n_test_events_total']})", flush=True)
+    print("[4/5] frozen catalog manifest ...", flush=True)
+    manifest_path = reports_dir / "catalog_manifest.json"
+    if manifest_path.is_file() and not bool(args.rebuild_manifest):
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        print(f"  reused existing catalog_manifest.json ({manifest.get('n_catalogs')} catalogs)", flush=True)
+    else:
+        manifest = build_catalog_manifest(records, reports_dir, movie_window=int(args.window_frames))
+        print(f"  wrote catalog_manifest.json ({manifest['n_catalogs']} catalogs, test events={manifest['n_test_events_total']})", flush=True)
 
+    rescore_path = reports_dir / "r5_to_r6_rescore.csv"
     rescore_rows: list[dict[str, Any]] = []
     if not args.skip_rescore and Path(args.r5_pred_cache).is_dir():
-        print("[4/4] R5 cache rescore bridge ...", flush=True)
+        print("[5/5] R5 cache rescore bridge ...", flush=True)
         rescore_rows = run_r5_rescore_bridge(
             records, manifest, Path(args.r5_pred_cache), window_frames=int(args.window_frames),
             workers=int(args.rescore_workers),
         )
-        _write_csv(reports_dir / "r5_to_r6_rescore.csv", RESCORE_FIELDS, rescore_rows)
+        _write_csv(rescore_path, RESCORE_FIELDS, rescore_rows)
         print(f"  wrote r5_to_r6_rescore.csv ({len(rescore_rows)} rows)", flush=True)
+    elif rescore_path.is_file():
+        print("[5/5] reusing existing r5_to_r6_rescore.csv", flush=True)
+        with rescore_path.open("r", newline="", encoding="utf-8") as fh:
+            rescore_rows = list(csv.DictReader(fh))
+        print(f"  loaded {len(rescore_rows)} existing rescore rows", flush=True)
     else:
-        print("[4/4] skipped R5 cache rescore bridge", flush=True)
-        _write_csv(reports_dir / "r5_to_r6_rescore.csv", RESCORE_FIELDS, [])
+        print("[5/5] skipped R5 cache rescore bridge (no existing csv)", flush=True)
 
     md = _render_q1_audit_md(
         synth_rows=synth_rows, real_rows=real_rows,
+        movie_border_rows=movie_border_rows,
         catalog_manifest=manifest, rescore_rows=rescore_rows,
     )
     (reports_dir / "q1_audit.md").write_text(md, encoding="utf-8")

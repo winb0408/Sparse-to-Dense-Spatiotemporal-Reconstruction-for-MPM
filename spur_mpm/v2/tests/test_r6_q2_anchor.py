@@ -269,6 +269,66 @@ def test_v2_constant_lowlight_bias_under_5pct():
     assert float(b_bad[0, 0, tsl].mean()) < 0.25  # shows the bug being guarded against
 
 
+def test_old_draft_no_deadzone_02_01_80adu_collapses_and_v2_unbiased():
+    """The actual R6-draft fixed single-sided tau=0.25 formula (no dead zone)
+    must collapse on the same 02.01 6x 80 ADU sparse-Poisson input where
+    v2_r6_temporal_loo is unbiased (< 5%)."""
+    from spur_mpm.v2.scripts.run_r6_q2_anchor_regression import (
+        SEED,
+        SIM_0201,
+        old_draft_no_deadzone_baseline,
+    )
+
+    rng = np.random.default_rng(SEED)
+    T, H, W = 64, 128, 128
+    m = _make_mask(T, H, W, 4, "psis")
+    mn = m[0, 0].numpy()
+    lam = 80.0 / (SIM_0201["gain_adu"] * 6.0)
+    y_phot = rng.poisson(lam, size=(T, H, W)).astype(np.float32)
+    yt = torch.from_numpy((y_phot * mn)[None, None])
+    tsl = slice(16, 49)
+
+    # old draft formula: same input, fixed tau=0.25, no dead zone
+    b_old, b0_old = old_draft_no_deadzone_baseline(yt, m, tau=0.25)
+    b_old_adu = float(b_old[0, 0, tsl].mean()) * 3296.020751953125
+    bias_old = (b_old_adu - 80.0) / 80.0 * 100.0
+    assert bias_old < -50.0, f"old draft did not collapse: {bias_old:.2f}% ({b_old_adu:.2f} ADU)"
+    assert abs(bias_old) > 50.0
+    assert abs(bias_old - (-90.13)) < 1.0  # matches anchor_regression.csv diagnostic row
+
+    # v2_r6 on the identical input: unbiased
+    a = _v2_anchor()
+    b_v2, _, _, _ = _run(a, yt, m, alpha=1.026237109359214, rv=1e-8, doff=0.0)
+    b_v2_adu = float(b_v2[0, 0, tsl].mean()) * 3296.020751953125
+    bias_v2 = (b_v2_adu - 80.0) / 80.0 * 100.0
+    assert abs(bias_v2) < 5.0, f"v2_r6 02.01 bias {bias_v2:.2f}%"
+
+
+def test_anchor_regression_csv_has_three_old_draft_diagnostics_and_93_rows():
+    """anchor_regression.csv: 93 rows total, 90 v2_r6 PASS + 3 expected-FAIL
+    old-formula diagnostics (02.01 80 ADU / 03.00 2000 ADU / gauss sigma=0.40)."""
+    import csv
+    from pathlib import Path
+
+    csv_path = Path(__file__).resolve().parents[3] / "reports/v2/r6_20261228/anchor_regression.csv"
+    with open(csv_path, newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 93, f"expected 93 rows, got {len(rows)}"
+    passed = [r for r in rows if r["passed"].lower() == "true"]
+    failed = [r for r in rows if r["passed"].lower() == "false"]
+    assert len(passed) == 90 and len(failed) == 3
+    assert all(r["gate"] == "G1_constant_lowlight_diagnostic" for r in failed)
+    diag = {r["case"]: float(r["value"]) for r in failed}
+    assert "OLD_draft_no_deadzone_02.01_80ADU_pass1" in diag
+    assert "OLD_draft_no_deadzone_03.00_2000ADU_pass1" in diag
+    assert "OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1" in diag
+    assert diag["OLD_draft_no_deadzone_02.01_80ADU_pass1"] < -50.0
+    assert diag["OLD_draft_no_deadzone_03.00_2000ADU_pass1"] < -20.0
+    assert diag["OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1"] < -30.0
+    # No v2_r6 hard gate row may fail
+    assert not any(r["gate"] in {"G1_constant_lowlight", "G2_strict_loo", "G3_peak_suppression"} and r["passed"].lower() != "true" for r in rows)
+
+
 # ---------------------------------------------------------------------------
 # Peak suppression & dynamic residual retention
 # ---------------------------------------------------------------------------

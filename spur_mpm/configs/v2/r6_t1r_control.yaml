@@ -10,7 +10,7 @@
 #
 # R6 revisions vs r5_t1_control.yaml:
 #   - model.name: r6_t1r_control + model.anchor_version: v2_r6_temporal_loo
-#   - data.dark_b0_mode: border_median_nonneg (fixes 03.00 6x dark_b0=-8098 bug)
+#   - data.dark_b0_mode: border_p1_nonneg (fixes 03.00 6x dark_b0=-8098 bug)
 #   - train.val_peak_align_gt: true, train.min_best_update: 800 (no early best)
 #   - train.grad_accum_steps / train.precision explicit aliases (bf16, 8)
 #   - dense validation first 800 updates every 100 + every 400 thereafter
