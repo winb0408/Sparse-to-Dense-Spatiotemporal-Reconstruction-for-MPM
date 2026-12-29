@@ -1,12 +1,13 @@
 gate,case,ky,pattern,stat,value,threshold,passed,detail
 G1_constant_lowlight,02.01_6x_80ADU_sparse_poisson_pass1,4,psis,mean_bias_pct,0.47994615067612045,5.0,True,"B=80.38ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 passes=1 (64x128x128, t16..48 mean)"
-G1_constant_lowlight,02.01_6x_80ADU_sparse_poisson_pass2,4,psis,mean_bias_pct,0.37133395770739597,5.0,True,"B=80.30ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 passes=2 (64x128x128, t16..48 mean)"
-G1_constant_lowlight,03.00_6x_2000ADU_readnoise_pass1,4,psis,mean_bias_pct,-0.9272414600280172,5.0,True,"B=1981.5ADU B0=2008.5ADU truth=2000ADU alpha_n=0.1973 rv_n=0.00913 doff=-0.2091 passes=1 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,02.01_6x_80ADU_sparse_poisson_pass2,4,psis,mean_bias_pct,0.37132628356106423,5.0,True,"B=80.30ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 passes=2 (64x128x128, t16..48 mean)"
+G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_02.01_80ADU_pass1,4,psis,mean_bias_pct,-90.13293566323001,,False,"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, same 02.01 6x sparse-Poisson input (seed=12345) B=7.89ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,03.00_6x_2000ADU_readnoise_pass1,4,psis,mean_bias_pct,-0.9272990849043709,5.0,True,"B=1981.5ADU B0=2008.5ADU truth=2000ADU alpha_n=0.1973 rv_n=0.00913 doff=-0.2091 passes=1 (64x128x128, t16..48 mean)"
 G1_constant_lowlight,03.00_6x_2000ADU_readnoise_pass2,4,psis,mean_bias_pct,-1.2030917431329726,5.0,True,"B=1975.9ADU B0=2008.5ADU truth=2000ADU alpha_n=0.1973 rv_n=0.00913 doff=-0.2091 passes=2 (64x128x128, t16..48 mean)"
-G1_constant_lowlight,gauss_0.40_truth0.30_pass1,4,psis,mean_bias_pct,-0.9164472421010299,5.0,True,"B=0.2973 B0=0.2995 truth=0.30 passes=1 (64x128x128, t16..48 mean)"
-G1_constant_lowlight,gauss_0.40_truth0.30_pass2,4,psis,mean_bias_pct,-1.0579188664754196,5.0,True,"B=0.2968 B0=0.2995 truth=0.30 passes=2 (64x128x128, t16..48 mean)"
-G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_gauss_0.40_pass1,4,psis,mean_bias_pct,-31.081920862197876,,False,"diagnostic only: without dead zone (k_sigma=0,k_quantum=0,tau=.25) B=0.2068 truth=0.30"
-G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_03.00_2000ADU_pass1,4,psis,mean_bias_pct,-31.467561554320856,,False,diagnostic only: without dead zone B=1370.6ADU truth=2000ADU
+G1_constant_lowlight,gauss_0.40_truth0.30_pass1,4,psis,mean_bias_pct,-0.9164373079935673,5.0,True,"B=0.2973 B0=0.2995 truth=0.30 passes=1 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,gauss_0.40_truth0.30_pass2,4,psis,mean_bias_pct,-1.057908932367957,5.0,True,"B=0.2968 B0=0.2995 truth=0.30 passes=2 (64x128x128, t16..48 mean)"
+G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1,4,psis,mean_bias_pct,-45.69116830825806,,False,"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=0.30 sigma=0.40 alpha=0 rv=0.16 (seed=12345) B=0.1629 B0=0.2995"
+G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_03.00_2000ADU_pass1,4,psis,mean_bias_pct,-31.46759036675903,,False,"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=2000ADU (seed=12345) B=1370.6ADU B0=2008.5ADU"
 G2_strict_loo,ky2_psis_t0,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
 G2_strict_loo,ky2_psis_t5,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
 G2_strict_loo,ky2_psis_t32,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
@@ -86,7 +87,7 @@ G4_extra,unsupported_columns_zero_and_flagged,4,psis,max_abs_B_unsupported,0.0,0
 G4_extra,never_observed_pixel_spatial_interp,4,psis,finite_flag,0.0,0.0,True,rows 0..3 (never observed across t) spatially interpolated from supported rows; finite=True
 G4_extra,StrictLOOAnchor_v2_matches_generic_v2,4,psis,max_abs_delta_parity,0.0,0.0,True,StrictLOOAnchor(anchor_version='v2_r6_temporal_loo') delegates bit-for-bit
 G4_extra,nonfinite_unobserved_inputs_sanitized,4,psis,finite_output_flag,0.0,0.0,True,unobserved NaN/Inf sanitized by mask multiplication
-G4_extra,cpu_speed_64x128x128,4,psis,median_ms,237.24421098207435,,True,"v1=108.6ms v2_p1=237.2ms v2_p2=315.6ms (CPU, OMP=8, 64x128x128, 3 repeats mean)"
+G4_extra,cpu_speed_64x128x128,4,psis,median_ms,311.7326256663849,,True,"v1=166.4ms v2_p1=311.7ms v2_p2=469.5ms (CPU, OMP=8, 64x128x128, 3 repeats mean)"
 G4_extra,T1R_forward_backward_grads,4,psis,grad_finite_flag,0.0,0.0,True,grad_finite=True dino_no_grad=True anchor_no_grad=True baseline_requires_grad=False anchor_keys=True trainable_params=1816755
 G4_extra,T2R_forward_backward_grads,4,psis,grad_finite_flag,0.0,0.0,True,grad_finite=True dino_no_grad=True anchor_no_grad=True baseline_requires_grad=False anchor_keys=True trainable_params=1817701
 G4_extra,T1R_T2R_param_budget,4,psis,rel_param_diff_pct,0.05207086260943276,5.0,True,T1R=1816755 T2R=1817701 (+0.05%)

@@ -1,0 +1,15 @@
+photon_factor,contrast,mean_delta,n_movies,n_wins,tier
+1x,Sampling: P-B − P-A,0.010182218407734455,5,3,tier4_dev_per_arm_per_snr
+1x,Sampling: P-C − P-A,0.050422578730662734,5,4,tier4_dev_per_arm_per_snr
+1x,Neural: T2R − T1R,0.052070316666302685,5,5,tier4_dev_per_arm_per_snr
+1x,Neural: T2R − P-C,-0.0064735616805961845,5,1,tier4_dev_per_arm_per_snr
+1x,Neural: T0 − P-C,-0.010474459900470346,5,1,tier4_dev_per_arm_per_snr
+1x,System: T2R − P-A,0.043949017050066555,5,5,tier4_dev_per_arm_per_snr
+1x,System: T2R − P-B,0.0337667986423321,5,4,tier4_dev_per_arm_per_snr
+6x,Sampling: P-B − P-A,0.023420783114777837,5,5,tier4_dev_per_arm_per_snr
+6x,Sampling: P-C − P-A,0.020926457143027637,5,4,tier4_dev_per_arm_per_snr
+6x,Neural: T2R − T1R,0.02992391022480439,5,5,tier4_dev_per_arm_per_snr
+6x,Neural: T2R − P-C,0.03144341101048646,5,4,tier4_dev_per_arm_per_snr
+6x,Neural: T0 − P-C,0.037013175452301275,5,5,tier4_dev_per_arm_per_snr
+6x,System: T2R − P-A,0.05236986815351411,5,5,tier4_dev_per_arm_per_snr
+6x,System: T2R − P-B,0.028949085038736267,5,4,tier4_dev_per_arm_per_snr

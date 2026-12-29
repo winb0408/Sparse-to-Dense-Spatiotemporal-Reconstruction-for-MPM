@@ -1,0 +1,5 @@
+case,old_formula_case,v2_r6_case,old_fixed_bias_pct,v2_temporal_loo_bias_pct,threshold_pct,decomposition,n_frames,y_obs_6x_kadu_mean,clean_1x_ref_kadu_mean,b_t_kadu_mean,residual_kadu_mean,loo_version
+02.01 6× (80 ADU),OLD_draft_no_deadzone_02.01_80ADU_pass1,02.01_6x_80ADU_sparse_poisson_pass1,-90.13293566323001,0.47994615067612045,5.0,,,,,,,
+03.00 6× (2000 ADU),OLD_draft_no_deadzone_03.00_2000ADU_pass1,03.00_6x_2000ADU_readnoise_pass1,-31.46759036675903,-0.9272990849043709,5.0,,,,,,,
+Gauss σ=0.40 (truth=0.30),OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1,gauss_0.40_truth0.30_pass1,-45.69116830825806,-0.9164373079935673,5.0,,,,,,,
+,,,,,,03.00 ROI 165,75,2.6063785552978516,2.5778865814208984,2.508307695388794,0.09807088226079941,v2_r6_temporal_loo

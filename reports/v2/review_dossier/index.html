@@ -774,7 +774,7 @@
     <div class="brand">
       <span class="brand-tag">SPUR-MPM v2 · 审阅手册</span>
       <h1>多光子稀疏重建全景审阅</h1>
-      <p>面向结构与功能协同保真 · 截至 2026-12-25（分支 <code>spur-mpm-v2</code> · R4 终审归档）</p>
+      <p>面向结构与功能协同保真 · 截至 2026-12-29（分支 <code>spur-mpm-v2</code> · R6 终版）</p>
     </div>
 
     <div>
@@ -785,10 +785,11 @@
         <li><a href="#goals"><span class="toc-num">02</span>核心目标与路线图</a></li>
         <li><a href="#architecture"><span class="toc-num">03</span>方法架构与四大创新</a></li>
         <li><a href="#verification"><span class="toc-num">04</span>功能验证流程与指标词典</a></li>
-        <li><a href="#figures"><span class="toc-num">05</span>全项目 30 张图表通俗解析</a></li>
+        <li><a href="#figures"><span class="toc-num">05</span>全项目 36 张图表通俗解析</a></li>
         <li><a href="#r4"><span class="toc-num">06</span>R4 可靠性整改与分层升级专章</a></li>
         <li><a href="#r5"><span class="toc-num">07</span>R5 神经元功能保真与预训练配对验证专章</a></li>
-        <li><a href="#conclusions"><span class="toc-num">08</span>阶段总账、研究意义与复审</a></li>
+        <li><a href="#r6"><span class="toc-num">08</span>R6 物理域根治、等扫描行预算与功能保真专章</a></li>
+        <li><a href="#conclusions"><span class="toc-num">09</span>阶段总账、研究意义与复审</a></li>
       </ul>
     </div>
 
@@ -806,11 +807,12 @@
         <span class="pill pill-teal">Phase 0/1/3 已完结</span>
         <span class="pill pill-teal">Phase 2 R4 可靠性整改与分层升级（R4-01…R4-07）已终审归档 · 2026-12-25</span>
         <span class="pill pill-teal">R5 神经元功能保真与预训练配对验证全部完成 · 11 份 eval 零 pending · 5 张新图 · 2026-12-28</span>
-        <span class="pill pill-warn">Wave 1 旧口径仅作 HISTORICAL 参考 · 待复审决定 Wave 2</span>
+        <span class="pill pill-teal">R6 物理域根治、稳健锚定、25% 等行预算与功能保真全部完成 · 15/15 eval 零 pending · 361 passed · 4 主图 + 2 补充图 · 2026-12-29</span>
+        <span class="pill pill-warn">Wave 1 旧口径仅作 HISTORICAL 参考 · R6 双独立终审 PASS（0 项 P0）</span>
       </div>
       <h2>SPUR-MPM v2：面向结构与功能协同保真的稀疏多光子显微重建</h2>
       <p class="hero-lead">
-        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 跨实验室动态神经元钙成像与低光子压力测试 → R4 可靠性整改、等预算因果对照、跨倍率单权重与自动胞体端到端审计</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>30 张核心图表</strong>（含 R4 新增 4 张、R5 新增 5 张）给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析，同时正面回答<strong>“简单插值能否保结构和功能、本研究真正不可替代的科学意义在哪里”</strong>。
+        本手册把本项目从 <strong>v1 证伪起点 → 物理散粒噪声标定 → Phase 1 静态脑血管重建 → Phase 2 跨实验室动态神经元钙成像与低光子压力测试 → R4 可靠性整改、等预算因果对照、跨倍率单权重与自动胞体端到端审计 → R6 物理域根治、稳健时间 LOO 锚定与 25% 等扫描行预算闭环</strong> 的完整逻辑串成一条清晰主线，并对全部 <strong>36 张核心图表</strong>（含 R4 新增 4 张、R5 新增 5 张、R6 新增 4 主图 + 2 补充图）给出“看什么、怎么看、说明了什么、有哪些避坑边界”的通俗解析，同时正面回答<strong>“简单插值能否保结构和功能、本研究真正不可替代的科学意义在哪里”</strong>。
       </p>
 
       <div class="kpi-strip">
@@ -825,14 +827,14 @@
           <div class="kpi-sub">MPM-3P-SQH 超低光子 + FMD 2P 多 SNR + Dryad 3P 分深度散粒噪声律；R4-02 固定权重重算保留 <code>No-DC &gt; PG-DC &gt; Hard-DC</code> 注记</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Phase 2 · R4 严格复评与升级</div>
-          <div class="kpi-val">7 项整改 · 4 张新图</div>
-          <div class="kpi-sub">固定权重严格输入复评（105 行）、R4-05 单权重 1×/6×、R4-06a 零训练自动胞体、15 臂计时基准；Wave 1 旧口径已标 HISTORICAL</div>
+          <div class="kpi-label">Phase 2 · R6 物理域与等行预算</div>
+          <div class="kpi-val">15/15 eval · 0 pending</div>
+          <div class="kpi-sub">Q1 <code>border_p1_nonneg</code> + <code>raw_roi0</code>（<code>03.00 6× -8098 → 0</code>）、Q2 锚定回归 93 项（90 PASS + 3 旧公式预期 FAIL）、Q3 峰对齐选优、P 25% 等行预算、T1R/T2R 重训、TYX-S/M/U、主表 245 行与 4 主图 + 2 补充图；R4/R5 历史完整保留</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">工程隔离与代码基线</div>
-          <div class="kpi-val">239 passed, 0 xfailed</div>
-          <div class="kpi-sub">旧版 <code>PUR-MPM</code> 100% 冻结零改动；<code>run_phase0_check</code> EXIT 0；R4 阶段 149/149 通过；v2 轻量化 0.73–0.89M 参数；R5 11 份 eval 全量完结（240/240 行，零 pending）</div>
+          <div class="kpi-val">361 passed, 0 xfailed</div>
+          <div class="kpi-sub">旧版 <code>PUR-MPM</code> 100% 冻结零改动；<code>run_phase0_check</code> 4/4 PASS；v2 轻量化 0.73–0.89M 参数；R6 主表 245 行、<code>SHA256SUMS.txt</code> 90 项通过；R5 阶段 239 passed 历史保留</div>
         </div>
       </div>
 
@@ -1010,7 +1012,7 @@
             <tr>
               <th>阶段</th>
               <th>验证数据集与零泄漏协议</th>
-              <th>当前状态（2026-12-25）</th>
+              <th>当前状态（2026-12-29）</th>
               <th>核心使命</th>
             </tr>
           </thead>
@@ -1018,7 +1020,7 @@
             <tr>
               <td><strong>Phase 0</strong><br/>工程底座</td>
               <td>四层目录隔离 + AST 零 v1 导入 + GPU 2 硬禁用</td>
-              <td><span class="pill pill-teal">已通过（R5 Q0 后 239 passed, 0 xfailed；R4 阶段 149/149）</span></td>
+              <td><span class="pill pill-teal">已通过（R6 终版 361 passed, 0 xfailed；run_phase0_check 4/4 PASS；R5 阶段 239 passed、R4 阶段 149/149）</span></td>
               <td>杜绝代码污染、学习率步数错位、数据泄漏与轴向混用。</td>
             </tr>
             <tr>
@@ -1337,20 +1339,21 @@
     <section class="chapter" id="figures">
       <div class="chapter-head">
         <span class="chapter-idx">05</span>
-        <h3>全项目 30 张核心图表逐张通俗解析</h3>
+        <h3>全项目 36 张核心图表逐张通俗解析</h3>
       </div>
       <p>
-        点击任意图表可<strong>全屏放大细看</strong>（支持键盘 <code>←</code> / <code>→</code> 翻图、<code>Esc</code> 关闭）；顶部按钮可按阶段筛选。所有说明均严格核对原图画面与对应 JSON/MD 报告。<strong>Phase 2 Wave 1 旧口径主图（P2-01…P2-11）已标注 HISTORICAL</strong>，R4 严格复评与分层升级的 4 张新图（R4-01…R4-04）见 <code>Phase 2 · R4</code> 分组。
+        点击任意图表可<strong>全屏放大细看</strong>（支持键盘 <code>←</code> / <code>→</code> 翻图、<code>Esc</code> 关闭）；顶部按钮可按阶段筛选。所有说明均严格核对原图画面与对应 JSON/MD 报告。<strong>Phase 2 Wave 1 旧口径主图（P2-01…P2-11）已标注 HISTORICAL</strong>，R4 严格复评与分层升级的 4 张新图（R4-01…R4-04）见 <code>Phase 2 · R4</code> 分组，R6 物理域根治、等扫描行预算与功能保真终版图（4 主图 + 2 补充图，R6-01…R6-06）见 <code>Phase 2 · R6</code> 分组。
       </p>
 
       <div class="filter-bar" role="tablist" aria-label="按实验阶段筛选图表">
-        <button class="filter-btn active" data-filter="all">全部核心图（25）</button>
+        <button class="filter-btn active" data-filter="all">全部核心图（36）</button>
         <button class="filter-btn" data-filter="phase1">Phase 1 · 静态血管（8）</button>
         <button class="filter-btn" data-filter="phase3">Phase 3 · 物理标定（2）</button>
         <button class="filter-btn" data-filter="phase2-main">Phase 2 Wave 1 · 主图 HISTORICAL（4）</button>
         <button class="filter-btn" data-filter="phase2-stress">Phase 2 Wave 1 · 压力与机制 HISTORICAL（7）</button>
         <button class="filter-btn" data-filter="r4">Phase 2 · R4 整改与升级（4）</button>
         <button class="filter-btn" data-filter="r5">Phase 2 · R5 功能保真与配对（5）</button>
+        <button class="filter-btn" data-filter="r6">Phase 2 · R6 物理域与等行预算（6）</button>
         <span class="filter-hint">提示：点击图片可全屏放大</span>
       </div>
 
@@ -2601,6 +2604,247 @@
           <a href="../r5_20261225/three_photon_protocol.md">查看 A1 三光子协议（待采集）</a>
         </div>
       </article>
+
+      <!-- GROUP 7: R6 PHYSICAL-DOMAIN FIX, ROBUST ANCHOR, EQUAL LINE BUDGET & FUNCTIONAL FIDELITY -->
+      <div class="fig-group-banner" data-group="r6">
+        <span>Phase 2 R6 · 物理域根治、稳健时间 LOO 锚定与 25% 等扫描行预算闭环（2026-12-28–29 · 4 主图 + 2 补充图）</span>
+        <span class="sub">Q1/Q2/Q3 修复 · 等行预算三层分解 · 钙瞬态与 TYX 胞体 · 工作包络与诚实边界</span>
+      </div>
+
+      <!-- R6-01 -->
+      <article class="fig-card" id="r6-01" data-group="r6" data-title="R6-01 · Fig. 1 问题与机制：等行预算观测、修复后 LOO 基线与 PG-DC 软融合">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R6-01 · PROBLEM &amp; MECHANISM · 25% 等行预算 / Q2 旧公式坍缩 / PG-DC 融合权衡</span>
+            <h4>等行预算观测、稳健 LOO 基线残差与拼接前四模式融合权衡</h4>
+          </div>
+          <span class="pill pill-teal">03.00 6× dark_b0 −8098.03 → 0.0</span>
+          <span class="pill pill-teal">v2_r6_temporal_loo 93 项：90 PASS + 3 旧公式预期 FAIL</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r6_20261228/figures/fig1_problem_and_mechanism.png" alt="R6 Fig. 1 问题与机制" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            A 槽为 25% 等扫描行预算三方案栅格（均 <code>16/64</code>）与真实 6× 观测点；B 槽为 Q2 旧公式坍缩 <code>−90.13% / −31.47% / −45.69%</code> vs <code>v2_r6 &lt;1%</code> 与真实 6× LOO 残差分解；C 槽为 <code>PG-DC</code> 拼接前四模式融合权衡（<code>none → hard → fixed → soft</code>）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            扫描行栅格中亮线为已采行、暗区为缺失行，P-A/P-B/P-C 在相同总扫描行数下把时间重分配为 4 个隔 4 帧相位、2 个隔 2 帧相位与每帧 1 相位（<code>[0,2,1,3]</code> 行轮换）；基线与残差曲线逐帧对齐真实事件 onset。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            Q1 <code>border_p1_nonneg</code> 把 <code>03.00 6×</code> 旧 <code>dark_b0 −8098.03 ADU</code> 修回 <code>0.0</code>，消除双负相加与盲估 <code>read_var=0</code> 坍缩；统一 <code>raw_roi0</code>（不减 <code>dark_b0</code>，ROI 无偏有符号均值后轨迹非负截断，逐 ROI <code>P20</code> 作 <code>F0</code>，共享冻结 <code>f0_floor</code>）；Q2 <code>v2_r6_temporal_loo</code> 双门控 <strong>93 项：90 PASS + 3 旧公式预期 FAIL</strong>（硬门控 71/71 + 额外 19/19 + 3 行旧公式诊断），<code>static</code> 中心帧注入 <code>+10.0</code> 时 <code>max|ΔB(t)| = 0.0</code>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            等扫描行预算对应「定像素驻留时间 + 多平面分时扫描或 25% 占空比消隐」，<strong>不是</strong> 4× 连续积分曝光；<code>P-C</code> 承担 4× 帧切换 / Y 回扫开销，本实验是同一原生帧网格上的行预算回放，不宣称实机加速。<code>v2_r6_temporal_loo</code> 仅对给定归一化输入与噪声统计的 <code>B(t)</code> 声称严格时间留一，不将整网或 DINO 归一化称为盲点自监督。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r6_20261228/figures/fig1_problem_and_mechanism.png</code></span>
+          <a href="../r6_20261228/q1_audit.md">查看 Q1 域审计</a>
+          <a href="../r6_20261228/q2_anchor.md">查看 Q2 锚定回归</a>
+          <a href="../r6_20261228/p_budget.md">查看 P 等行预算报告</a>
+        </div>
+      </article>
+
+      <!-- R6-02 -->
+      <article class="fig-card" id="r6-02" data-group="r6" data-title="R6-02 · Fig. 2 首要结果：25% 等扫描行预算三点分配">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R6-02 · EQUAL LINE BUDGET · P-A / P-B / P-C</span>
+            <h4>25% 等扫描行预算三点分配：波形、三层增益分解、测试 FROC 与分层召回</h4>
+          </div>
+          <span class="pill pill-teal">6× T2R−P-B +0.0289（4/5）</span>
+          <span class="pill pill-warn">1× T2R−P-C −0.0065（1/5）</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r6_20261228/figures/fig2_equal_line_budget.png" alt="R6 Fig. 2 25% 等扫描行预算" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            A 槽为 <code>01.00 ROI 10</code> 孤立短峰与 <code>03.00 ROI 165</code> 持续爆发真 ΔF/F 波形与 25% 等行预算观测点；B 槽为开发锁定 <code>tier4_dev_per_arm_per_snr</code> 主对照的三层逐片配对差（采样分配、同输入神经、系统总增益）及 <code>tier3_dev_joint_pooled</code> 敏感性；C 槽为 1×/6× 5 片均值 FROC 与 6× 按事件时程/观测帧命中的分层召回；D 槽为 6× 分层召回分项柱状图。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            三臂在全窗与有效窗 <code>[3,1597)</code> 扫描行数精确相等（<code>H=512</code> 全窗 204,800 / 有效窗 204,032 或 204,288；<code>H=498</code> 全窗 199,200 / 有效窗 198,453）；<code>P-A</code> 4 起点、<code>P-B</code> 2 起点、<code>P-C</code> 1 起点各自独立插值与评分，仅对指标等权平均，<strong>严禁先平均波形</strong>；<code>P-B</code> 按已采帧 <code>j%2</code> 轮换奇偶行。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            同窗 <code>[3,1597)</code> 同冻结目录 SHA 主对照 <code>tier4_dev_per_arm_per_snr</code> (linear，5 测试片等权 Event F1)：解析 1× <code>P-A 0.4776 / P-B 0.4878 / P-C 0.5281</code>、6× <code>0.3106 / 0.3341 / 0.3316</code>；神经 1× <code>T0 0.5176 / T1R 0.4695 / T2R 0.5216 / UNet3D 0.4777</code>、6× <code>0.3686 / 0.3331 / 0.3630 / 0.2672</code>（与全窗 1600 帧 JSON 交叉对照 <code>max|ΔF1| = 0.0077</code>）。三层配对差（1× / 6×）：采样 <code>P-B−P-A +0.0102 / +0.0234</code>、<code>P-C−P-A +0.0504 / +0.0209</code>；同输入神经 <code>T2R−T1R +0.0521 (5/5) / +0.0299</code>、<code>T2R−P-C −0.0065 / +0.0314</code>、<code>T0−P-C −0.0105 / +0.0370</code>；系统 <code>T2R−P-A +0.0439 / +0.0524</code>、<strong><code>T2R−P-B +0.0338 / +0.0289</code></strong>。并列披露 <code>tier3_dev_joint_pooled (0.8, 0.15)</code> 敏感性（<code>1× T2R−P-C</code> 翻转为 <code>+0.0673</code>、<code>1× T2R−P-B</code> 保持 <code>+0.0370</code>）、<code>UNet3D 6×</code> FROC 锚点 <code>NA (3/5 reached)</code>、帧切换 <code>399 / 799 / 1599</code>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            <code>P-A</code> / <code>P-B</code> <strong>没有对应神经重训模型</strong>，不可外推为同预算神经公平比较；解析对照档为开发集锁定、<code>tier3_dev_joint_pooled</code> 与 <code>tier3b_dev_per_snr_shared</code> 并列作敏感性（系统对比符号随档位而变）；<code>P-C</code> 的 4× 帧切换/Y 回扫成本未折算为吞吐量；<code>P-C-static</code> 为固定首行相位敏感性对照；开发集 <code>00.08</code> 选参严格隔离，5 部测试片不参与任何参数选择。31 移位错时负对照与 FROC 一并给出，不用单点开发锁阈值代替全曲线。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r6_20261228/figures/fig2_equal_line_budget.png</code></span>
+          <a href="../r6_20261228/p_budget.md">查看 P 等行预算报告</a>
+          <a href="../r6_20261228/summary.md">查看 R6 主表</a>
+        </div>
+      </article>
+
+      <!-- R6-03 -->
+      <article class="fig-card" id="r6-03" data-group="r6" data-title="R6-03 · Fig. 3 低光钙瞬态保真与 TYX 胞体完整性">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R6-03 · CALCIUM FIDELITY &amp; TYX-S SOMA</span>
+            <h4>低光钙瞬态保真与 TYX 胞体结构完整性：轨迹、峰幅时延与胞体投影</h4>
+          </div>
+          <span class="pill pill-teal">T2R−T1R 6/6 全工况为正</span>
+          <span class="pill pill-warn">6× 全参考 ADU 峰收缩 −70.8% / −74.6%</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r6_20261228/figures/fig3_calcium_fidelity_and_soma.png" alt="R6 Fig. 3 低光钙瞬态保真与 TYX 胞体" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            A 槽为 <code>03.00 ROI 165</code>（最难外室）与 <code>01.00 ROI 10</code> 真 <code>raw_roi0</code> 波形；B 槽为 <code>ky=4</code> 7 臂 1×/6× Event F1、相对峰幅偏差% 与起跳时延 ms；C 槽为 <code>04.00 ROI 136/137</code> 真实相邻胞体均值投影裁剪与双线性线剖面；D 槽为 TYX-S 四项结构指标。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            轨迹图为同一真实时间轴，虚线为参考目录事件 onset；TYX-S 使用专家 Neurofinder ROI 掩码在 <code>raw_roi0</code> 投影上计算（外环排除其他 ROI 像素），指标为 5 测试片 6× 均值保留率；色标与参考轮廓逐面板一致。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            六工况 <strong><code>T2R − T1R</code> 6/6 全工况为正</strong>（逐片 5/5、5/5、5/5、5/5、3/5、4/5）：<code>ky=2 6× T2R 0.4251</code> 全场第一；<code>ky=4 6× T0 0.3691 ≈ T2R 0.3635</code> 且均胜 PSIS 解析最优 <code>0.3402</code>（含 Static 解析时为 <code>I0_gauss_static 0.3441</code>）（<code>T2R best@1600 0.3635 &gt; last@4000 0.3447</code>，<code>+0.0188</code>，5/5 片）；<code>ky=8 6× T0 0.2911 ≈ T2R 0.2874</code>，误报较解析 <code>I0_psis_st 7.308 / I0_linear 12.158</code> 降 3–5×。TYX-S（5 测试片 6×均值）<code>T2R = 0.9922 / 0.6818 / 0.4132 / 0.1196</code>，<code>T0 = 0.7281 / 0.4971 / 0.3239 / 0.1393</code>；4 外片 6×均值为 <code>T2R = 1.0680 / 0.6421 / 0.4324 / 0.1240</code>，<code>T0 = 0.8200 / 0.4461 / 0.3671 / 0.1389</code>；单向串扰最差片：<code>T2R 6× 01.01 = 0.2387</code>、<code>T0 6× 01.01 = 0.2442</code>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            TYX-S 是专家 ROI 掩码下的结构保真指标，<strong>不是</strong>自动分割性能（无 ROI 掩码作为模型输入）；6× 全参考 ADU 峰幅收缩未消除（5 片均值 <code>T0 −70.8%</code>、<code>T2R −74.6%</code>）；<code>03.00</code> 最难外室仍退化（<code>T2R 0.2253</code> / <code>T0 0.2502</code>）；1× 已知专家 ROI 下 <code>ky=4 I0_psis_st 0.5367 &gt; T2R 0.5223</code>，不宣称网络 1× 全面胜解析。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r6_20261228/figures/fig3_calcium_fidelity_and_soma.png</code></span>
+          <a href="../r6_20261228/downstream_s_m_u.md">查看 TYX-S/M/U 下游报告</a>
+          <a href="../r6_20261228/summary.md">查看 R6 主表</a>
+        </div>
+      </article>
+
+      <!-- R6-04 -->
+      <article class="fig-card" id="r6-04" data-group="r6" data-title="R6-04 · Fig. 4 工作包络与边界">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R6-04 · OPERATING ENVELOPE &amp; HONEST BOUNDS</span>
+            <h4>六工况工作包络、PSIS vs Static 配对、典型失效例与强度区间覆盖</h4>
+          </div>
+          <span class="pill pill-teal">真 raw_roi0 覆盖 T2R 0.9159 / 0.8839</span>
+          <span class="pill pill-neg">PSIS vs Static 几乎打平 −0.0027 / −0.0036</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r6_20261228/figures/fig4_operating_envelope_and_bounds.png" alt="R6 Fig. 4 工作包络与边界" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            A 槽为 <code>ky ∈ {2,4,8} × {1×,6×}</code> 六工况 Event F1 工作包络（50% / 25% / 12.5%）；B 槽为修补 <code>static</code> 中心帧泄露后同权重 <code>PSIS vs Static</code> 配对差与 <code>best vs last</code> 选优核查；C 槽为 <code>03.00</code> 外室最差片与 31 移位错时零分布；D 槽为真 <code>raw_roi0</code> 重校准 90% 强度区间覆盖（4 神经臂 × 1×/6×，名义 90% 虚线）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            包络图横轴为稀疏倍率 <code>ky</code>，纵轴为 5 片/4 室等权 Event F1，误差带为逐片散点范围；配对差以 0 为无差异线，正值为 PSIS 优于 Static；强度区间虚线为名义 90% 覆盖。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            <code>ky=8 6×</code> <code>T0 0.2911 ≈ T2R 0.2874</code>，误报 <code>2.185 / 2.376</code> 较解析 <code>I0_psis_st 7.308 / I0_linear 12.158</code> 降低 3–5×；<code>ky=4</code> 下 <code>PSIS−Static</code>（T2R）为 <strong>−0.0027 (1×) / −0.0036 (6×)</strong>（逐片 1/5、2/5 胜）；真 <code>raw_roi0</code> 重校准 90% 覆盖（<code>00.08 calib [1700,3336)</code> 重拟合 <code>q90</code>，5 片均值 1× / 6×）：<code>T0 <strong>0.8963 / 0.8707</strong></code>（1× 最贴名义 90%）、<code>T1R 0.8640 / 0.8163</code>、<code>T2R <strong>0.9159 / 0.8839</strong></code>（6× 最贴名义 90%）、<code>UNet3D 0.8273 / 0.6519</code>（6× 较旧域 <code>legacy 0.8249</code> 骤降 <code>−0.1730</code>，彻底暴露低覆盖）。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            R6 已彻底移除 <code>static</code> 中心帧泄露路径，但修补后 <code>static</code> 不再劣于 <code>PSIS</code>，不宣称 <code>PSIS</code> 普遍最优；<code>03.00</code> 为最难外室（<code>T2R 6× 0.2253</code>）；样本量 5 测试片 / 4 外片 / 4 室，不做显著性声明；<code>T3</code> 按计划默认未追加（0 次）；无实测三光子数据，不画空白三光子主图。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r6_20261228/figures/fig4_operating_envelope_and_bounds.png</code></span>
+          <a href="../r6_20261228/summary.md">查看 R6 主表</a>
+          <a href="../r6_20261228/three_photon_readiness.md">查看 A 三光子就绪报告</a>
+        </div>
+      </article>
+
+      <!-- R6-05 -->
+      <article class="fig-card" id="r6-05" data-group="r6" data-title="R6-05 · Supp. Fig. 1 Q1/Q2 物理域与锚定诊断">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R6-05 · SUPP FIG. 1 · Q1 / Q2 DIAGNOSTICS</span>
+            <h4>Q1 暗底估计与物理域敏感性 + Q2 稳健时间 LOO 双门控诊断</h4>
+          </div>
+          <span class="pill pill-teal">Q2 93 项：90 PASS + 3 旧公式预期 FAIL · 偏置 0.371%–1.203%</span>
+          <span class="pill pill-warn">3 项旧公式预期 FAIL 保留</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r6_20261228/figures/supp_fig1_q1_q2_diagnostics.png" alt="R6 Supp Fig 1 Q1/Q2 诊断" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            A 槽为 11 部真实 Neurofinder 录像 6× 边框暗底三估计器对比（<code>border_p1</code> vs <code>border_p1_nonneg</code> vs 诊断 <code>border_median_nonneg</code>）；B 槽为 <code>raw_pix0 / signed</code> 相对 <code>raw_roi0</code> 的 6× 物理域敏感性与旧 <code>border_p1</code> 桥接；C 槽为 <code>v2_r6_temporal_loo</code> 93 项双门控汇总（含 3 行旧公式预期 FAIL）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            暗底柱图按录像排列，负值表示旧估计器在强读出噪声下塌缩；偏置散点图虚线为 ±5% 门控阈值；抑峰图对比 <code>B0</code> 与 <code>B</code> 吸收比例及 <code>M·(Y−B)</code> 动态残差保留。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            <code>03.00 6×</code> 旧 <code>border_p1 dark_b0 = −8098.03 ADU</code> → R6 <strong>0.0</strong>；<code>border_median_nonneg</code> 在亮组织边框过度扣除（<code>03.00 1× ~2375 ADU</code>、<code>01.00 1× ~341 ADU</code>），仅作诊断对照。Q2 恒定低光偏置实测 <strong>0.371%–1.203%</strong>（阈值 5%），严格 LOO <code>max|ΔB(t)| = 0.0</code>，抑峰门控全通过；回归 <strong>93 项门控：90 PASS + 3 旧公式预期 FAIL</strong>（−90.13% / −45.69% / −31.47% vs v2_r6 &lt;1%）。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            3 项旧公式预期 FAIL（<code>−90.13% / −45.69% / −31.47%</code> vs <code>v2_r6 &lt;1%</code>）并如实保留，不删行、不掩盖；<code>border_median_nonneg</code> 不作为主模式；Q2 仅对给定归一化输入与噪声统计的 <code>B(t)</code> 声称严格时间留一。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r6_20261228/figures/supp_fig1_q1_q2_diagnostics.png</code></span>
+          <a href="../r6_20261228/q1_audit.md">查看 Q1 域审计</a>
+          <a href="../r6_20261228/q2_anchor.md">查看 Q2 锚定回归</a>
+        </div>
+      </article>
+
+      <!-- R6-06 -->
+      <article class="fig-card" id="r6-06" data-group="r6" data-title="R6-06 · Supp. Fig. 2 M 拼接前融合、U 不确定性与计时">
+        <div class="fig-header">
+          <div class="fig-title-wrap">
+            <span class="fig-code">R6-06 · SUPP FIG. 2 · FUSION / UNCERTAINTY / TIMING</span>
+            <h4>拼接前 4 路融合、事件级风险排序、强度区间覆盖与推理计时/显存</h4>
+          </div>
+          <span class="pill pill-teal">soft PG-DC 误报降 56–59% 且提 F1</span>
+          <span class="pill pill-warn">事件级 FP AUROC 0.459–0.588 接近随机</span>
+        </div>
+        <div class="fig-media">
+          <img src="../r6_20261228/figures/supp_fig2_fusion_uncertainty_timing.png" alt="R6 Supp Fig 2 融合、不确定性与计时" loading="lazy" />
+          <span class="zoom-badge">点击放大</span>
+        </div>
+        <div class="fig-body">
+          <div class="fig-block">
+            <div class="fig-block-label">这张图在比什么？</div>
+            A 槽为 <code>r6_t2r_full</code> 6× 拼接前四模式融合的 tile 接缝梯度比热图（<code>none / hard / fixed / soft</code> × 5 片）；B 槽为事件级风险排序 AUROC（<code>FP</code> 接近随机 vs <code>Amp error</code> 中等有效）；C 槽为 512 帧冷/热推理耗时、吞吐 fps 与峰值 GPU 显存（<code>timing.json</code>；真 <code>raw_roi0</code> 覆盖另见 R6-04 与 8.4 节）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">怎么看懂图里的元素？</div>
+            A 为拼接缝梯度比热图，颜色越接近 <code>clean_ref</code> 越优；B 为事件级风险排序 AUROC，<code>0.5</code> 虚线为随机基线；C 为 512 帧冷/热推理耗时、吞吐 fps 与峰值显存，区分 CPU 解析臂与 GPU 神经臂（<code>timing.json</code>，512 帧 × 512²，<code>repeats=5</code>）。
+          </div>
+          <div class="fig-block">
+            <div class="fig-block-label">最关键的数字与结论</div>
+            6× <code>soft PG-DC</code> 相对 <code>hard</code> 压低误报 <strong>56–59%</strong>（<code>T0 5.475 → 2.231</code>、<code>T2R 5.507 → 2.397 /min/cell</code>）且提高 F1（<code>T0 0.3615 → 0.3690</code>、<code>T2R 0.3494 → 0.3635</code>），<code>soft</code> 与默认存储 <code>mu</code> 完全一致（max diff 0.0），pre-stitch 消除跨模式拼接顺序误差（max|soft − stored_mu| = 0.0）；残余 tile 边界梯度比 6× soft：T2R 1.47–2.17（均值 1.805），T0 1.33–4.23（均值 2.349；02.01=4.231 vs clean_ref 1.142）。U 真 <code>raw_roi0</code> 覆盖 <code>T0 0.8963 / 0.8707</code>、<code>T1R 0.8640 / 0.8163</code>、<code>T2R 0.9159 / 0.8839</code>、<code>UNet3D 0.8273 / 0.6519</code>；<strong>事件级 FP AUROC 仅 0.459–0.588 接近随机</strong>（<code>peak_height</code> 基线 0.556–0.611），为弱/负结果。计时：CPU 解析 <code>61.4–102.2 fps</code>；GPU 神经臂 <code>T0 3.21 / T1R 3.06 / T2R 2.60 fps</code>（<code>UNet3D 6.78 fps</code>；peak reserved <code>T0 4668 MB / T1R 1168 MB / T2R 4188 MB</code>），<strong>未达 6.75–8 Hz 实时</strong>。
+          </div>
+          <div class="fig-block warn-block">
+            <div class="fig-block-label">审阅避坑提示</div>
+            M 为同一预测单次前向融合诊断，<strong>不是</strong>独立重训因果对照；U 事件级风险排序为弱结果，不宣称已校准事件概率；计时排除 IO/绘图/指标，仅测 512 帧 × 512² 离线片段，不构成在线实时或实机三光子加速证据；无实测 3P 数据，A 栏字段全部「待采集」。
+          </div>
+        </div>
+        <div class="fig-meta">
+          <span>源文件：<code>reports/v2/r6_20261228/figures/supp_fig2_fusion_uncertainty_timing.png</code></span>
+          <a href="../r6_20261228/downstream_s_m_u.md">查看 M/U 下游报告</a>
+          <a href="../r6_20261228/timing.json">查看 timing.json</a>
+        </div>
+      </article>
     </section>
 
     <!-- Section 6: R4 Reliability Rectification & Layered Upgrade -->
@@ -2855,10 +3099,178 @@
       </div>
     </section>
 
-    <!-- Section 8: Conclusions & Next Steps -->
-    <section class="chapter" id="conclusions">
+    <!-- Section 8: R6 Physical-Domain Fix, Robust Temporal LOO Anchor & Equal-Line-Budget Closure -->
+    <section class="chapter" id="r6">
       <div class="chapter-head">
         <span class="chapter-idx">08</span>
+        <h3>R6 物理域根治、稳健时间 LOO 锚定、25% 等扫描行预算与功能保真专章（2026-12-28–30，双独立终审 PASS）</h3>
+      </div>
+
+      <p>
+        本节是 R6 的独立审阅入口。主表与汇总见 <a href="../r6_20261228/summary.md">summary.md</a>（245 行指标、6 条件 Event F1、逐片配对差、FROC/分层/桥接对照），完整复现命令见 <a href="../r6_20261228/commands.sh">commands.sh</a>，双独立审阅方案与四大实证铁证见 <a href="../r6_20261228/review.md">review.md</a>。统一 R6 协议：<code>--dark-b0-mode border_p1_nonneg --tile-xy 128 --overlap-xy 16 --noise-estimation blind_obs --eval-native-at-all-factors --matcher optimal</code>；统一物理域 <code>raw_roi0</code>（<code>F_pix = scale*mu + offset</code>，不减 <code>dark_b0</code>；ROI 无偏有符号均值后轨迹非负截断；逐 ROI <code>P20</code> 作 <code>F0</code>；冻结参考目录共享 <code>f0_floor = max(1e-4, 0.05*median_ROI(|F0_ref|))</code>）；主终点为冻结 raw-ADU 参考事件目录 <code>z=3</code> 等精度召回（1-to-1 optimal 匹配，±250 ms 容差）。<strong>截至 2026-12-29，15/15 份 <code>eval_r6_*.json</code> 与 <code>timing.json</code>（7 个基础臂 / 10 条计时记录；神经臂为 1× 实测，无 6× 单独计时）零 pending，<code>metrics_per_movie.csv</code> / <code>event_counts.csv</code> 各 245 行、<code>sampling_pairs.csv</code> 40 行、<code>manifest.json</code> 记录 21/21 stages done；全量单测 <code>361 passed, 0 failed, 0 xfailed</code>、<code>run_phase0_check</code> 4/4 PASS、<code>SHA256SUMS.txt</code> 90 项校验通过。</strong>
+      </p>
+
+      <div class="grid-4">
+        <div class="card">
+          <h5>Q1 · 物理域根治 <span class="pill pill-teal">−8098.03 → 0.0</span></h5>
+          <ul>
+            <li><code>border_p1_nonneg</code> 消除 <code>03.00 6×</code> 旧 <code>dark_b0 −8098.03 ADU</code> 双负相加与盲估 <code>read_var=0</code> 坍缩。</li>
+            <li>统一 <code>raw_roi0</code> 主域 + <code>signed / raw_pix0</code> 敏感性；单一事件表驱动 19 点 FROC 与 31 移位错时负对照。</li>
+            <li>冻结 raw-ADU 参考目录 5 测试片 + <code>00.08</code> 开发片（<code>catalog_manifest.json</code>）。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>Q2 · 稳健时间 LOO <span class="pill pill-teal">93 项：90 PASS + 3 旧公式预期 FAIL</span></h5>
+          <ul>
+            <li><code>v2_r6_temporal_loo</code>：噪声尺度 + 单光子步长自适应死区、<code>torch.no_grad()</code> 偏移累加。</li>
+            <li><code>static</code> 未观测行改为排除中心帧后的观测行 1D 线性插值，移除 <code>i0_fallback</code> 泄露。</li>
+            <li>硬门控 71/71 + 额外 19/19；3 项旧公式预期 FAIL（<code>−90.13% / −45.69% / −31.47%</code> vs <code>v2_r6 &lt;1%</code>）并如实保留。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>Q3 · 峰对齐选优 <span class="pill pill-teal">+0.0188（5/5）</span></h5>
+          <ul>
+            <li><code>train.py</code> 改为真值峰时刻对齐 <code>p_amp = pt[t_gt] − p20(pt)</code>，修复首 batch <code>bi=0</code> 漏计，<code>update &lt; 800</code> 禁刷 <code>best.pt</code>。</li>
+            <li>扭转 <code>T2R best@1600 0.3635 &gt; last@4000 0.3447</code>（<code>+0.0188</code>，5/5 片）；<code>T1R best@1200 0.3340 &gt; last@4000 0.3275</code>。</li>
+            <li>T1R/T2R 严格配对 4000 upd，同源权重/顺序/BF16；<code>T3</code> 按计划默认未追加（0 次）。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>P · 25% 等行预算 <span class="pill pill-warn">1× T2R−P-C −0.0065</span></h5>
+          <ul>
+            <li>三臂扫描行数精确相等；<code>P-A</code> 4 起点 / <code>P-B</code> 2 起点（<code>j%2</code> 奇偶行）/ <code>P-C</code> 1 起点（<code>[0,2,1,3]</code>），独立插值与评分。</li>
+            <li>同窗 <code>[3,1597)</code> <code>tier4_dev_per_arm_per_snr</code> 主对照：采样 <code>P-B−P-A +0.0102 / +0.0234</code>、<code>P-C−P-A +0.0504 / +0.0209</code>；神经 <code>T2R−T1R +0.0521 (5/5) / +0.0299</code>、<code>T2R−P-C −0.0065 / +0.0314</code>；系统 <code>T2R−P-A +0.0439 / +0.0524</code>、<code>T2R−P-B +0.0338 / +0.0289</code>（1× / 6×）。</li>
+            <li>同 6× 噪声等行数对应定驻留/多平面分时扫描或 25% 占空比消隐，<strong>非 4× 连续积分曝光</strong>；<code>P-C</code> 承担 4× 帧切换/Y 回扫开销；<code>P-A/P-B</code> 无神经重训模型，不宣称实机加速。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h4>8.1 实际完成状态（与 <code>summary.md</code> 一致，生成时间 <code>2026-12-29T20:02:39+00:00</code>，代码 <code>67df7e8</code> + 终审 P0 整改工作树）</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:26%;">阶段</th>
+              <th style="width:18%;">状态</th>
+              <th style="width:56%;">真实产物与行数</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Stage 1 · Q1/Q2/P/A</strong></td><td>done（CPU-only）</td><td><code>domain_audit.csv</code> 792 行 + <code>catalog_manifest.json</code> + <code>r5_to_r6_rescore.csv</code> 360 行；<code>anchor_regression.csv</code> 93 行（90 PASS + 3 旧公式预期 FAIL）；<code>budget_per_phase.csv</code> 570 / <code>budget_paired.csv</code> 290 / <code>budget_paired_diffs.csv</code> 4130 / <code>budget_froc.csv</code> 2470 / <code>budget_strata.csv</code> 580；<code>three_photon_smoke/</code>（<code>PROXY_2P_SMOKE_NOT_3P_DATA</code>）</td></tr>
+            <tr><td><strong>Stage 2 · T1R/T2R 重训 + 15 份 eval + timing</strong></td><td>done（15/15 零 pending）</td><td>各 4000 有效更新；<code>eval_r6_analytic_ky2</code>、<code>eval_r6_analytic_ky8</code>、<code>eval_r6_t0_analytic_ky4</code>、<code>eval_r6_t0_bridge_p1_6x_ky4</code>、<code>eval_r6_t0_ky2</code>、<code>eval_r6_t0_ky8</code>、<code>eval_r6_t1r_ky2/4/8</code>、<code>eval_r6_t1r_last_ky4</code>、<code>eval_r6_t2r_ky2/4/8</code>、<code>eval_r6_t2r_last_ky4</code>、<code>eval_r6_t2r_static_ky4</code>；<code>timing.json</code>（7 个基础臂 / 10 条计时记录；神经臂为 1× 实测，无 6× 单独计时）</td></tr>
+            <tr><td><strong>Stage 3 · TYX-S / M / U 与 P 神经臂</strong></td><td>done（CPU-only）</td><td><code>structure.csv</code> 80 行、<code>fusion.csv</code> 80 行、<code>uncertainty.csv</code> 748 行、<code>downstream_s_m_u.md</code>；<code>p_budget.md</code> 神经表 40 条同窗 <code>[3,1597)</code> 独立评分记录（与全窗 1600 帧 eval JSON 交叉对照 <code>max|ΔF1| = 0.0077</code>）</td></tr>
+            <tr><td><strong>主表与 4 主图 + 2 补充图</strong></td><td>done</td><td><code>metrics_per_movie.csv</code> 245 行、<code>event_counts.csv</code> 245 行、<code>froc.csv</code> 4655 行、<code>sampling_pairs.csv</code> 40 行、<code>matched_operating_points.csv</code> 33 行（14 行 F4 主格真 <code>raw_roi0</code> 开发集 FP 负担匹配 + 19 行扩展臂旧域历史隔离）、<code>manifest.json</code>、<code>summary.md</code>；6 张图 PNG+PDF 与 <code>source_data/*.csv</code></td></tr>
+            <tr><td><strong>质量门与归档</strong></td><td>done</td><td>全仓 <code>pytest</code> <strong>361 passed, 0 failed, 0 xfailed</strong>；<code>run_phase0_check</code> <strong>4/4 PASS</strong>；<code>SHA256SUMS.txt</code> 90 项通过</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>8.2 六工况主表（5 片 / 4 室等权 Event F1，<code>psis</code> + <code>border_p1_nonneg</code>）</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>条件</th><th><code>I0_psis_st</code></th><th><code>I0_gauss_psis</code></th><th><code>T0</code></th><th><code>T1R</code></th><th><code>T2R</code></th><th><code>T2R − T1R</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>ky=2 · 1×</code></td><td>0.6585</td><td><strong>0.6606</strong></td><td>0.6174</td><td>0.6224</td><td>0.6512</td><td><strong>+0.0288</strong>（5/5）</td></tr>
+            <tr><td><code>ky=2 · 6×</code></td><td>0.3885</td><td>0.3916</td><td>0.4006</td><td>0.3847</td><td><strong>0.4251</strong></td><td><strong>+0.0404</strong>（5/5）</td></tr>
+            <tr><td><code>ky=4 · 1×</code></td><td><strong>0.5367</strong></td><td>0.5089</td><td>0.5179</td><td>0.4709</td><td>0.5223</td><td><strong>+0.0514</strong>（5/5）</td></tr>
+            <tr><td><code>ky=4 · 6×</code></td><td>0.3309</td><td>0.3402</td><td><strong>0.3691</strong></td><td>0.3340</td><td>0.3635</td><td><strong>+0.0295</strong>（5/5）</td></tr>
+            <tr><td><code>ky=8 · 1×</code></td><td><strong>0.4595</strong></td><td>0.3819</td><td>0.4173</td><td>0.3822</td><td>0.4064</td><td><strong>+0.0242</strong>（3/5）</td></tr>
+            <tr><td><code>ky=8 · 6×</code></td><td>0.2824</td><td>0.2609</td><td><strong>0.2911</strong></td><td>0.2801</td><td>0.2874</td><td><strong>+0.0073</strong>（4/5）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong><code>T2R − T1R</code> 在 6/6 全工况为正</strong>；<code>ky=2 · 6×</code> <code>T2R 0.4251</code> 全场第一（超 <code>T0 0.4006</code>、最佳解析 <code>I0_gauss_psis 0.3916</code>、<code>T1R 0.3847</code>）；<code>ky=4 · 6×</code> <code>T0 0.3691 ≈ T2R 0.3635</code> 且均胜 PSIS 解析最优 <code>0.3402</code>（含 Static 解析时为 <code>I0_gauss_static 0.3441</code>）（<code>T2R best@1600 0.3635 &gt; last@4000 0.3447</code>，<code>+0.0188</code>，5/5 片）；<code>ky=8 · 6×</code> <code>T0 0.2911 ≈ T2R 0.2874</code>，误报 <code>2.185 / 2.376</code> 较解析 <code>I0_psis_st 7.308 / I0_linear 12.158</code> 降低 3–5×。原生 1× 下解析插值仍强：<code>ky=2</code> 最高 <code>I0_gauss_psis 0.6606</code>、<code>ky=4</code> 最高 <code>I0_psis_st 0.5367</code>、<code>ky=8</code> 最高 <code>I0_psis_st 0.4595</code>。
+      </p>
+
+      <h4>8.3 P 25% 等扫描行预算三层增益分解（Event F1，5 片均值，逐片胜负比）</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>倍率</th><th>采样分配 <code>P-B−P-A</code></th><th>采样分配 <code>P-C−P-A</code></th><th>同输入模型 <code>P-C T2R−T1R</code></th><th><code>P-C T2R − P-C 解析 best</code></th><th>系统总增益 <code>T2R − P-A best</code></th><th>系统总增益 <code>T2R − P-B best</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>1×</code></td><td><strong>+0.0102</strong> (3/5)</td><td>+0.0504 (4/5)</td><td><strong>+0.0521</strong> (5/5)</td><td>−0.0065 (1/5)</td><td><strong>+0.0439</strong> (5/5)</td><td><strong>+0.0338</strong> (4/5)</td></tr>
+            <tr><td><code>6×</code></td><td><strong>+0.0234</strong> (5/5)</td><td>+0.0209 (4/5)</td><td><strong>+0.0299</strong> (5/5)</td><td><strong>+0.0314</strong> (4/5)</td><td><strong>+0.0524</strong> (5/5)</td><td><strong>+0.0289</strong> (4/5)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        同窗 <code>[3,1597)</code> 同冻结目录 SHA 主对照 <code>tier4_dev_per_arm_per_snr</code> (linear)：解析 1× <code>P-A 0.4776 / P-B 0.4878 / P-C 0.5281</code>、6× <code>0.3106 / 0.3341 / 0.3316</code>；神经 1× <code>T0 0.5176 / T1R 0.4695 / T2R 0.5216 / UNet3D 0.4777</code>、6× <code>0.3686 / 0.3331 / 0.3630 / 0.2672</code>（与全窗 1600 帧 eval JSON 交叉对照 <code>max|ΔF1| = 0.0077</code>）。并列披露 <code>tier3_dev_joint_pooled (0.8, 0.15)</code> 敏感性（<code>1× T2R−P-C +0.0673</code>、<code>1× T2R−P-B +0.0370</code>）、<code>UNet3D 6×</code> FROC 锚点 <code>NA (3/5 reached)</code>、帧切换 <code>399 / 799 / 1599</code>。三臂在全窗与有效窗 <code>[3,1597)</code> 扫描行数精确相等（<code>H=512</code> 全窗 204,800 / 有效窗 204,032 或 204,288；<code>H=498</code> 全窗 199,200 / 有效窗 198,453）；<code>P-B</code> 按已采帧 <code>j%2</code> 轮换奇偶行，<code>P-C</code> 为 <code>[0,2,1,3]</code> 行相位轮换（另附 <code>P-C-static</code> 敏感性）。<strong>1× 已知专家 ROI 下 <code>P-C</code> 解析（0.5281）仍高于 <code>T2R</code>（0.5216）</strong>（<code>T2R−P-C −0.0065</code>、<code>T0−P-C −0.0105</code>，均 1/5 胜），6× 下 <code>T2R−P-C</code> 翻正为 <code>+0.0314</code>（4/5 胜）、<code>T2R−P-B +0.0289</code>（4/5 胜）；<code>P-A / P-B</code> 无对应神经重训模型，解析对照档随 <code>tier3/tier4</code> 定义可致系统对比符号翻转（如实并列披露），<code>P-C</code> 4× 帧切换/Y 回扫成本未折算，不宣称实机加速。
+      </p>
+
+      <h4>8.4 TYX-S / M / U 与 <code>timing.json</code></h4>
+      <div class="grid-2">
+        <div class="card">
+          <h5>TYX-S 胞体结构（5 测试片 6× 均值） <span class="pill pill-teal">T2R 全面优于 T0</span></h5>
+          <ul>
+            <li>均值投影对比保留：<code>T2R 0.9922</code> vs <code>T0 0.7281</code></li>
+            <li>活动投影保留：<code>T2R 0.6818</code> vs <code>T0 0.4971</code></li>
+            <li>边界 Sobel 梯度保留：<code>T2R 0.4132</code> vs <code>T0 0.3239</code></li>
+            <li>单向近邻串扰漏率：<code>T2R 0.1196</code> vs <code>T0 0.1393</code></li>
+            <li>边界：专家 ROI 掩码投影指标，<strong>非自动分割性能</strong>（无 ROI 掩码作为模型输入）；<code>neighbor_valley_depth</code> 可为负。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>M 拼接前 4 路融合 / U 不确定性 <span class="pill pill-warn">事件级 AUROC 弱</span></h5>
+          <ul>
+            <li>6× <code>soft PG-DC</code> 相对 <code>hard</code> 压低误报 <strong>56–59%</strong>（<code>T0 5.475→2.231</code>、<code>T2R 5.507→2.397</code>）且提高 F1（<code>0.3615→0.3690</code>、<code>0.3494→0.3635</code>）；<code>soft</code> 与默认 <code>mu</code> 完全一致，pre-stitch 消除跨模式拼接顺序误差（max|soft − stored_mu| = 0.0）；残余 tile 边界梯度比 6× soft：T2R 1.47–2.17（均值 1.805），T0 1.33–4.23（均值 2.349；02.01=4.231 vs clean_ref 1.142）。</li>
+            <li>U 真 <code>raw_roi0</code> 90% 覆盖（<code>00.08 calib [1700,3336)</code> 重拟合 <code>q90</code>，5 片均值 1× / 6×）：<code>T0 0.8963 / 0.8707</code>、<code>T1R 0.8640 / 0.8163</code>、<code>T2R 0.9159 / 0.8839</code>、<code>UNet3D 0.8273 / 0.6519</code>（6× 较旧域 <code>legacy 0.8249</code> 骤降 <code>−0.1730</code>）。</li>
+            <li>A 三光子接口（仍限定 <code>NO_VALIDATED_3P</code> 烟测）：<code>observed_lines = 512 / 2048 (25%)</code>、<code>observed_pixels = 32,768 / 131,072</code>，归一化后 <code>i0</code> + <code>blind_obs</code> 预处理，<code>T0 mu_adu_max = 763.98</code> / <code>T1R mu_adu_max = 492.81</code> 正常量级烟测通过；无实测 3P 数据。</li>
+            <li><strong>事件级 FP AUROC 仅 0.459–0.588 接近随机</strong>（<code>peak_height</code> 基线 0.556–0.611），弱/负结果如实保留。</li>
+            <li><code>timing.json</code>：CPU 解析 <code>61.4–102.2 fps</code>；GPU 神经臂 <code>T0 3.21 / T1R 3.06 / T2R 2.60 fps</code>（<code>UNet3D 6.78 fps</code>），<strong>未达 6.75–8 Hz 实时</strong>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h4>8.5 诚实边界与负结果提示框（必须与正结果并列）</h4>
+      <div class="callout callout-warn">
+        <div class="callout-title">R6 边界清单：哪些主张不能做、哪些旧口径已在 R6 根治</div>
+        <p>
+          <strong>已根治的旧 R5 口径：</strong><code>border_p1</code> 负暗底（<code>03.00 6× −8098.03 → 0.0</code>）、<code>v1_r5</code> 退化锚定（<code>v2_r6_temporal_loo</code> 回归 93 项：90 PASS + 3 旧公式预期 FAIL（<code>−90.13% / −45.69% / −31.47%</code> vs <code>v2_r6 &lt;1%</code>））、<code>T2_static</code> 中心帧泄露（<code>static</code> 空间 LOO 插值移除 <code>i0_fallback</code> 路径）。<br />
+          <strong>(a)</strong> 1× 已知专家 ROI 下解析插值仍强：<code>ky=2 1× I0_gauss_psis 0.6606</code>、<code>ky=4 1× I0_psis_st 0.5367 &gt; T2R 0.5223</code>、<code>ky=8 1× I0_psis_st 0.4595 &gt; T0 0.4173 &gt; T2R 0.4064</code>；P 同窗 <code>tier4</code> 主对照 1× <code>T2R−P-C −0.0065</code>（1/5 胜）、<code>T0−P-C −0.0105</code>（1/5 胜），<code>tier3_dev_joint_pooled</code> 敏感性下 <code>1× T2R−P-C +0.0673</code>。<br />
+          <strong>(b)</strong> 6× 全参考 ADU 峰幅收缩未消除：5 片均值 <code>T0 −70.8%</code>、<code>T2R −74.6%</code>；<code>03.00</code> 最难外室 <code>T2R ky=4 6× 仅 0.2253</code>（<code>T0 0.2502</code>）。<br />
+          <strong>(c)</strong> 修补 <code>static</code> 中心帧泄露后 <code>T2R PSIS vs Static</code> 几乎打平（<code>−0.0027 / −0.0036</code>，逐片 1/5、2/5 胜），不宣称 <code>PSIS</code> 普遍最优或已证实抖动假说。<br />
+          <strong>(d)</strong> <code>P</code> 为同一原生帧网格上的 25% 行预算回放：同 6× 噪声等行数对应定驻留/多平面分时扫描或 25% 占空比消隐，<strong>非 4× 连续积分曝光</strong>；<code>P-C</code> 承担 4× 帧切换/Y 回扫开销；<code>P-A/P-B</code> 无神经重训模型；不宣称实机加速。<br />
+          <strong>(e)</strong> <code>M</code> 为同预测单次前向融合诊断（非独立重训因果）；<code>U</code> 真 <code>raw_roi0</code> 覆盖下 <code>UNet3D 6× 0.6519</code> 严重欠覆盖、事件级 FP AUROC <code>0.459–0.588</code> 接近随机，不宣称已校准事件概率；<code>timing.json</code> 神经臂 <code>2.60–3.21 fps</code> 未达 <code>6.75–8 Hz</code> 实时。<br />
+          <strong>(f)</strong> <code>T3</code> 按计划默认未追加（0 次）；无实测三光子数据，A 栏仅交付元数据校验 + 回放 CLI + 2P 替代烟雾（<code>PROXY_2P_SMOKE_NOT_3P_DATA</code>；<code>NO_VALIDATED_3P</code>：<code>observed_lines = 512 / 2048 (25%)</code>、<code>observed_pixels = 32,768 / 131,072</code>，归一化后 <code>i0</code> + <code>blind_obs</code>，<code>T0 mu_adu_max = 763.98</code> / <code>T1R mu_adu_max = 492.81</code> 正常量级烟测通过），全部实测字段「待采集」，<strong>不画空白三光子主图</strong>，不宣称高速活体三光子功能成像或真实放电恢复。<br />
+          <strong>(g)</strong> 样本量 5 测试片 / 4 外片 / 4 室（<code>01.00</code> 与 <code>01.01</code> 同室先平均），不做显著性声明；结论严格限定为既往已查看的 Neurofinder S1、已知专家 ROI、回顾性删行与模拟低光条件。
+        </p>
+      </div>
+
+      <h4>8.6 R6 终版图集（6 张可点击全屏放大卡片，位于上方图集 <code>R6-01…R6-06</code>）</h4>
+      <div class="grid-2">
+        <div class="card">
+          <h5>4 张主图</h5>
+          <ul>
+            <li><a href="#r6-01">R6-01 · Fig. 1 问题与机制（等行预算栅格 / Q2 旧公式坍缩 / PG-DC 四模式权衡）</a></li>
+            <li><a href="#r6-02">R6-02 · Fig. 2 首要结果：25% 等扫描行预算三点分配</a></li>
+            <li><a href="#r6-03">R6-03 · Fig. 3 低光钙瞬态保真与 TYX 胞体完整性（A 真 <code>raw_roi0</code> 波形 / B <code>ky=4</code> 7 臂 / C 相邻胞体线剖面 / D TYX-S 四指标）</a></li>
+            <li><a href="#r6-04">R6-04 · Fig. 4 工作包络与诚实边界（含真 <code>raw_roi0</code> 90% 覆盖）</a></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h5>2 张补充图与原始入口</h5>
+          <ul>
+            <li><a href="#r6-05">R6-05 · Supp. Fig. 1 Q1/Q2 物理域与锚定诊断</a></li>
+            <li><a href="#r6-06">R6-06 · Supp. Fig. 2 M 拼接前融合、U 不确定性与计时</a></li>
+            <li><a href="../r6_20261228/summary.md">R6 主表 summary.md</a> ｜ <a href="../r6_20261228/commands.sh">commands.sh</a> ｜ <a href="../r6_20261228/review.md">review.md</a></li>
+            <li><a href="../r6_20261228/q1_audit.md">q1_audit.md</a> ｜ <a href="../r6_20261228/q2_anchor.md">q2_anchor.md</a> ｜ <a href="../r6_20261228/p_budget.md">p_budget.md</a> ｜ <a href="../r6_20261228/downstream_s_m_u.md">downstream_s_m_u.md</a> ｜ <a href="../r6_20261228/three_photon_readiness.md">three_photon_readiness.md</a> ｜ <a href="../r6_20261228/timing.json">timing.json</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 9: Conclusions & Next Steps -->
+    <section class="chapter" id="conclusions">
+      <div class="chapter-head">
+        <span class="chapter-idx">09</span>
         <h3>各阶段结论总账与下一步审阅建议</h3>
       </div>
 

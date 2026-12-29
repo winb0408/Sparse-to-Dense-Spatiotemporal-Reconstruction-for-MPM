@@ -21,7 +21,7 @@ python -m spur_mpm.v2.scripts.run_r6_three_photon_replay \
 参数契约：
 - `--validate-metadata <csv|json>`：逐列核对 32 字段（`n_expected_fields=32`），检查占位符 `待采集/NA/空`、数值字段可解析性、采集状态与备注中的示例标记，并输出 H1–H7 硬件核查逐项状态；只有 `采集状态` 非占位且全部必填字段已填时才判 `VALIDATED_3P`。
 - `--input <tif|npy>`：读取 `(T,H,W)` 录像；`--ky {2,4}`、`--pattern {psis,static}` 生成真实观测掩码与距离图；obs-only 鲁棒归一化（只用观测像素与边框）；冻结权重 CPU 推理（无微调、无梯度）。
-- `--checkpoint <pt>`：默认真实冻结 `r5_t0_corrected_ad_recon_pg_dc__s0/best.pt`（SHA256 `ef6a8bcf…5b3e`）。
+- `--checkpoint <pt>`：默认真实冻结 `r5_t0_corrected_ad_recon_pg_dc__s0/best.pt`（SHA256 `ef6a8bcf…7b3e`）。
 - `--data-provenance {PROXY_SMOKE,VALIDATED_3P}`：默认强制 `PROXY_SMOKE`；若未经 32 字段校验就显式传 `VALIDATED_3P`，CLI 直接拒绝执行。
 - `--out-dir <dir>`：输出 `pred_mu_adu.npy`、`pred_std_adu.npy`、`obs_mask.npy`、`replay_summary.json`；配合 `--validate-metadata` 另输出 `metadata_validation.json`。
 
@@ -35,13 +35,16 @@ python -m spur_mpm.v2.scripts.run_r6_three_photon_replay \
 | 替代来源 | `neurofinder.00.08` 的 `[0:32, 0:64, 0:64]` 2P 切片；切片 SHA256 `37f9aa8c…0f4c` |
 | 临时文件 | 写入 `TemporaryDirectory` 的 `proxy_2p_slice.npy`，退出上下文即清理（`proxy_temp_cleaned=true`） |
 | 元数据校验 | 32/32 列匹配，1 行示例记录被拒，`n_accepted_real_3p=0`，`verdict=NO_VALIDATED_3P` |
-| 掩码与回放 | `ky=4, pattern=psis`，`observed_fraction=0.2500`（32768 / 131072 像素·帧行） |
-| 冻结权重 | `best.pt` SHA256 `ef6a8bcf…5b3e`，`frozen_weights_only=true`，`device=cpu` |
-| 物理 ADU 输出 | `mu_adu_min=-14.2512`、`mu_adu_max=1059.6718`、`mu_adu_mean=14.9172`、`std_adu_mean=31.9395` |
+| 掩码与回放 | `ky=4, pattern=psis`，`observed_lines=512 / 2048 (25%)`，`observed_pixels=32768 / 131072` |
+| 预处理 | 观测像素拟合 `fit_movie_obs_norm(dark_b0_mode=border_p1_nonneg)`，`blind_obs` 估计噪声；归一化域 `n_clip` 后再 `interpolate_sparse` 生成 `i0` |
+| 冻结权重 | `best.pt` SHA256 `ef6a8bcf…7b3e`，`frozen_weights_only=true`，`device=cpu` |
+| 物理 ADU 输出 | `mu_adu_min=-14.2512`、`mu_adu_max=763.9755`、`mu_adu_mean=14.8046`、`std_adu_mean=32.6588` |
 | CPU 推理耗时 | `0.6727 s`（32×64×64，`window_d=32`, `tile_xy=64`） |
 | 产物 | `three_photon_smoke/{pred_mu_adu.npy,pred_std_adu.npy,obs_mask.npy,replay_summary.json,metadata_validation.json}` |
 
 **边界**：该烟雾测试仅证明接口端到端可执行，输出来自 2P 替代切片，**不构成任何三光子迁移性能证据**；未在真实三光子数据上校验零样本迁移的任何指标（全部「待采集」）。
+
+**R6 真实权重回归复测（CPU，同一 32×64×64 2P 替代切片）**：除冻结 `T0`（`mu_adu_max=763.98`）外，另用 R6 训练权重 `/ssd2/wjb/SPUR_MPM_v2_ssd2/r6_runs_20261228/r6_t1r_control__s0/best.pt` 经同一 `replay_frozen_checkpoint` 回放，实测 `observed_lines=512 / 2048 (25%)`、`observed_pixels=32768 / 131072`、`mu_adu_min=-18.71`、`mu_adu_max=492.81`（原始切片最大值 2274，物理量级正常、未爆炸），已纳入 `spur_mpm/v2/tests/test_r6_p_and_3p.py` 回归单测。
 
 ---
 

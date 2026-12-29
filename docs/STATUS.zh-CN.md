@@ -1,8 +1,8 @@
 # SPUR-MPM 项目进度与状态总览（中文）
 
-> **更新时间**：2026-12-28（**R5 神经元功能保真与预训练配对验证（2026-12-25 立项）全部完成，双独立终审必改项已回填**：Q0 16 项修复与回归、P0/P1/P2/M1/U1/S2/Timing、T0/T1/T2 训练与 11 份 eval（零 pending）、主表汇总与 5 张论文主图全部落盘；全量单测 **239 passed, 0 failed, 0 xfailed**、`run_phase0_check` 全绿；主终点统一冻结 `test_at_z3`（`n_ref=27,400`）；R4 及以下历史记录完整保留；**Wave 2 仍待复审批准**）  
+> **更新时间**：2026-12-29（**R6 物理域根治、稳健时间 LOO 锚定、25% 等扫描行预算与功能保真闭环全部完结**：Stage 1 Q1/Q2/P/A、Stage 2 T1R/T2R 配对重训与 **15/15 份 eval 零 pending** + `timing.json`、Stage 3 TYX-S/M/U、P 神经接入、主表（`metrics_per_movie.csv` 245 行、`sampling_pairs.csv` 40 行）与 **4 主图 + 2 补充图**全部落盘；终审 P0 整改已统一同窗 `[3,1597)` 同冻结目录 SHA 的 `tier4_dev_per_arm_per_snr` P 主对照与真 `raw_roi0` 重校准 U 覆盖；全量单测 **361 passed, 0 failed, 0 xfailed**、`run_phase0_check` **4/4 PASS**、`SHA256SUMS.txt` 90 项校验通过；R6 修补了 R5 的 `border_p1` 负暗底、`v1_r5` 退化锚定与 `T2_static` 中心帧泄露三项旧口径；R5/R4/Phase1-3 历史记录完整保留；**双独立盲审终签 PASS（Gemini 4 Neon XHigh + GPT 6.3 Astra XHigh，0 项 P0 阻断）**）
 > **当前活动分支**：`spur-mpm-v2`（旧版 v1 `PUR-MPM` 冻结在 `3d82545`，只读零改动隔离）  
-> **全景审阅入口**：[交互网页版审阅手册](../reports/v2/review_dossier/index.html) ｜ [GitHub 阅读版](../reports/v2/review_dossier/README.zh-CN.md) ｜ **R5 主表**：[summary.md](../reports/v2/r5_20261225/summary.md)
+> **全景审阅入口**：[交互网页版审阅手册](../reports/v2/review_dossier/index.html) ｜ [GitHub 阅读版](../reports/v2/review_dossier/README.zh-CN.md) ｜ **R6 主表**：[summary.md](../reports/v2/r6_20261228/summary.md) ｜ **R6 复现命令**：[commands.sh](../reports/v2/r6_20261228/commands.sh)
 
 ---
 
@@ -18,6 +18,7 @@
 | **v2 R4 可靠性整改与分层升级（R4-01…R4-07）** | **COMPLETE（2026-12-25 终审归档）** | 全部证据归档于 [`reports/v2/r4_20261223/`](../reports/v2/r4_20261223/)：最终归档报告 [r4_final_report.md](../reports/v2/r4_20261223/r4_final_report.md)（三面板主表 1 + 因果主表 2 + 计时表）、逐单位 CSV [r4_main_table1_per_unit.csv](../reports/v2/r4_20261223/r4_main_table1_per_unit.csv)、SHA-256 清单 [r4_final_manifest.json](../reports/v2/r4_20261223/r4_final_manifest.json)、跨光子专题 [r4_05_cross_photon.md](../reports/v2/r4_20261223/r4_05_cross_photon.md)、Gap 可行性 [DIADEM R4-06b](../reports/v2/r4_20261223/diadem_l1_axons_feasibility.md) / [DeepR-SXYZ R4-07](../reports/v2/r4_20261223/deepr_sxyz_feasibility.md)；4 张分层升级主图见 `reports/v2/r4_20261223/figures/`；审阅手册已增“R4 可靠性整改与分层升级专章” |
 | **v2 Phase 2 Wave 2（$k_y\in\{2,8\}$ + LOLO）** | **NOT STARTED（门控等待）** | R4 已收口 ROI 物理域校准口径、低光方差头 NLL 异常、等预算对比与 `03.00` 域偏移诊断；Wave 2 启动仍须复审批准 |
 | **v2 R5 神经元功能保真与预训练配对验证（2026-12-25）** | **COMPLETE（双独立终审必改项已回填）** | Q0 16 项修复与回归（239 passed, 0 failed, 0 xfailed）、P0 锁定 PSIS、T0/T1/T2 配对训练、6 条件主格 + P1/Legacy/全部 last 断点（11 份 eval 零 pending）、M1、U1、S2 1×/6×、P2、`timing.json`（10 项全完结）、主表汇总与 5 张论文主图；主终点统一冻结 `test_at_z3`（`n_ref=27,400`）；证据与复现命令见 [`reports/v2/r5_20261225/`](../reports/v2/r5_20261225/)、[summary.md](../reports/v2/r5_20261225/summary.md)、[commands.sh](../reports/v2/r5_20261225/commands.sh)、[figures/](../reports/v2/r5_20261225/figures/) |
+| **v2 R6 物理域修复、稳健锚定、等行预算与功能保真闭环（2026-12-28–30）** | **COMPLETE（双独立盲审终签 PASS，0 项 P0 阻断）** | Q1 `border_p1_nonneg` + 统一 `raw_roi0` 物理域、Q2 `v2_r6_temporal_loo` 双门控 93 项（90 PASS + 3 旧公式预期 FAIL）、Q3 `train.py` 峰对齐选优、P 25% 等扫描行预算三点分配（同窗 `[3,1597)` `tier4_dev_per_arm_per_snr` 主对照）与神经恢复臂、A 三光子回放 CLI（无实测数据）、T1R/T2R 配对重训 + 15 份统一 eval、TYX-S/M/U 下游表（真 `raw_roi0` 重校准 U）、`timing.json`（7 个基础臂 / 10 条计时记录；神经臂为 1× 实测，无 6× 单独计时）、主表（245 行 / 40 配对行）与 4 主图 + 2 补充图；全量单测 **361 passed, 0 failed, 0 xfailed**、`run_phase0_check` **4/4 PASS**；见 [`reports/v2/r6_20261228/`](../reports/v2/r6_20261228/)、[summary.md](../reports/v2/r6_20261228/summary.md)、[commands.sh](../reports/v2/r6_20261228/commands.sh)、[figures/](../reports/v2/r6_20261228/figures/) |
 
 ---
 
@@ -174,3 +175,76 @@
 7. **`S2` 冻结均值图检测器（[soma_detection_1x.md](../reports/v2/r5_20261225/soma_detection_1x.md)、[soma_detection_6x.md](../reports/v2/r5_20261225/soma_detection_6x.md)）**：6× 下 `T1 = 0.159` 接近稠密自比上限 `0.162`，而 `T2 = 0.021`、`I0_gauss_psis = 0.029` 严重退化；1× 全方法对象 F1 **`≤0.076`**（`I0_linear_psis 0.0756 > T0 0.0728`，Dense 参照 `0.162`）。`02.01 6× T2` 实测机理：`score P50=0.1563`、`>0.15` 占 `51.36%`、填洞 `93.34%`、最大连通域 `87.07%`、分水岭 800 区中 `704<16` 与 `12>500` 占 `95.50%` 面积、仅留 `84` 个碎点。S2 自动 ROI 事件使用每臂独立检测 + 贪心匹配（异于主表冻结 `test_at_z3` 协议）；检测器仅在 `00.08` 冻结，跨片域漂移明显；Suite2p 隔离安装经探测为 NO-GO（[suite2p_feasibility.md](../reports/v2/r5_20261225/suite2p_feasibility.md)）。**不宣称无人值守胞体恢复**。
 8. **结构证据隔离（[s1_structure_audit.md](../reports/v2/r5_20261225/s1_structure_audit.md)）**：MiniVess 5-fold 与 Dryad 3P 均为历史 **ZYX 结构模型**（25% 名义预算），R5 的 TYX 功能方法未在该任务上评测，严禁把 ZYX clDice/PSNR 标成 `T2` 结果或宣称三维神经突起保真。
 9. **论文科学主线与主张边界（[three_photon_protocol.md](../reports/v2/r5_20261225/three_photon_protocol.md)、[three_photon_fields.csv](../reports/v2/r5_20261225/three_photon_fields.csv)）**：严格限定在既往已查看的 **Neurofinder S1 5 片 4 室、已知专家 ROI、回顾性删行与模拟低光条件**下的工况分界与可信度审计：原生 1× 解析插值具强竞争力；低光 6× 下单倍率主格 `ky=4` 专用轻量 `T0` 领先、次要高覆盖格 `ky=2` 上 `T2` 领先。`T1/T2` 归因整套方法差异，**不支持**单独预训练增益、普适 PSIS 最优、无人值守胞体恢复、逐事件概率校准、真实动作电位恢复或实机三光子实时加速；`A1` 三光子字段与未来 Fig. 6 面板全部「待采集」。离线 `timing.json` 仅测 512 帧单倍率重建片段，神经模型 `2.67–5.54 fps` 未达 Neurofinder `6.75–8 Hz` 实时。
+
+---
+
+## 六、R6 (2026-12-28–29) 物理域根治、稳健时间 LOO 锚定与 25% 等扫描行预算闭环
+
+> 全部数值直接核对 [`reports/v2/r6_20261228/summary.md`](../reports/v2/r6_20261228/summary.md) 及其底层 `metrics_per_movie.csv`（245 行）、`sampling_pairs.csv`（40 行）、`manifest.json`（15/15 done, 0 pending）与各阶段报告；复现命令见 [`commands.sh`](../reports/v2/r6_20261228/commands.sh)，双独立审阅方案见 [`review.md`](../reports/v2/r6_20261228/review.md)。R6 统一协议：`--dark-b0-mode border_p1_nonneg --tile-xy 128 --overlap-xy 16 --noise-estimation blind_obs --eval-native-at-all-factors --matcher optimal`；统一物理域 `raw_roi0`（`F_pix = scale*mu + offset`，不减 `dark_b0`；ROI 无偏有符号均值后轨迹非负截断；逐 ROI `P20` 作 `F0`；冻结参考目录共享 `f0_floor = max(1e-4, 0.05*median_ROI(|F0_ref|))`）；主终点为冻结 raw-ADU 参考事件目录 `z=3` 等精度召回（1-to-1 optimal 匹配，±250 ms 容差），另列 4 外片、4 室等权、3 外室等权与最差片。**R6 修补了 R5 的 `border_p1` 负暗底、`v1_r5` 退化锚定与 `T2_static` 中心帧泄露三项旧口径，R5 及以下历史记录保持原样供追溯。**
+
+### 1. 实际完成状态（核对至 `summary.md` 生成时间 `2026-12-29T20:02:39+00:00`，代码 `67df7e8` + 终审 P0 整改工作树）
+
+| 阶段 | 状态 | 真实落盘产物 | 行数 / 条数 |
+| --- | --- | --- | ---: |
+| `Q1` 物理域 / dark_b0 / 冻结目录审计 | **done** | `domain_audit.csv`、`catalog_manifest.json`、`r5_to_r6_rescore.csv`、`q1_audit.md` | 792 / 360 |
+| `Q2` `v2_r6_temporal_loo` 双门控回归 | **done** | `anchor_regression.csv`、`anchor_regression_summary.json`、`q2_anchor.md`（93 项：90 PASS + 3 旧公式预期 FAIL） | 93 |
+| `P` 25% 等扫描行预算解析基线 | **done** | `budget_per_phase.csv`、`budget_paired.csv`、`budget_paired_diffs.csv`、`budget_froc.csv`、`budget_strata.csv`、`budget_meta.json`、`p_budget.md`（同窗 `[3,1597)` `tier4_dev_per_arm_per_snr` 主对照） | 570 / 290 / 4130 / 2470 / 580 |
+| `A` 三光子应用接口 | **done** | `three_photon_readiness.md`、`three_photon_smoke/`（`PROXY_2P_SMOKE_NOT_3P_DATA`，无实测 3P；`NO_VALIDATED_3P`） | CLI 1 套 |
+| `T1R/T2R` 配对重训 | **done** | `runs_v2/r6_20261228/r6_{t1r_control,t2r_full}__s0/`（各 4000 upd；`best@1200` / `best@1600`） | 2 臂 |
+| 15 份统一评估 + `timing.json` | **done** | `eval_r6_{analytic_ky2,analytic_ky8,t0_analytic_ky4,t0_bridge_p1_6x_ky4,t0_ky2,t0_ky8,t1r_ky2,t1r_ky4,t1r_ky8,t1r_last_ky4,t2r_ky2,t2r_ky4,t2r_ky8,t2r_last_ky4,t2r_static_ky4}.json`（15/15 零 pending）、`timing.json`（7 个基础臂 / 10 条计时记录；神经臂为 1× 实测，无 6× 单独计时） | 15 / 8 |
+| `TYX-S / M / U` 下游表 | **done** | `structure.csv`、`fusion.csv`、`uncertainty.csv`、`downstream_s_m_u.md`（U 为真 `raw_roi0` 重校准） | 80 / 80 / 748 |
+| `P` 神经恢复臂接入 | **done** | `p_budget.md` 神经表（40 条同窗 `[3,1597)` 独立评分记录；与全窗 1600 帧 eval JSON 交叉对照 `max\|ΔF1\| = 0.0077`） | 40 |
+| 主表汇总 | **done** | `metrics_per_movie.csv`、`event_counts.csv`、`froc.csv`、`sampling_pairs.csv`、`matched_operating_points.csv`、`manifest.json`、`summary.md` | 245 / 245 / 4655 / 40 / 33 |
+| 终版图与源数据 | **done** | 4 主图 `fig1_problem_and_mechanism`、`fig2_equal_line_budget`、`fig3_calcium_fidelity_and_soma`、`fig4_operating_envelope_and_bounds` + 2 补充图 `supp_fig1_q1_q2_diagnostics`、`supp_fig2_fusion_uncertainty_timing`（PNG+PDF）；`source_data/*.csv` | 6 图 |
+| 质量门与归档核验 | **done** | 全仓 `pytest spur_mpm/v2/tests` **361 passed, 0 failed, 0 xfailed**；`run_phase0_check` **4/4 PASS**；`sha256sum -c SHA256SUMS.txt` 90 项通过 | 361 / 4 |
+
+> `manifest.json` 记录 `n_pending_stages=0`、`n_done_stages=20`、`eval_readiness = 15 done / 0 pending`。15 份 eval JSON 原始大文件归档于 `/ssd2/wjb/SPUR_MPM_v2_ssd2/r6_eval_jsons_20261228/` 并在 `reports/v2/r6_20261228/` 下以符号链接接入；`eval_jsons_ssd2` 为归档目录软链。
+
+### 2. Q1 / Q2 / Q3 三大底层修复铁证
+
+- **Q1 物理域根治（[q1_audit.md](../reports/v2/r6_20261228/q1_audit.md)）**：旧 `fit_movie_obs_norm` 取观测边框 P1 作 `dark_b0`，`03.00 6×`（读出 SD ~3695 ADU）估出 **`-8098.03 ADU`**，旧变换 `max(scale*mu + offset - dark_b0, 0)` 等效给全片每像素硬加 `+8098 ADU`，并令 `dark_offset_norm` 失真、盲估 `read_var` 塌缩为 `0`。R6 锁定 `dark_b0_mode='border_p1_nonneg'`（`max(0, P1)`）后 **`03.00 6×` `dark_b0` 由 `-8098.03 → 0.0`**，暗/干净边框保持精确 `0.0`；`border_median_nonneg` 仅保留为诊断对照（亮组织边框过度扣除）。统一主物理域改为 **`raw_roi0`**（不减 `dark_b0`，先 ROI 无偏有符号均值再轨迹非负截断，`signed` / `raw_pix0` 仅作敏感性）；单一事件表驱动全部事件指标，输出 19 点固定 `z` 网格 FROC、31 移位错时负对照、冻结 raw-ADU 参考目录（5 测试片 + `00.08` 开发片，`catalog_manifest.json`）。
+- **Q2 稳健时间 LOO 锚定（[q2_anchor.md](../reports/v2/r6_20261228/q2_anchor.md)）**：`MaskNormalizedBaselineAnchor(anchor_version='v2_r6_temporal_loo')` 引入噪声尺度 `sigma_t` 与单光子步长 `1.1*alpha` 自适应死区、`torch.no_grad()` 偏移累加；`static` 未观测行改为对**已排除中心帧 `t`** 的观测行 `B(t)` 沿 Y 做 1D 线性插值，彻底移除 `i0_fallback` 中心帧泄露路径。回归实测 **93 项：90 PASS + 3 旧公式预期 FAIL**（硬门控 **71/71 PASS** + 额外稳健性 **19/19 PASS** + 3 行 `G1_constant_lowlight_diagnostic` 旧公式诊断预期失败 `-90.13% / -45.69% / -31.47%` vs `v2_r6 <1%`）并如实保留；恒定 6× 低光零偏置门控实测 `0.371%–1.203%`（阈值 5%），`max|ΔB(t)| == 0.0`。
+- **Q3 `train.py` 峰时刻对齐选优（[review.md](../reports/v2/r6_20261228/review.md)）**：修复 `val_joint_func_score` 用 64 帧未对齐任意最大值读峰幅的倒挂 bug，改为真值峰时刻对齐 `p_amp = pt[t_gt] - p20(pt)`（`t_gt = argmax(gt)`）、修复验证首 batch `bi=0` 漏计、`update < 800` 禁刷 `best.pt` 并同时留存 `best/last`。实测扭转 **T2R `best@1600`（6× `ky=4` Event F1 `0.3635`）> `last@4000` `0.3447`（`+0.0188`，5/5 片）**；T1R `best@1200` 6× `0.3340` > `last@4000` `0.3275`（`+0.0065`，3/5 片）。
+
+### 3. 首要结果 P：25% 等扫描行预算三层增益分解（[p_budget.md](../reports/v2/r6_20261228/p_budget.md)）
+
+- **物理前提**：同 6× 噪声下等扫描行数对应「定像素驻留时间 + 多平面分时扫描（如 4 层 Z 栈轮扫）或 25% 占空比消隐」，**不是** 4× 连续积分曝光（后者每帧积分 4× 光子，单帧 SNR 提高 2×）；`P-C (ky4,kt1)` 承担 **4× 帧切换 / Y 回扫开销**；本实验是同一原生帧网格上的行预算回放，**不宣称实机加速**。每部录像每光子档先用 `seed=20261209` 生成同一份退化录像，三掩码只改观测位置；干净原片仅用于构建冻结参考目录与专家 ROI，无 `native_scale` 泄露。三种分配在全窗/有效窗扫描行数精确相等（`H=512` 全窗 204,800 / 有效窗 204,032 或 204,288；`H=498` 全窗 199,200 / 有效窗 198,453）。`P-B` 按已采帧 `j%2` 轮换奇偶行；`P-C-static` 为固定首行相位敏感性对照；`P-A` 4 起点 / `P-B` 2 起点 / `P-C` 1 起点各自独立插值与评分，仅对指标取等权均值，严禁先平均波形。
+- **主对照（同窗 `[3,1597)`、同冻结目录 SHA256、`tier4_dev_per_arm_per_snr` linear，Event F1 5 测试片等权）**：解析 1× `P-A 0.4776 / P-B 0.4878 / P-C 0.5281`、6× `P-A 0.3106 / P-B 0.3341 / P-C 0.3316`；神经同窗 1× `T0 0.5176 / T1R 0.4695 / T2R 0.5216 / UNet3D 0.4777`、6× `T0 0.3686 / T1R 0.3331 / T2R 0.3630 / UNet3D 0.2672`（与全窗 1600 帧 `eval_r6_*.json` 交叉对照 `max|ΔF1| = 0.0077`，源于 6 帧边界窗差 + float16 mu 缓存精度，如实保留非零差）。开发集 `00.08` 选参严格隔离，5 测试片不参与选参；帧切换 `399 / 799 / 1599`，`UNet3D 6×` FROC 锚点为 `NA (3/5 reached)`。
+- **三层配对差（vs `tier4`，5 片均值 / 逐片胜负比，1× / 6×）**：采样 `P-B−P-A +0.0102 (3/5) / +0.0234 (5/5)`、`P-C−P-A +0.0504 (4/5) / +0.0209 (4/5)`；同输入神经 `T2R−T1R +0.0521 (5/5) / +0.0299 (5/5)`、`T2R−P-C −0.0065 (1/5) / +0.0314 (4/5)`、`T0−P-C −0.0105 (1/5) / +0.0370 (5/5)`；系统 `T2R−P-A +0.0439 (5/5) / +0.0524 (5/5)`、`T2R−P-B +0.0338 (4/5) / +0.0289 (4/5)`。并列披露 `tier3_dev_joint_pooled (0.8, 0.15)` 敏感性：`1× T2R−P-C` 翻转为 `+0.0673`、`1× T2R−P-B` 保持 `+0.0370`；系统对比符号随解析对照档定义而变，不预设符号。
+
+> **诚实边界**：同窗主对照下 `1× T2R−P-C = −0.0065`（1/5 胜）与 `T0−P-C = −0.0105`（1/5 胜）均为负，解析 `P-C 0.5281` 仍高于 `T2R 0.5216`；6× 系统增益全面翻正（`T2R−P-C +0.0314`、`T2R−P-B +0.0289`、`T2R−P-A +0.0524`）。**`P-A` / `P-B` 无对应神经重训模型**，不可外推为同预算神经公平比较；`P-C` 的 4× 帧切换/Y 回扫成本未折算为吞吐量，P 为行预算回放而非实机加速。Stage 2 神经缓存接入 40 条同窗测试臂记录，严格同目录 SHA256 / `n_ref` / `f0_floor` 独立评分，绝不以全窗 eval JSON 覆盖。
+
+### 4. 六工况主表（`ky ∈ {2,4,8} × {1×,6×}`，5 测试片 / 4 室等权均值 Event F1，`psis` + `border_p1_nonneg`）
+
+| 条件 | `I0_psis_st` | `I0_gauss_psis` | `r5_t0_corrected`（T0） | `r6_t1r_control`（T1R） | `r6_t2r_full`（T2R） | `T2R − T1R` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ky=2 · 1×` | 0.6585 | **0.6606** | 0.6174 | 0.6224 | 0.6512 | **+0.0288**（5/5） |
+| `ky=2 · 6×` | 0.3885 | 0.3916 | 0.4006 | 0.3847 | **0.4251** | **+0.0404**（5/5） |
+| `ky=4 · 1×` | **0.5367** | 0.5089 | 0.5179 | 0.4709 | 0.5223 | **+0.0514**（5/5） |
+| `ky=4 · 6×` | 0.3309 | 0.3402 | **0.3691** | 0.3340 | 0.3635 | **+0.0295**（5/5） |
+| `ky=8 · 1×` | **0.4595** | 0.3819 | 0.4173 | 0.3822 | 0.4064 | **+0.0242**（3/5） |
+| `ky=8 · 6×` | 0.2824 | 0.2609 | **0.2911** | 0.2801 | 0.2874 | **+0.0073**（4/5） |
+
+- **`T2R − T1R` 在 6/6 全工况为正**（逐片胜负 5/5、5/5、5/5、5/5、3/5、4/5），同源配对预训练增益方向在 R6 修复后保持一致。
+- **`ky=2 · 6×` 下 `T2R 0.4251` 为全场第一**（超 `T0 0.4006`、最佳解析 `I0_gauss_psis 0.3916`、`T1R 0.3847`；误报 `2.343/min/cell` 低于解析 `I0_gauss_psis 4.185` / `I0_psis_st 4.449`）。
+- **`ky=4 · 6×` 下 `T0 0.3691 ≈ T2R 0.3635`，且均胜 PSIS 解析最优 `0.3402`（含 Static 解析时为 `I0_gauss_static 0.3441`）**；T2R `best@1600`（0.3635）显著高于 `last@4000`（0.3447，`+0.0188`，5/5 片）。
+- **`ky=8 · 6×` 下 `T0 0.2911 ≈ T2R 0.2874`**，两者误报 `2.185 / 2.376` 较解析 `I0_psis_st 7.308` / `I0_linear_psis 12.158` 降低 **3–5×**。
+- **`ky=4 · 1×` 下解析 `I0_psis_st 0.5367` 仍最高**；`ky=8 · 1×` 下 `I0_psis_st 0.4595 > T0 0.4173 > T2R 0.4064`。R6 不再宣称神经网络在 1× 已知专家 ROI 下全面领先解析插值。
+
+### 5. TYX-S / M / U 与计时（[downstream_s_m_u.md](../reports/v2/r6_20261228/downstream_s_m_u.md)、[timing.json](../reports/v2/r6_20261228/timing.json)）
+
+- **TYX-S 胞体结构保真**（5 测试片 6× 均值，专家 ROI 掩码投影指标，非自动分割）：`T2R` 全面优于 `T0`——胞体均值投影对比保留 **`0.9922` vs `0.7281`**、活动投影保留 **`0.6818` vs `0.4971`**、边界 Sobel 梯度保留 **`0.4132` vs `0.3239`**、单向近邻串扰漏率 **`0.1196` vs `0.1393`**。
+- **M 拼接前 4 路融合**（同一预测单次前向，`none / hard / fixed / soft`）：6× 下 `soft PG-DC` 相对 `hard` 压低误报 **56–59%**（`T0 5.475 → 2.231`、`T2R 5.507 → 2.397 /min/cell`）且同时提高 F1（`T0 0.3615 → 0.3690`、`T2R 0.3494 → 0.3635`）；`soft` 与默认存储 `mu` 完全一致（max diff 0.0），pre-stitch 消除跨模式拼接顺序误差（max|soft − stored_mu| = 0.0）；残余 tile 边界梯度比在 6× soft 上为 T2R 1.47–2.17（均值 1.805），T0 1.33–4.23（均值 2.349；02.01=4.231 vs clean_ref 1.142）。定位为单次前向融合诊断，非独立重训因果对照。
+- **U 不确定性（真 `raw_roi0` 重校准，`00.08 calib [1700,3336)` 重拟合 `q90`，5 片均值 1× / 6×）**：`T0` **`0.8963 / 0.8707`**（1× 最贴名义 90%）、`T1R` **`0.8640 / 0.8163`**、`T2R` **`0.9159 / 0.8839`**（6× 最贴名义 90%）、`UNet3D` **`0.8273 / 0.6519`**（6× 较旧域 `legacy 0.8249` 骤降 `-0.1730`，彻底暴露低覆盖；旧域 `roi_picp90` 仅作敏感性，绝不与主表混用）。**诚实保留事件级负结果**：`T2R` 对 FP 的风险排序 AUROC 仅 `0.459–0.588`（`sigma_dff / rel_unc / calibrated_fp / calibrated_amp`，接近随机 0.5；`peak_height` 基线亦仅 `0.556–0.611`），事件级风险排序为弱结果，未做任何软化。
+- **A 三光子接口（仍限定 `NO_VALIDATED_3P` 接口烟测）**：`observed_lines = 512 / 2048 (25%)`、`observed_pixels = 32,768 / 131,072`，归一化后 `i0` + `blind_obs` 预处理；冻结 `T0 mu_adu_max = 763.98` / R6 `T1R mu_adu_max = 492.81` 正常量级烟测通过（`PROXY_2P_SMOKE_NOT_3P_DATA`），无实测 3P 数据。
+- **`timing.json`**（512 帧 × 512²，`repeats=5`，`tile_xy=128`，`border_p1_nonneg`）：CPU 解析 `I0_linear 93.5–102.2 fps`、`I0_psis_st 63.8–66.9 fps`、`I0_gauss 61.4–65.9 fps`（零显存）；GPU 神经臂 **`T0 3.21 fps`、`T1R 3.06 fps`、`T2R 2.60 fps`**（`UNet3D 6.78 fps`；peak reserved `T0 4668 MB`、`T1R 1168 MB`、`T2R 4188 MB`）。**神经臂 `2.60–3.21 fps` 未达 Neurofinder `6.75–8 Hz` 实时**，不构成实机在线加速证据。
+
+### 6. 诚实边界与负结果汇总（必须与正结果并列）
+
+1. **1× 已知专家 ROI 下解析插值仍强**：`ky=2 1×` 最高 `I0_gauss_psis 0.6606`；`ky=4 1×` `I0_psis_st 0.5367 > T2R 0.5223`；`ky=8 1×` `I0_psis_st 0.4595 > T0 0.4173 > T2R 0.4064`。同窗 `[3,1597)` `tier4` 主对照下 P 回放 1× `T2R−P-C = −0.0065`（1/5 胜）、`T2R−P-B = +0.0338`（4/5）、`T0−P-C = −0.0105`（1/5 胜），6× 系统增益全面翻正；`tier3_dev_joint_pooled (0.8, 0.15)` 敏感性下 `1× T2R−P-C` 翻转为 `+0.0673`。
+2. **6× 全参考 ADU 峰幅收缩未消除**：5 片均值全参考峰高相对偏差 `T0 -70.8%`、`T2R -74.6%`（`ky=4 6×`），模型仍系统低估原始 ADU 峰幅，仅 ΔF/F 事件指标与波形保真改善。
+3. **`static` 中心帧泄露修补后 `T2R PSIS vs Static` 几乎打平**：`ky=4` Event F1 差 `PSIS−Static = -0.0027 (1×) / -0.0036 (6×)`（逐片 1/5、2/5 胜）；R6 锚定与 `static` 插值已彻底排除中心帧泄露路径，但 6× 下 `static` 不再劣于 `PSIS`，不宣称 `PSIS` 普遍最优。
+4. **`03.00` 最难外室仍退化**：`T2R` `ky=4 6×` 在 `neurofinder.03.00` 仅 **`0.2253`**（`T0 0.2502`），跨实验室域偏移仍是主要瓶颈。
+5. **`T3` 按预注册门控维持 0 次不加训**：`T1R/T2R` 完成后未凭主观追加第三臂，未在测试集挑臂。
+6. **无实测三光子数据**：A 栏仅交付元数据校验 + TIFF/NPY 读取 + 行预算掩码回放 + 冻结权重 CPU 推理 CLI，以 `PROXY_2P_SMOKE_NOT_3P_DATA` 2P 替代切片跑通端到端烟雾（`NO_VALIDATED_3P`：`observed_lines = 512 / 2048 (25%)`、`observed_pixels = 32,768 / 131,072`，归一化后 `i0` + `blind_obs`，`T0 mu_adu_max = 763.98` / `T1R mu_adu_max = 492.81`）；全部三光子实测字段「待采集」，**不画空白 Fig. 5/6 三光子主图**，不宣称高速活体三光子功能成像或真实放电恢复。
+7. **其他既有边界**：5 部测试片 / 4 外片 / 4 室（`01.00` 与 `01.01` 同室先平均），样本量有限，不做显著性声明；`P` 为同帧网格行预算回放、不折算 `P-C` 4× 帧切换/Y 回扫开销、不宣称实机加速；`P-A/P-B` 无神经重训模型；`M` 为同预测单次前向融合诊断；`U` 事件级 FP AUROC 接近随机、`UNet3D 6×` 真 `raw_roi0` 覆盖仅 `0.6519`；Q2 仅 3 行旧公式诊断预期失败照旧保留；`static` 与 `psis` 配对差为描述性观察。

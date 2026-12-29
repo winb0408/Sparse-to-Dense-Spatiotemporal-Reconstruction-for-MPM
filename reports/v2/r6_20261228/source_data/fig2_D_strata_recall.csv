@@ -1,0 +1,17 @@
+arm,source_arm,stratum,mean_recall,n_movies
+P-A,P-A_analytic,duration_short,0.17698274628160476,5
+P-A,P-A_analytic,duration_long,0.26689217369111345,5
+P-A,P-A_analytic,obs_no_observed_frame,0.19248619504901449,5
+P-A,P-A_analytic,obs_same_frame,0.37781940119310203,5
+P-B,P-B_analytic,duration_short,0.21933260941905108,5
+P-B,P-B_analytic,duration_long,0.3047610068666503,5
+P-B,P-B_analytic,obs_no_observed_frame,0.20097689834522195,5
+P-B,P-B_analytic,obs_same_frame,0.35526442807052466,5
+P-C,P-C_analytic,duration_short,0.201196933219346,5
+P-C,P-C_analytic,duration_long,0.2959361780416404,5
+P-C,P-C_analytic,obs_no_observed_frame,,0
+P-C,P-C_analytic,obs_same_frame,0.26639726306531614,5
+T2R,r6_t2r_full,duration_short,0.29684168007641765,5
+T2R,r6_t2r_full,duration_long,0.3652495252536004,5
+T2R,r6_t2r_full,obs_no_observed_frame,,0
+T2R,r6_t2r_full,obs_same_frame,0.3439828323905067,5

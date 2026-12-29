@@ -1,10 +1,10 @@
 # R6 Q2 稳健时间留一基线 `v2_r6_temporal_loo` 双门控回归报告
 
-- 生成时间: 2026-12-28 14:32:58 | 耗时: 10.1s | CPU-only (`CUDA_VISIBLE_DEVICES=""`)
+- 生成时间: 2026-12-30 00:17:20 | 耗时: 11.6s | CPU-only (`CUDA_VISIBLE_DEVICES=""`)
 
-- 文件: `anchor_regression.csv` (92 行)
+- 文件: `anchor_regression.csv` (93 行)
 
-- 硬门控结果: **71/71 PASS**; 额外稳健性检查: **19/19 PASS**
+- 硬门控结果: **71/71 PASS**; 额外稳健性检查: **19/19 PASS**; 旧公式诊断 `G1_constant_lowlight_diagnostic`: **3 行**（预期 FAIL，不计入硬门控）
 
 - 实现: `spur_mpm/v2/models/blocks.py::MaskNormalizedBaselineAnchor(anchor_version='v2_r6_temporal_loo')` 复用为 `spur_mpm/v2/models/r5_func_pretrained.py::StrictLOOAnchor`；`R6PretrainedControlNet` / `R6PretrainedFullNet` 自动绑定该版本。
 
@@ -22,8 +22,27 @@
 | G1_constant_lowlight | gauss_0.40_truth0.30_pass1 | mean_bias_pct | -0.916 | 5.000 | **PASS** | B=0.2973 B0=0.2995 truth=0.30 passes=1 (64x128x128, t16..48 mean) |
 | G1_constant_lowlight | gauss_0.40_truth0.30_pass2 | mean_bias_pct | -1.058 | 5.000 | **PASS** | B=0.2968 B0=0.2995 truth=0.30 passes=2 (64x128x128, t16..48 mean) |
 
-说明: 上一版 R6 草案固定单侧 τ=0.25 在同样 3 个恒定信号上实测偏差 -90% / -36% / -45%；本版通过噪声尺度 `sigma_t` 与单光子步长 `1.1*alpha` 死区根治。诊断行 `OLD_draft_no_deadzone_*` 仅在 CSV 记录。
+说明: 上一版 R6 草案固定单侧 `tau=0.25`、无死区公式 `w_ts = K_dt M_s / (1 + [max(Y_s - B0(t), 0)/tau]^2)` 在同样 3 个恒定信号输入上实测偏差见下表；本版通过噪声尺度 `sigma_t` 与单光子步长 `1.1*alpha` 死区根治。
 
+
+### Gate 1 诊断 — 旧公式 `OLD_draft_no_deadzone_*`（同输入、预期 FAIL）
+
+| diagnostic case | old draft bias | v2_r6 same-condition bias | diagnostic result |
+|---|---|---|---|
+| OLD_draft_no_deadzone_02.01_80ADU_pass1 | -90.13% | +0.48% | expected FAIL (old formula) |
+| OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1 | -45.69% | -0.92% | expected FAIL (old formula) |
+| OLD_draft_no_deadzone_03.00_2000ADU_pass1 | -31.47% | -0.93% | expected FAIL (old formula) |
+
+旧公式行已写入 `anchor_regression.csv` 的 `G1_constant_lowlight_diagnostic` 组（`passed=False`，仅作对照，不参与硬门控判定）。
+
+
+### Gate 1 诊断行明细
+
+| gate | case | stat | value | threshold | result | detail |
+|---|---|---|---|---|---|---|
+| G1_constant_lowlight_diagnostic | OLD_draft_no_deadzone_02.01_80ADU_pass1 | mean_bias_pct | -90.133 |  | **FAIL** | diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, same 02.01 6x sparse-Poisson input (seed=12345) B=7.89ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 (64x128x128, t16..48 mean) |
+| G1_constant_lowlight_diagnostic | OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1 | mean_bias_pct | -45.691 |  | **FAIL** | diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=0.30 sigma=0.40 alpha=0 rv=0.16 (seed=12345) B=0.1629 B0=0.2995 |
+| G1_constant_lowlight_diagnostic | OLD_draft_no_deadzone_03.00_2000ADU_pass1 | mean_bias_pct | -31.468 |  | **FAIL** | diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=2000ADU (seed=12345) B=1370.6ADU B0=2008.5ADU |
 
 ## Gate 2 — 严格留一不变性 (中心帧 +10.0 → max|ΔB(t)| == 0.0)
 
@@ -124,7 +143,7 @@
 | G4_extra | never_observed_pixel_spatial_interp | finite_flag | 0.000 | 0.000 | **PASS** | rows 0..3 (never observed across t) spatially interpolated from supported rows; finite=True |
 | G4_extra | StrictLOOAnchor_v2_matches_generic_v2 | max_abs_delta_parity | 0.000 | 0.000 | **PASS** | StrictLOOAnchor(anchor_version='v2_r6_temporal_loo') delegates bit-for-bit |
 | G4_extra | nonfinite_unobserved_inputs_sanitized | finite_output_flag | 0.000 | 0.000 | **PASS** | unobserved NaN/Inf sanitized by mask multiplication |
-| G4_extra | cpu_speed_64x128x128 | median_ms | 237.244 |  | **PASS** | v1=108.6ms v2_p1=237.2ms v2_p2=315.6ms (CPU, OMP=8, 64x128x128, 3 repeats mean) |
+| G4_extra | cpu_speed_64x128x128 | median_ms | 311.733 |  | **PASS** | v1=166.4ms v2_p1=311.7ms v2_p2=469.5ms (CPU, OMP=8, 64x128x128, 3 repeats mean) |
 | G4_extra | T1R_forward_backward_grads | grad_finite_flag | 0.000 | 0.000 | **PASS** | grad_finite=True dino_no_grad=True anchor_no_grad=True baseline_requires_grad=False anchor_keys=True trainable_params=1816755 |
 | G4_extra | T2R_forward_backward_grads | grad_finite_flag | 0.000 | 0.000 | **PASS** | grad_finite=True dino_no_grad=True anchor_no_grad=True baseline_requires_grad=False anchor_keys=True trainable_params=1817701 |
 | G4_extra | T1R_T2R_param_budget | rel_param_diff_pct | 0.052 | 5.000 | **PASS** | T1R=1816755 T2R=1817701 (+0.05%) |

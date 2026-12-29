@@ -1,0 +1,94 @@
+gate,case,ky,pattern,stat,value,threshold,passed,detail
+G1_constant_lowlight,02.01_6x_80ADU_sparse_poisson_pass1,4,psis,mean_bias_pct,0.47994615067612045,5.0,True,"B=80.38ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 passes=1 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,02.01_6x_80ADU_sparse_poisson_pass2,4,psis,mean_bias_pct,0.37132628356106423,5.0,True,"B=80.30ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 passes=2 (64x128x128, t16..48 mean)"
+G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_02.01_80ADU_pass1,4,psis,mean_bias_pct,-90.13293566323001,,False,"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, same 02.01 6x sparse-Poisson input (seed=12345) B=7.89ADU B0=80.83ADU truth=80ADU alpha=1.0262 rv=0 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,03.00_6x_2000ADU_readnoise_pass1,4,psis,mean_bias_pct,-0.9272990849043709,5.0,True,"B=1981.5ADU B0=2008.5ADU truth=2000ADU alpha_n=0.1973 rv_n=0.00913 doff=-0.2091 passes=1 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,03.00_6x_2000ADU_readnoise_pass2,4,psis,mean_bias_pct,-1.2030917431329726,5.0,True,"B=1975.9ADU B0=2008.5ADU truth=2000ADU alpha_n=0.1973 rv_n=0.00913 doff=-0.2091 passes=2 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,gauss_0.40_truth0.30_pass1,4,psis,mean_bias_pct,-0.9164373079935673,5.0,True,"B=0.2973 B0=0.2995 truth=0.30 passes=1 (64x128x128, t16..48 mean)"
+G1_constant_lowlight,gauss_0.40_truth0.30_pass2,4,psis,mean_bias_pct,-1.057908932367957,5.0,True,"B=0.2968 B0=0.2995 truth=0.30 passes=2 (64x128x128, t16..48 mean)"
+G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_gauss_0.40_truth0.30_pass1,4,psis,mean_bias_pct,-45.69116830825806,,False,"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=0.30 sigma=0.40 alpha=0 rv=0.16 (seed=12345) B=0.1629 B0=0.2995"
+G1_constant_lowlight_diagnostic,OLD_draft_no_deadzone_03.00_2000ADU_pass1,4,psis,mean_bias_pct,-31.46759036675903,,False,"diagnostic only: old draft fixed single-sided tau=0.25, no dead zone, truth=2000ADU (seed=12345) B=1370.6ADU B0=2008.5ADU"
+G2_strict_loo,ky2_psis_t0,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_psis_t5,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_psis_t32,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_psis_t63,2,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_static_t0,2,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_static_t5,2,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_static_t32,2,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky2_static_t63,2,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_psis_t0,4,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_psis_t5,4,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_psis_t32,4,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_psis_t63,4,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_static_t0,4,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_static_t5,4,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_static_t32,4,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky4_static_t63,4,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_psis_t0,8,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_psis_t5,8,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_psis_t32,8,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_psis_t63,8,psis,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_static_t0,8,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_static_t5,8,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_static_t32,8,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,ky8_static_t63,8,static,max_abs_delta_B,0.0,0.0,True,"center frame +10.0 -> max|dB(t)| over all (y,x) (obs + fallback rows)"
+G2_strict_loo,static_partial_center_t32_all_rows,4,static,max_abs_delta_B_obs_rows,0.0,0.0,True,interp_rows_max_dB=0.0e+00 all_rows_max_dB=0.0e+00
+G2_strict_loo,static_partial_center_t32_interp_rows,4,static,max_abs_delta_B_interp_rows,0.0,0.0,True,static spatially-interpolated rows unaffected by center frame +10.0
+G2_strict_loo,static_i0_fallback_ignored,4,static,max_abs_delta_B_i0_1e6_vs_-1e6,0.0,0.0,True,i0_fallback contains the centre frame; v2_r6_temporal_loo must never read it
+G3_peak_suppression,spike_ky2_psis,2,psis,residual_peak_retained_dy,1.5,1.0,True,B(32) rise=0.0000 (B0 rise=0.0000); at next target t=34: B0 rise=0.1479 B rise=0.0004 suppress=99.7% w_ratio(t=32)=1.000
+G3_peak_suppression,spike_ky2_psis_later_frame,2,psis,B_absorption_suppressed_frac,0.9973920574996326,0.9,True,B0 leakage into next observed frame t=34: 0.1479->0.0004
+G3_peak_suppression,sync9_ky2_psis,2,psis,B_absorption_suppressed_frac,0.9579435225540178,0.5,True,B0 rise=0.3804 B rise=0.0160; w_ratio=0.630 vs w_normal=1.000
+G3_peak_suppression,sync9_ky2_psis_w_spike_lt_normal,2,psis,w_ratio_transient,0.6296486854553223,1.0,True,w_spike=0.6296 vs w_normal=1.0000
+G3_peak_suppression,sync9_ky2_psis_dy,2,psis,residual_peak_dy,0.9840006828308105,0.5,True,center residual M*(Y-B) at t=32
+G3_peak_suppression,slow_gcamp_ky2_psis,2,psis,B_absorption_suppressed_frac,0.21325418373254323,0.1,True,B0 rise=0.6930 B rise=0.5452 at t=32 (decay tau=16 frames)
+G3_peak_suppression,slow_gcamp_ky2_psis_dy,2,psis,residual_peak_dy,0.16332805156707764,0.0,True,M*(Y-B) at observed center t=32
+G3_peak_suppression,spike_ky2_static,2,static,residual_peak_retained_dy,1.5,1.0,True,B(32) rise=0.0000 (B0 rise=0.0000); at next target t=34: B0 rise=0.0708 B rise=0.0001 suppress=99.8% w_ratio(t=32)=1.000
+G3_peak_suppression,spike_ky2_static_later_frame,2,static,B_absorption_suppressed_frac,0.9983194939334931,0.9,True,B0 leakage into next observed frame t=34: 0.0708->0.0001
+G3_peak_suppression,sync9_ky2_static,2,static,B_absorption_suppressed_frac,0.96125832408994,0.5,True,B0 rise=0.3699 B rise=0.0143; w_ratio=0.639 vs w_normal=1.000
+G3_peak_suppression,sync9_ky2_static_w_spike_lt_normal,2,static,w_ratio_transient,0.639293909072876,1.0,True,w_spike=0.6393 vs w_normal=1.0000
+G3_peak_suppression,slow_gcamp_ky2_static,2,static,B_absorption_suppressed_frac,0.20010572040618557,0.1,True,B0 rise=0.6829 B rise=0.5462 at t=32 (decay tau=16 frames)
+G3_peak_suppression,slow_gcamp_ky2_static_dy,2,static,residual_peak_dy,0.16232717037200928,0.0,True,M*(Y-B) at observed center t=32
+G3_peak_suppression,spike_ky4_psis,4,psis,residual_peak_retained_dy,1.5,1.0,True,B(32) rise=0.0000 (B0 rise=0.0000); at next target t=36: B0 rise=0.3093 B rise=0.0018 suppress=99.4% w_ratio(t=32)=1.000
+G3_peak_suppression,spike_ky4_psis_later_frame,4,psis,B_absorption_suppressed_frac,0.9940621720583186,0.9,True,B0 leakage into next observed frame t=36: 0.3093->0.0018
+G3_peak_suppression,sync9_ky4_psis,4,psis,B_absorption_suppressed_frac,0.9457606351745327,0.5,True,B0 rise=0.4124 B rise=0.0224; w_ratio=0.601 vs w_normal=1.000
+G3_peak_suppression,sync9_ky4_psis_w_spike_lt_normal,4,psis,w_ratio_transient,0.6010151505470276,1.0,True,w_spike=0.6010 vs w_normal=1.0000
+G3_peak_suppression,sync9_ky4_psis_dy,4,psis,residual_peak_dy,0.9776301383972168,0.5,True,center residual M*(Y-B) at t=32
+G3_peak_suppression,slow_gcamp_ky4_psis,4,psis,B_absorption_suppressed_frac,0.2257057413114717,0.1,True,B0 rise=0.7303 B rise=0.5655 at t=32 (decay tau=16 frames)
+G3_peak_suppression,slow_gcamp_ky4_psis_dy,4,psis,residual_peak_dy,0.14305663108825684,0.0,True,M*(Y-B) at observed center t=32
+G3_peak_suppression,spike_ky4_static,4,static,residual_peak_retained_dy,1.5,1.0,True,B(32) rise=0.0000 (B0 rise=0.0000); at next target t=36: B0 rise=0.0658 B rise=0.0001 suppress=99.8% w_ratio(t=32)=1.000
+G3_peak_suppression,spike_ky4_static_later_frame,4,static,B_absorption_suppressed_frac,0.9983704184730015,0.9,True,B0 leakage into next observed frame t=36: 0.0658->0.0001
+G3_peak_suppression,sync9_ky4_static,4,static,B_absorption_suppressed_frac,0.96125832408994,0.5,True,B0 rise=0.3699 B rise=0.0143; w_ratio=0.639 vs w_normal=1.000
+G3_peak_suppression,sync9_ky4_static_w_spike_lt_normal,4,static,w_ratio_transient,0.639293909072876,1.0,True,w_spike=0.6393 vs w_normal=1.0000
+G3_peak_suppression,slow_gcamp_ky4_static,4,static,B_absorption_suppressed_frac,0.20010572040618557,0.1,True,B0 rise=0.6829 B rise=0.5462 at t=32 (decay tau=16 frames)
+G3_peak_suppression,slow_gcamp_ky4_static_dy,4,static,residual_peak_dy,0.16232717037200928,0.0,True,M*(Y-B) at observed center t=32
+G3_peak_suppression,spike_ky8_psis,8,psis,residual_peak_retained_dy,1.5,1.0,True,B(32) rise=0.0000 (B0 rise=0.0000); at next target t=40: B0 rise=0.5744 B rise=0.0127 suppress=97.8% w_ratio(t=32)=1.000
+G3_peak_suppression,spike_ky8_psis_later_frame,8,psis,B_absorption_suppressed_frac,0.9778110886732544,0.0,True,B0 leakage into next observed frame t=40: 0.5744->0.0127
+G3_peak_suppression,sync9_ky8_psis,8,psis,B_absorption_suppressed_frac,1.0,0.5,True,B0 rise=0.0000 B rise=0.0000; w_ratio=1.000 vs w_normal=1.000
+G3_peak_suppression,sync9_ky8_psis_w_spike_lt_normal,8,psis,w_ratio_transient,1.0,1.0,True,w_spike=1.0000 vs w_normal=1.0000 (ky8: 9-frame burst does not intersect ±8 supported frames; weight check N/A)
+G3_peak_suppression,slow_gcamp_ky8_psis,8,psis,B_absorption_suppressed_frac,0.45398714207925417,0.1,True,B0 rise=0.6424 B rise=0.3508 at t=32 (decay tau=16 frames)
+G3_peak_suppression,slow_gcamp_ky8_psis_dy,8,psis,residual_peak_dy,0.35777246952056885,0.0,True,M*(Y-B) at observed center t=32
+G3_peak_suppression,spike_ky8_static,8,static,residual_peak_retained_dy,1.5,1.0,True,B(32) rise=0.0000 (B0 rise=0.0000); at next target t=40: B0 rise=0.0489 B rise=0.0001 suppress=99.9% w_ratio(t=32)=1.000
+G3_peak_suppression,spike_ky8_static_later_frame,8,static,B_absorption_suppressed_frac,0.9985321462112795,0.0,True,B0 leakage into next observed frame t=40: 0.0489->0.0001
+G3_peak_suppression,sync9_ky8_static,8,static,B_absorption_suppressed_frac,0.96125832408994,0.5,True,B0 rise=0.3699 B rise=0.0143; w_ratio=0.639 vs w_normal=1.000
+G3_peak_suppression,sync9_ky8_static_w_spike_lt_normal,8,static,w_ratio_transient,0.639293909072876,1.0,True,w_spike=0.6393 vs w_normal=1.0000 (ky8: 9-frame burst does not intersect ±8 supported frames; weight check N/A)
+G3_peak_suppression,slow_gcamp_ky8_static,8,static,B_absorption_suppressed_frac,0.20010572040618557,0.1,True,B0 rise=0.6829 B rise=0.5462 at t=32 (decay tau=16 frames)
+G3_peak_suppression,slow_gcamp_ky8_static_dy,8,static,residual_peak_dy,0.16232717037200928,0.0,True,M*(Y-B) at observed center t=32
+G4_extra,boundary_ky2_psis,2,psis,max_abs_delta_B_boundary,0.0,0.0,True,finite=True dB(t=0)=0.0e+00 dB(t=T-1)=0.0e+00
+G4_extra,boundary_ky2_static,2,static,max_abs_delta_B_boundary,0.0,0.0,True,finite=True dB(t=0)=0.0e+00 dB(t=T-1)=0.0e+00
+G4_extra,boundary_ky4_psis,4,psis,max_abs_delta_B_boundary,0.0,0.0,True,finite=True dB(t=0)=0.0e+00 dB(t=T-1)=0.0e+00
+G4_extra,boundary_ky4_static,4,static,max_abs_delta_B_boundary,0.0,0.0,True,finite=True dB(t=0)=0.0e+00 dB(t=T-1)=0.0e+00
+G4_extra,boundary_ky8_psis,8,psis,max_abs_delta_B_boundary,0.0,0.0,True,finite=True dB(t=0)=0.0e+00 dB(t=T-1)=0.0e+00
+G4_extra,boundary_ky8_static,8,static,max_abs_delta_B_boundary,0.0,0.0,True,finite=True dB(t=0)=0.0e+00 dB(t=T-1)=0.0e+00
+G4_extra,crop_time_slice_interior,4,psis,max_abs_delta_B_center_frame,0.0,1e-05,True,"t=12..52 crop vs full, center t=30 compared (halo r=18 identical)"
+G4_extra,odd_spatial_shape_33x35,4,psis,finite_and_shape,0.0,0.0,True,"shape=(1, 1, 64, 33, 35)"
+G4_extra,flip_Y_equivariance,4,psis,max_abs_delta_B_flip,0.0,1e-05,True,"B(flip(y,m)) == flip(B(y,m)); max diff 0.00e+00"
+G4_extra,flip_X_equivariance,4,psis,max_abs_delta_B_flip,0.0,1e-05,True,"B(flip(y,m)) == flip(B(y,m)); max diff 0.00e+00"
+G4_extra,unsupported_columns_zero_and_flagged,4,psis,max_abs_B_unsupported,0.0,0.0,True,entire-column unsupported x<4: all fallback_mask=True=True max|B|=0.0e+00
+G4_extra,never_observed_pixel_spatial_interp,4,psis,finite_flag,0.0,0.0,True,rows 0..3 (never observed across t) spatially interpolated from supported rows; finite=True
+G4_extra,StrictLOOAnchor_v2_matches_generic_v2,4,psis,max_abs_delta_parity,0.0,0.0,True,StrictLOOAnchor(anchor_version='v2_r6_temporal_loo') delegates bit-for-bit
+G4_extra,nonfinite_unobserved_inputs_sanitized,4,psis,finite_output_flag,0.0,0.0,True,unobserved NaN/Inf sanitized by mask multiplication
+G4_extra,cpu_speed_64x128x128,4,psis,median_ms,311.7326256663849,,True,"v1=166.4ms v2_p1=311.7ms v2_p2=469.5ms (CPU, OMP=8, 64x128x128, 3 repeats mean)"
+G4_extra,T1R_forward_backward_grads,4,psis,grad_finite_flag,0.0,0.0,True,grad_finite=True dino_no_grad=True anchor_no_grad=True baseline_requires_grad=False anchor_keys=True trainable_params=1816755
+G4_extra,T2R_forward_backward_grads,4,psis,grad_finite_flag,0.0,0.0,True,grad_finite=True dino_no_grad=True anchor_no_grad=True baseline_requires_grad=False anchor_keys=True trainable_params=1817701
+G4_extra,T1R_T2R_param_budget,4,psis,rel_param_diff_pct,0.05207086260943276,5.0,True,T1R=1816755 T2R=1817701 (+0.05%)
+G4_extra,static_y_linear_interp_exact,4,static,abs_interp_err,0.0,1e-05,True,row2 got=0.225000 exp=0.225000; row3 got=0.237500 exp=0.237500

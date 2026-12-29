@@ -1,11 +1,12 @@
 {
-  "n_rows": 92,
+  "n_rows": 93,
   "n_hard": 71,
   "n_hard_failed": 0,
   "n_extra": 19,
   "n_extra_failed": 0,
+  "n_diagnostic": 3,
   "all_passed": true,
-  "elapsed_s": 10.05933952331543,
+  "elapsed_s": 11.645089864730835,
   "csv": "reports/v2/r6_20261228/anchor_regression.csv",
   "md": "reports/v2/r6_20261228/q2_anchor.md"
 }

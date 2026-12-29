@@ -1,6 +1,6 @@
 # R6 Q1 · Physical-domain / dark-pedestal / frozen-catalog audit
 
-Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
+Generated: 2026-12-29T05:18:50+00:00 (100% CPU).
 
 ## 1. Root cause & fix summary
 
@@ -8,10 +8,15 @@ Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
   On `neurofinder.03.00` 6x (read SD ~3695 ADU) this yielded `dark_b0 ≈ -8098 ADU`; the legacy R5 transform
   `max(scale*mu + offset - dark_b0, 0)` then added `+8098 ADU` to every pixel, and the corrupted
   `dark_offset_norm` collapsed blind `read_var` estimation to `0.0`.
-- **Fix**: added `dark_b0_mode='border_median_nonneg'` (default remains `'border_p1'` for 100% backward compatibility)
-  using `max(0.0, median(observed border pixels))`; threaded through `load_func_records`, `FuncClipDataset`,
-  `FuncWindowDataset`, `_prepare_tyx_clip_obs_only`, `train.py` (`data.dark_b0_mode`), and
-  `eval_neurofinder_phase2.py` (`--dark-b0-mode`).
+- **Fix (R6 locked)**: `dark_b0_mode='border_p1_nonneg'` (default remains `'border_p1'` for 100% backward compatibility)
+  using `max(0.0, P1(observed border pixels))`.  It keeps an exact `0.0` dark floor on dark/clean borders
+  (e.g. `03.00` 1x, `02.01`, `00.08`) and eliminates the negative read-noise collapse
+  (`03.00` 6x `-8098 ADU` -> `0.0`), while **not** mistaking bright tissue-filled borders for a dark pedestal.
+  The earlier `border_median_nonneg` estimator (`max(0.0, median(observed border pixels))`) is retained only as a
+  diagnostic comparator: it over-subtracts on bright tissue borders (`03.00` 1x ~2375 ADU, `01.00` 1x ~341 ADU)
+  and on strong-noise frames (border median of zero-mean read noise is positive).
+  Threaded through `load_func_records`, `FuncClipDataset`, `FuncWindowDataset`, `_prepare_tyx_clip_obs_only`,
+  `train.py` (`data.dark_b0_mode`), and `eval_neurofinder_phase2.py` (`--dark-b0-mode`).
 - **Unified physical domain (`spur_mpm/v2/metrics/functional.py::evaluate_traces_against_frozen_catalog`)**
   - primary `raw_roi0`: `F_pix = scale*mu + offset` (no dark_b0 subtraction), unbiased signed ROI mean first,
     non-negative clamp on the ROI trace, per-ROI P20 as `F0`, shared frozen-catalog floor
@@ -21,56 +26,80 @@ Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
     amplitudes use the same pre-onset local baseline window `[onset-5, onset-1]`; full validation suite
     (silent-ROI FP, unilateral near-neighbor crosstalk, 19-point fixed-z FROC, 31 circular time shifts).
 
-## 2. Synthetic closed-loop ledger (border_p1 vs border_median_nonneg)
+## 2. Synthetic closed-loop ledger (border_p1 vs border_p1_nonneg [R6 locked] vs border_median_nonneg [diagnostic])
 
 | case | factor | stage | mode | dark_b0 | offset | scale | dark_offset_norm | alpha | read_var | neg_frac | F0 |
 | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | syn_const_500__f1 | 1 | obs_norm_fit_metadata | border_p1 | 500 | 500 | 1e-06 | 0 | 0.3 | 0.0001 | 0 | 200 |
 | syn_const_500__f1 | 1 | roi_summary_raw_roi0 | border_p1 | 500 | 500 | 1e-06 | 0 | 0.3 | 0.0001 | 0 | 500 |
+| syn_const_500__f1 | 1 | obs_norm_fit_metadata | border_p1_nonneg | 500 | 500 | 1e-06 | 0 | 0.3 | 0.0001 | 0 | 200 |
+| syn_const_500__f1 | 1 | roi_summary_raw_roi0 | border_p1_nonneg | 500 | 500 | 1e-06 | 0 | 0.3 | 0.0001 | 0 | 500 |
 | syn_const_500__f1 | 1 | obs_norm_fit_metadata | border_median_nonneg | 500 | 500 | 1e-06 | 0 | 0.3 | 0.0001 | 0 | 200 |
 | syn_const_500__f1 | 1 | roi_summary_raw_roi0 | border_median_nonneg | 500 | 500 | 1e-06 | 0 | 0.3 | 0.0001 | 0 | 500 |
 | syn_const_500__f6 | 6 | obs_norm_fit_metadata | border_p1 | -114.279 | -43.7229 | 2972.29 | 0.0237381 | 0.162975 | 0.0115243 | 0.666667 | -86.0567 |
 | syn_const_500__f6 | 6 | roi_summary_raw_roi0 | border_p1 | -114.279 | -43.7229 | 2972.29 | 0.0237381 | 0.162975 | 0.0115243 | 0 | 402.858 |
+| syn_const_500__f6 | 6 | obs_norm_fit_metadata | border_p1_nonneg | 0 | -43.7229 | 2972.29 | -0.0147102 | 0.168256 | 0.0166329 | 0.333333 | -26.2337 |
+| syn_const_500__f6 | 6 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | -43.7229 | 2972.29 | -0.0147102 | 0.168256 | 0.0166329 | 0 | 402.858 |
 | syn_const_500__f6 | 6 | obs_norm_fit_metadata | border_median_nonneg | 548.207 | -43.7229 | 2972.29 | -0.19915 | 0.386699 | 0.0218753 | 0.333333 | 193.049 |
 | syn_const_500__f6 | 6 | roi_summary_raw_roi0 | border_median_nonneg | 548.207 | -43.7229 | 2972.29 | -0.19915 | 0.386699 | 0.0218753 | 0 | 402.858 |
 | syn_dark_pedestal_300__f1 | 1 | obs_norm_fit_metadata | border_p1 | 300 | 300 | 320.295 | 0 | 0.3 | 0.0001 | 0 | 300 |
 | syn_dark_pedestal_300__f1 | 1 | roi_summary_raw_roi0 | border_p1 | 300 | 300 | 320.295 | 0 | 0.3 | 0.0001 | 0 | 300 |
+| syn_dark_pedestal_300__f1 | 1 | obs_norm_fit_metadata | border_p1_nonneg | 300 | 300 | 320.295 | 0 | 0.3 | 0.0001 | 0 | 300 |
+| syn_dark_pedestal_300__f1 | 1 | roi_summary_raw_roi0 | border_p1_nonneg | 300 | 300 | 320.295 | 0 | 0.3 | 0.0001 | 0 | 300 |
 | syn_dark_pedestal_300__f1 | 1 | obs_norm_fit_metadata | border_median_nonneg | 300 | 300 | 320.295 | 0 | 0.3 | 0.0001 | 0 | 300 |
 | syn_dark_pedestal_300__f1 | 1 | roi_summary_raw_roi0 | border_median_nonneg | 300 | 300 | 320.295 | 0 | 0.3 | 0.0001 | 0 | 300 |
 | syn_dark_pedestal_300__f6 | 6 | obs_norm_fit_metadata | border_p1 | -123.877 | -58.0809 | 1985.18 | 0.0331437 | 0.32564 | 0 | 0.666667 | -97.5586 |
 | syn_dark_pedestal_300__f6 | 6 | roi_summary_raw_roi0 | border_p1 | -123.877 | -58.0809 | 1985.18 | 0.0331437 | 0.32564 | 0 | 0 | 199.898 |
+| syn_dark_pedestal_300__f6 | 6 | obs_norm_fit_metadata | border_p1_nonneg | 0 | -58.0809 | 1985.18 | -0.0292573 | 0.411744 | 0 | 0.333333 | -34.8486 |
+| syn_dark_pedestal_300__f6 | 6 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | -58.0809 | 1985.18 | -0.0292573 | 0.411744 | 0 | 0 | 199.898 |
 | syn_dark_pedestal_300__f6 | 6 | obs_norm_fit_metadata | border_median_nonneg | 55.957 | -58.0809 | 1985.18 | -0.0574447 | 0.459019 | 0 | 0.333333 | -12.4658 |
 | syn_dark_pedestal_300__f6 | 6 | roi_summary_raw_roi0 | border_median_nonneg | 55.957 | -58.0809 | 1985.18 | -0.0574447 | 0.459019 | 0 | 0 | 199.898 |
 | syn_single_peak__f1 | 1 | obs_norm_fit_metadata | border_p1 | 600 | 600 | 264.749 | 0 | 0.3 | 0.0001 | 0 | 398.849 |
 | syn_single_peak__f1 | 1 | roi_summary_raw_roi0 | border_p1 | 600 | 600 | 264.749 | 0 | 0.3 | 0.0001 | 0 | 600 |
+| syn_single_peak__f1 | 1 | obs_norm_fit_metadata | border_p1_nonneg | 600 | 600 | 264.749 | 0 | 0.3 | 0.0001 | 0 | 398.849 |
+| syn_single_peak__f1 | 1 | roi_summary_raw_roi0 | border_p1_nonneg | 600 | 600 | 264.749 | 0 | 0.3 | 0.0001 | 0 | 600 |
 | syn_single_peak__f1 | 1 | obs_norm_fit_metadata | border_median_nonneg | 600 | 600 | 264.749 | 0 | 0.3 | 0.0001 | 0 | 398.849 |
 | syn_single_peak__f1 | 1 | roi_summary_raw_roi0 | border_median_nonneg | 600 | 600 | 264.749 | 0 | 0.3 | 0.0001 | 0 | 600 |
 | syn_single_peak__f6 | 6 | obs_norm_fit_metadata | border_p1 | -110.781 | -34.6308 | 3055.01 | 0.0249262 | 0.137154 | 0.0116148 | 0.666667 | -80.3207 |
 | syn_single_peak__f6 | 6 | roi_summary_raw_roi0 | border_p1 | -110.781 | -34.6308 | 3055.01 | 0.0249262 | 0.137154 | 0.0116148 | 0 | 490.993 |
+| syn_single_peak__f6 | 6 | obs_norm_fit_metadata | border_p1_nonneg | 0 | -34.6308 | 3055.01 | -0.0113357 | 0.139853 | 0.0159565 | 0.333333 | -20.7785 |
+| syn_single_peak__f6 | 6 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | -34.6308 | 3055.01 | -0.0113357 | 0.139853 | 0.0159565 | 0 | 490.993 |
 | syn_single_peak__f6 | 6 | obs_norm_fit_metadata | border_median_nonneg | 582.124 | -34.6308 | 3055.01 | -0.201883 | 0.281204 | 0.0230107 | 0.333333 | 212.071 |
 | syn_single_peak__f6 | 6 | roi_summary_raw_roi0 | border_median_nonneg | 582.124 | -34.6308 | 3055.01 | -0.201883 | 0.281204 | 0.0230107 | 0 | 490.993 |
 | syn_adjacent_double_peak__f1 | 1 | obs_norm_fit_metadata | border_p1 | 600 | 600 | 200 | 0 | 0.3 | 0.0001 | 0 | 360 |
 | syn_adjacent_double_peak__f1 | 1 | roi_summary_raw_roi0 | border_p1 | 600 | 600 | 200 | 0 | 0.3 | 0.0001 | 0 | 600 |
+| syn_adjacent_double_peak__f1 | 1 | obs_norm_fit_metadata | border_p1_nonneg | 600 | 600 | 200 | 0 | 0.3 | 0.0001 | 0 | 360 |
+| syn_adjacent_double_peak__f1 | 1 | roi_summary_raw_roi0 | border_p1_nonneg | 600 | 600 | 200 | 0 | 0.3 | 0.0001 | 0 | 600 |
 | syn_adjacent_double_peak__f1 | 1 | obs_norm_fit_metadata | border_median_nonneg | 600 | 600 | 200 | 0 | 0.3 | 0.0001 | 0 | 360 |
 | syn_adjacent_double_peak__f1 | 1 | roi_summary_raw_roi0 | border_median_nonneg | 600 | 600 | 200 | 0 | 0.3 | 0.0001 | 0 | 600 |
 | syn_adjacent_double_peak__f6 | 6 | obs_norm_fit_metadata | border_p1 | -111.253 | -35.527 | 3054.21 | 0.0247941 | 0.140869 | 0.0115331 | 0.666667 | -80.9628 |
 | syn_adjacent_double_peak__f6 | 6 | roi_summary_raw_roi0 | border_p1 | -111.253 | -35.527 | 3054.21 | 0.0247941 | 0.140869 | 0.0115331 | 0 | 454.371 |
+| syn_adjacent_double_peak__f6 | 6 | obs_norm_fit_metadata | border_p1_nonneg | 0 | -35.527 | 3054.21 | -0.0116321 | 0.143664 | 0.016011 | 0.333333 | -21.3162 |
+| syn_adjacent_double_peak__f6 | 6 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | -35.527 | 3054.21 | -0.0116321 | 0.143664 | 0.016011 | 0 | 454.371 |
 | syn_adjacent_double_peak__f6 | 6 | obs_norm_fit_metadata | border_median_nonneg | 580.95 | -35.527 | 3054.21 | -0.201845 | 0.293829 | 0.0226893 | 0.333333 | 211.064 |
 | syn_adjacent_double_peak__f6 | 6 | roi_summary_raw_roi0 | border_median_nonneg | 580.95 | -35.527 | 3054.21 | -0.201845 | 0.293829 | 0.0226893 | 0 | 454.371 |
 | syn_no_event_noise__f1 | 1 | obs_norm_fit_metadata | border_p1 | 364.498 | 365.618 | 78.3691 | 0.0142874 | 0 | 0.043099 | 0 | 192.821 |
 | syn_no_event_noise__f1 | 1 | roi_summary_raw_roi0 | border_p1 | 364.498 | 365.618 | 78.3691 | 0.0142874 | 0 | 0.043099 | 0 | 397.14 |
+| syn_no_event_noise__f1 | 1 | obs_norm_fit_metadata | border_p1_nonneg | 364.498 | 365.618 | 78.3691 | 0.0142874 | 0 | 0.043099 | 0 | 192.821 |
+| syn_no_event_noise__f1 | 1 | roi_summary_raw_roi0 | border_p1_nonneg | 364.498 | 365.618 | 78.3691 | 0.0142874 | 0 | 0.043099 | 0 | 397.14 |
 | syn_no_event_noise__f1 | 1 | obs_norm_fit_metadata | border_median_nonneg | 400.174 | 380.798 | 63.1889 | -0.306639 | 0.205439 | 0.0473432 | 0 | 190.233 |
 | syn_no_event_noise__f1 | 1 | roi_summary_raw_roi0 | border_median_nonneg | 400.174 | 380.798 | 63.1889 | -0.306639 | 0.205439 | 0.0473432 | 0 | 397.221 |
 | syn_no_event_noise__f6 | 6 | obs_norm_fit_metadata | border_p1 | -121.816 | -51.7633 | 2481.46 | 0.0282305 | 0.302467 | 0 | 0.666667 | -93.7951 |
 | syn_no_event_noise__f6 | 6 | roi_summary_raw_roi0 | border_p1 | -121.816 | -51.7633 | 2481.46 | 0.0282305 | 0.302467 | 0 | 0 | 302.309 |
+| syn_no_event_noise__f6 | 6 | obs_norm_fit_metadata | border_p1_nonneg | 0 | -51.7633 | 2481.46 | -0.02086 | 0.36349 | 0 | 0.333333 | -31.058 |
+| syn_no_event_noise__f6 | 6 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | -51.7633 | 2481.46 | -0.02086 | 0.36349 | 0 | 0 | 302.309 |
 | syn_no_event_noise__f6 | 6 | obs_norm_fit_metadata | border_median_nonneg | 126.307 | -51.7633 | 2481.46 | -0.0717602 | 0.444469 | 0.000654561 | 0.333333 | 19.4648 |
 | syn_no_event_noise__f6 | 6 | roi_summary_raw_roi0 | border_median_nonneg | 126.307 | -51.7633 | 2481.46 | -0.0717602 | 0.444469 | 0.000654561 | 0 | 302.309 |
 | syn_near_zero_baseline__f1 | 1 | obs_norm_fit_metadata | border_p1 | 0 | 0 | 49.3335 | 0 | 0.00157194 | 8.82997e-06 | 0 | 0 |
 | syn_near_zero_baseline__f1 | 1 | roi_summary_raw_roi0 | border_p1 | 0 | 0 | 49.3335 | 0 | 0.00157194 | 8.82997e-06 | 0 | 1.28434e-08 |
+| syn_near_zero_baseline__f1 | 1 | obs_norm_fit_metadata | border_p1_nonneg | 0 | 0 | 49.3335 | 0 | 0.00157194 | 8.82997e-06 | 0 | 0 |
+| syn_near_zero_baseline__f1 | 1 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | 0 | 49.3335 | 0 | 0.00157194 | 8.82997e-06 | 0 | 1.28434e-08 |
 | syn_near_zero_baseline__f1 | 1 | obs_norm_fit_metadata | border_median_nonneg | 0 | 0 | 49.3335 | 0 | 0.00157194 | 8.82997e-06 | 0 | 0 |
 | syn_near_zero_baseline__f1 | 1 | roi_summary_raw_roi0 | border_median_nonneg | 0 | 0 | 49.3335 | 0 | 0.00157194 | 8.82997e-06 | 0 | 1.28434e-08 |
 | syn_near_zero_baseline__f6 | 6 | obs_norm_fit_metadata | border_p1 | -137.538 | -77.2685 | 253.214 | 0.238017 | 0.000916063 | 0.0629722 | 0.666667 | -113.43 |
 | syn_near_zero_baseline__f6 | 6 | roi_summary_raw_roi0 | border_p1 | -137.538 | -77.2685 | 253.214 | 0.238017 | 0.000916063 | 0.0629722 | 0 | 0 |
+| syn_near_zero_baseline__f6 | 6 | obs_norm_fit_metadata | border_p1_nonneg | 0 | -77.2685 | 253.214 | -0.305151 | 0.210507 | 0.0457692 | 0.333333 | -46.3611 |
+| syn_near_zero_baseline__f6 | 6 | roi_summary_raw_roi0 | border_p1_nonneg | 0 | -77.2685 | 253.214 | -0.305151 | 0.210507 | 0.0457692 | 0 | 0 |
 | syn_near_zero_baseline__f6 | 6 | obs_norm_fit_metadata | border_median_nonneg | 0 | -77.2685 | 253.214 | -0.305151 | 0.210507 | 0.0457692 | 0.333333 | -46.3611 |
 | syn_near_zero_baseline__f6 | 6 | roi_summary_raw_roi0 | border_median_nonneg | 0 | -77.2685 | 253.214 | -0.305151 | 0.210507 | 0.0457692 | 0 | 0 |
 
@@ -81,14 +110,19 @@ Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
 | stage | mode | dark_b0 | offset | scale | dark_offset_norm | alpha | read_var | F0 | peak_height | neg_frac |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | degraded_roi_traces_signed | border_p1 |  |  |  |  |  |  | 1946.54 | 2379.76 | 0 |
+| degraded_roi_traces_signed | border_p1_nonneg |  |  |  |  |  |  | 1946.54 | 2379.76 | 0 |
 | degraded_roi_traces_signed | border_median_nonneg |  |  |  |  |  |  | 1946.54 | 2379.76 | 0 |
 | obs_norm_fit_metadata | border_p1 | -8111.24 | -8066.92 | 38757.5 | 0.00114355 | 0.104752 | 0 | -8093.51 | 46851 | 0.666667 |
+| obs_norm_fit_metadata | border_p1_nonneg | 0 | -3920.6 | 34611.2 | -0.113276 | 0.244374 | 0.00833443 | -2352.36 | 36963.6 | 0.333333 |
 | obs_norm_fit_metadata | border_median_nonneg | 1762 | -3920.6 | 34611.2 | -0.164184 | 0.295393 | 0.0126014 | -1647.56 | 36258.8 | 0.333333 |
 | roi_summary_raw_roi0 | border_p1 | -8111.24 | -8066.92 | 38757.5 | 0.00114355 | 0.104752 | 0 | 1803.46 | 3462.55 | 0 |
+| roi_summary_raw_roi0 | border_p1_nonneg | 0 | -3920.6 | 34611.2 | -0.113276 | 0.244374 | 0.00833443 | 1803.46 | 3462.55 | 0 |
 | roi_summary_raw_roi0 | border_median_nonneg | 1762 | -3920.6 | 34611.2 | -0.164184 | 0.295393 | 0.0126014 | 1803.46 | 3462.55 | 0 |
 | roi_summary_signed | border_p1 | -8111.24 | -8066.92 | 38757.5 | 0.00114355 | 0.104752 | 0 | 1803.46 | 3462.55 | 0 |
+| roi_summary_signed | border_p1_nonneg | 0 | -3920.6 | 34611.2 | -0.113276 | 0.244374 | 0.00833443 | 1803.46 | 3462.55 | 0 |
 | roi_summary_signed | border_median_nonneg | 1762 | -3920.6 | 34611.2 | -0.164184 | 0.295393 | 0.0126014 | 1803.46 | 3462.55 | 0 |
 | roi_summary_raw_pix0 | border_p1 | -8111.24 | -8066.92 | 38757.5 | 0.00114355 | 0.104752 | 0 | 2770.25 | 2655.46 | 0 |
+| roi_summary_raw_pix0 | border_p1_nonneg | 0 | -3920.6 | 34611.2 | -0.113276 | 0.244374 | 0.00833443 | 2770.25 | 2655.46 | 0 |
 | roi_summary_raw_pix0 | border_median_nonneg | 1762 | -3920.6 | 34611.2 | -0.164184 | 0.295393 | 0.0126014 | 2770.25 | 2655.46 | 0 |
 
 ### neurofinder.03.00__340_415__f1
@@ -96,12 +130,16 @@ Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
 | stage | mode | dark_b0 | offset | scale | dark_offset_norm | alpha | read_var | F0 | peak_height | neg_frac |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | obs_norm_fit_metadata | border_p1 | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 207.2 | 7465.8 | 0 |
+| obs_norm_fit_metadata | border_p1_nonneg | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 207.2 | 7465.8 | 0 |
 | obs_norm_fit_metadata | border_median_nonneg | 2415 | 518 | 7673 | -0.247231 | 0.0484551 | 0.0212364 | 1276.8 | 6396.2 | 0 |
 | roi_summary_raw_roi0 | border_p1 | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 2095.62 | 2142.2 | 0 |
+| roi_summary_raw_roi0 | border_p1_nonneg | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 2095.62 | 2142.2 | 0 |
 | roi_summary_raw_roi0 | border_median_nonneg | 2415 | 518 | 7673 | -0.247231 | 0.0484551 | 0.0212364 | 2095.62 | 2142.2 | 0 |
 | roi_summary_signed | border_p1 | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 2095.62 | 2142.2 | 0 |
+| roi_summary_signed | border_p1_nonneg | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 2095.62 | 2142.2 | 0 |
 | roi_summary_signed | border_median_nonneg | 2415 | 518 | 7673 | -0.247231 | 0.0484551 | 0.0212364 | 2095.62 | 2142.2 | 0 |
 | roi_summary_raw_pix0 | border_p1 | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 2095.62 | 2142.2 | 0 |
+| roi_summary_raw_pix0 | border_p1_nonneg | 0 | 518 | 7673 | 0.0675094 | 0.04398 | 0.0113525 | 2095.62 | 2142.2 | 0 |
 | roi_summary_raw_pix0 | border_median_nonneg | 2415 | 518 | 7673 | -0.247231 | 0.0484551 | 0.0212364 | 2095.62 | 2142.2 | 0 |
 
 ### neurofinder.02.01__0_400__f6
@@ -109,14 +147,19 @@ Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
 | stage | mode | dark_b0 | offset | scale | dark_offset_norm | alpha | read_var | F0 | peak_height | neg_frac |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | degraded_roi_traces_signed | border_p1 |  |  |  |  |  |  | 40.1954 | 1141.4 | 0 |
+| degraded_roi_traces_signed | border_p1_nonneg |  |  |  |  |  |  | 40.1954 | 1141.4 | 0 |
 | degraded_roi_traces_signed | border_median_nonneg |  |  |  |  |  |  | 40.1954 | 1141.4 | 0 |
 | obs_norm_fit_metadata | border_p1 | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 3296.02 | 0 |
+| obs_norm_fit_metadata | border_p1_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 3296.02 | 0 |
 | obs_norm_fit_metadata | border_median_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 3296.02 | 0 |
 | roi_summary_raw_roi0 | border_p1 | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
+| roi_summary_raw_roi0 | border_p1_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
 | roi_summary_raw_roi0 | border_median_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
 | roi_summary_signed | border_p1 | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
+| roi_summary_signed | border_p1_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
 | roi_summary_signed | border_median_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
 | roi_summary_raw_pix0 | border_p1 | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
+| roi_summary_raw_pix0 | border_p1_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
 | roi_summary_raw_pix0 | border_median_nonneg | 0 | 0 | 3296.02 | 0 | 1.15666 | 0 | 0 | 724.098 | 0 |
 
 ### neurofinder.00.08__0_600__f6
@@ -124,15 +167,61 @@ Generated: 2026-12-28T07:25:59+00:00 (100% CPU).
 | stage | mode | dark_b0 | offset | scale | dark_offset_norm | alpha | read_var | F0 | peak_height | neg_frac |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | degraded_roi_traces_signed | border_p1 |  |  |  |  |  |  | 29.413 | 764.365 | 0 |
+| degraded_roi_traces_signed | border_p1_nonneg |  |  |  |  |  |  | 29.413 | 764.365 | 0 |
 | degraded_roi_traces_signed | border_median_nonneg |  |  |  |  |  |  | 29.413 | 764.365 | 0 |
 | obs_norm_fit_metadata | border_p1 | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 0 | 3058.95 | 0 |
+| obs_norm_fit_metadata | border_p1_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 0 | 3058.95 | 0 |
 | obs_norm_fit_metadata | border_median_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 0 | 3058.95 | 0 |
 | roi_summary_raw_roi0 | border_p1 | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
+| roi_summary_raw_roi0 | border_p1_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
 | roi_summary_raw_roi0 | border_median_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
 | roi_summary_signed | border_p1 | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
+| roi_summary_signed | border_p1_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
 | roi_summary_signed | border_median_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
 | roi_summary_raw_pix0 | border_p1 | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
+| roi_summary_raw_pix0 | border_p1_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
 | roi_summary_raw_pix0 | border_median_nonneg | 0 | 0 | 3058.95 | 0 | 0.302902 | 0 | 2.81153 | 450.745 | 0 |
+
+## 3b. 11 real Neurofinder movies: border dark-pedestal estimators (1x / 6x)
+
+Protocol: window `[0, min(1600, T))`, deterministic PSIS ky=4 observation mask, `black_border=16`,
+6x simulated with each movie's own noise parameters and `seed=20261209`.
+`border_P1` is the raw (possibly negative) P1 of observed border pixels; `border_median` is
+`max(0, median)` (the value used by the diagnostic mode).
+
+| movie | factor | border_P1 | border_median | dark_b0 (border_p1, legacy) | dark_b0 (border_p1_nonneg, R6) | dark_b0 (border_median_nonneg, diag) | dark_offset_norm (R6) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| neurofinder.00.00 | 1× | 0 | 8 | 0 | 0 | 8 | 0.004954 |
+| neurofinder.00.00 | 6× | -495.865 | 16.8093 | -495.865 | 0 | 16.8093 | -0.0736722 |
+| neurofinder.00.01 | 1× | 0 | 9 | 0 | 0 | 9 | 0.00688468 |
+| neurofinder.00.01 | 6× | -441.209 | 13.681 | -441.209 | 0 | 13.681 | -0.0680082 |
+| neurofinder.00.04 | 1× | 0 | 9 | 0 | 0 | 9 | 0.0079096 |
+| neurofinder.00.04 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.00.05 | 1× | 0 | 9 | 0 | 0 | 9 | 0.00657895 |
+| neurofinder.00.05 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.00.08 | 1× | 0 | 9 | 0 | 0 | 9 | 0.00898204 |
+| neurofinder.00.08 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.01.00 | 1× | 0 | 341 | 0 | 0 | 341 | 0.00269311 |
+| neurofinder.01.00 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.01.01 | 1× | 11 | 187 | 11 | 11 | 187 | 0.00133156 |
+| neurofinder.01.01 | 6× | 4 | 4 | 4 | 4 | 4 | 0 |
+| neurofinder.02.00 | 1× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.02.00 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.02.01 | 1× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.02.01 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+| neurofinder.03.00 | 1× | 0 | 2375 | 0 | 0 | 2375 | 0.0643191 |
+| neurofinder.03.00 | 6× | -8098.03 | 1730.1 | -8098.03 | 0 | 1730.1 | -0.113942 |
+| neurofinder.04.00 | 1× | 0 | 3 | 0 | 0 | 3 | 0.0304507 |
+| neurofinder.04.00 | 6× | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**Reading of the 11-movie table**
+- `border_p1_nonneg` (R6 locked) returns an exact `0.0` dark floor on the dark/clean borders and on the
+  strong-read-noise 6x frames, while keeping the legacy `border_p1` value wherever the border P1 is positive.
+- `border_median_nonneg` over-subtracts on movies whose outer border contains bright tissue
+  (e.g. `03.00` 1x ~2375 ADU, `01.00` 1x ~341 ADU) and on strong-noise frames where the median of a
+  zero-mean read-noise border is positive (e.g. `03.00` 6x ~1730 ADU).
+- Legacy `border_p1` collapses negative under strong read noise (`03.00` 6x `-8098 ADU`), which was the root
+  cause of the corrupted `dark_offset_norm` / blind `read_var=0` in the R5 6x cache; `border_p1_nonneg` fixes it.
 
 ## 4. Frozen raw-ADU reference catalog manifest
 
@@ -158,7 +247,7 @@ The SAME cached R5 prediction arrays (`r5_pred_cache_20261225/ky4/`) were re-sco
   cache is not contaminated (`norm_dark_b0` is 0 or small), so re-scoring recovers the R6 domain without re-inference;
 - `03.00_6x_contaminated_b0_minus8098_reinfer_required`: `03.00` 6x cache was produced with
   `dark_b0 = -8098.03 ADU` corrupting `dark_offset_norm` and blind `read_var=0`, so R6 must RE-INFER after the
-  `dark_b0_mode='border_median_nonneg'` fix.
+  `dark_b0_mode='border_p1_nonneg'` (R6 locked) fix.
 
 ### 5.1 6x summary per movie and arm (R5 stored raw_pix0 vs R6 raw_roi0 on the same cached `mu`)
 
