@@ -1,0 +1,9 @@
+task,stage,layer,action,compute,status,output,decision
+R8-00,Audit,All,Check beta-NLL activation; matched-TP/All-Ref peak split; freeze four ROI strata,0 GPU,PENDING,diagnostics_r8.csv,Proceed after data/code consistency
+R8-01,Pilot,Layer2,Train one noise-conditioned identity-preserving residual model on ky4-1x/ky4-6x/ky8-6x,1 seed,10-12h,PENDING,layer2_r8_pilot.md,Continue if 1x matches interpolation and 6x improves T0 with lower peak error
+R8-02,Pilot,Layer2,Add simple raw-trace amplitude and temporal fidelity loss,1 seed,6-10h,PENDING,layer2_r8_amp.md,Keep only if amplitude improves without Event F1 degradation
+R8-03,Full,Layer1,Run unified vessel mask/skeleton/topology evaluation using existing outputs,0-2h,PENDING,layer1_structure_metrics.csv,Use as structure-preservation evidence
+R8-04,Full,Layer2,Train final R8 model on six conditions with three seeds and one cross-lab holdout,3 seeds,24-36h,CONDITIONAL,layer2_r8_full.csv,Stop if pilot does not pass
+R8-05,Sampling,Layer2,Apply same R8 model and budget to P-A/P-B/P-C,1 run,6-10h,CONDITIONAL,p_budget_r8.csv,Report sampling allocation only
+R8-06,External,Layer3,Freeze R8 weights and evaluate real 3PM data after acquisition,<1h inference,PENDING_ACQUISITION,layer3_r8_3pm.csv,No claim before real data
+R8-07,Figures,All,Generate four core figures plus one optional 3PM figure from Source Data CSVs,0 GPU,PENDING,figures_r8/,No hand-edited numbers
